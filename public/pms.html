@@ -59,6 +59,42 @@
 .exam-on{color:#1e8449;font-weight:600}
 .exam-banner .btn{margin-left:10px;vertical-align:middle}
 @media (max-width:700px){ .exam-panel{padding:10px 6px} .exam-acts{white-space:normal} }
+.ep-bar{position:sticky;top:0;z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:#0f2742;color:#fff;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.ep-bar[hidden]{display:none}
+.ep-bar .btn{background:#fff;color:#0f2742;border:0}
+.ep-bar .ep-stress,.ep-stress{background:#e8f6f3 !important;color:#0e6655 !important;border:1px solid #0e6655 !important}
+.ep-chrono{font-size:18px;font-weight:700;letter-spacing:.02em}
+.ep-partie{opacity:.85}
+.ep-mini{font-size:12px;opacity:.85}
+.ep-bar.ep-fin{background:#9a6700}.ep-bar.ep-depasse{background:#922b21}
+.ep-overlay{position:fixed;inset:0;z-index:9500;background:rgba(15,39,66,.72);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.ep-overlay[hidden]{display:none}
+.ep-card{background:#fff;color:#1b2b30;border-radius:14px;max-width:780px;width:100%;padding:22px 26px;box-shadow:0 14px 50px rgba(0,0,0,.35)}
+.ep-card h2{margin-top:0}.ep-card li{margin:5px 0}
+.ep-calme{background:#eef8f6;text-align:center}
+.ep-souffle{width:110px;height:110px;border-radius:50%;margin:10px auto 16px;background:radial-gradient(circle,#76d7c4,#1abc9c);animation:epSouffle 10s ease-in-out infinite}
+@keyframes epSouffle{0%{transform:scale(.6)}40%{transform:scale(1.15)}100%{transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.ep-souffle{animation:none}}
+.ep-mission{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.ep-mission h4{margin:14px 0 6px}
+.ep-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr)) !important}
+.ep-paper{border:1px dashed #7f8c8d;border-radius:8px;padding:10px 12px;margin:8px 0;background:#fcfcf7}
+.ep-res{max-width:1000px}
+.ep-score{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.ep-score div{border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column}
+.ep-score b{font-size:22px}.ep-score span{font-size:12px;color:var(--ink-soft)}
+.ep-ok{color:#1e8449;font-weight:700}.ep-ko{color:#c0392b;font-weight:700}
+.ep-g{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font:inherit}
+.ep-g.on{background:#0f2742;color:#fff;border-color:#0f2742}
+.hotel-doc table{font-size:13.5px}
+.hotel-doc h2{margin-top:22px}
+.org{margin:12px 0}
+.org-top{max-width:300px;margin:0 auto 14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;text-align:center;display:flex;flex-direction:column}
+.org-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.org-box{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.org-acc{border:2px solid var(--accent);background:rgba(44,76,122,.06)}
+.org small,.org-box small{color:var(--ink-soft)}
+#hotelPlans .sc-plan{margin:10px 0}
 </style></head><body>
 <title>CHR PMS — Les Trois Sources</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1404,6 +1440,8 @@
 
   <ul class="tabs" id="mainTabs">
     <li class="tab-cat" aria-hidden="true">Réception</li>
+    <li class="tab" data-tab="epreuve" type="button" hidden>📝 Épreuve</li>
+    <li class="tab" data-tab="hotel" type="button">🏨 Mon hôtel</li>
     <li class="tab-sub" aria-hidden="true">Accueil</li>
     <li class="tab" data-tab="list" data-also="inhouse checkout" type="button">🛎️ Arrivées &amp; départs <span class="count num" id="resCount">(0)</span><span id="coCount" hidden></span><span id="ihCount" hidden></span></li>
     <li class="tab" data-tab="caisse" type="button">💶 Caisse <span class="count num" id="caisseCount">(0)</span></li>
@@ -1433,6 +1471,514 @@
     <li class="tab" data-tab="exercices" type="button">🎯 Exercices <span class="count num" id="exoCount">(4)</span></li>
     <li class="tab" data-tab="journal" type="button" id="journalTab" hidden>📋 Journal des manipulations</li>
   </ul>
+
+  <!-- ============ MON HÔTEL ============ -->
+  <div id="view-hotel" hidden>
+    <section class="panel panel-accent hotel-doc">
+      <h2>🏨 Mon hôtel · Les Trois Sources ★★★</h2>
+      <p class="hint">La fiche de présentation de l'hôtel : à consulter à tout moment, y compris pendant l'examen.</p>
+<h2>Identité de l’hôtel</h2>
+<p>Les Trois Sources est un hôtel indépendant 3 étoiles de 60 chambres, en ville, à Clermont-Ferrand. Tout ce qui figure ici est fictif, sauf la ville, les sites touristiques et les numéros d’urgence.</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Information</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom</td>
+<td>Hôtel Les Trois Sources ★★★</td>
+</tr>
+<tr>
+<td>Adresse</td>
+<td>12 rue des Sources, 63000 Clermont-Ferrand</td>
+</tr>
+<tr>
+<td>Téléphone</td>
+<td>04 73 00 00 00 (réception 24 h/24)</td>
+</tr>
+<tr>
+<td>E-mails</td>
+<td>reception@lestroissources.fr · groupes@lestroissources.fr</td>
+</tr>
+<tr>
+<td>Site</td>
+<td>www.lestroissources.fr (réservation en direct)</td>
+</tr>
+<tr>
+<td>Statut</td>
+<td>Hôtel indépendant, SARL Les Trois Sources, sans enseigne de chaîne</td>
+</tr>
+<tr>
+<td>Classement</td>
+<td>3 étoiles (Atout France)</td>
+</tr>
+<tr>
+<td>Ouverture</td>
+<td>1987, rénové entièrement en 2021</td>
+</tr>
+<tr>
+<td>Établissement recevant du public</td>
+<td>Type O (hôtel) et N (bar), 4e catégorie</td>
+</tr>
+<tr>
+<td>Capacité</td>
+<td>60 chambres, environ 150 lits, salle de séminaire de 40 places</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Le nom.</strong> Les « trois sources » sont les trois eaux d’Auvergne servies à l’hôtel : Volvic (plate), Châteldon (pétillante) et l’eau du robinet de Clermont, qui vient des puys. L’hôtel joue la carte du terroir : produits d’Auvergne au petit-déjeuner, au bar et au snacking.</p>
+<p><strong>Positionnement.</strong> Un 3 étoiles de milieu de gamme, pratique et chaleureux : clientèle d’affaires en semaine (entreprises, formations, Michelin et ses sous-traitants), familles et groupes le week-end et pendant les vacances (volcans, Vulcania, rugby). Prix publics de 89 à 149 € la nuit.</p>
+<h2>Le bâtiment et les chambres</h2>
+<p>Un bâtiment principal de trois niveaux (rez-de-chaussée, 1er, 2e) avec 20 chambres par niveau, relié à l’ouest à un pavillon d’accueil de plain-pied. Les plans sont plus bas et dans l’onglet <strong>Plan de secours</strong>.</p>
+<p><strong>Pavillon d’accueil (rez-de-chaussée)</strong> : entrée principale sur la rue des Sources, hall et réception (avec la centrale incendie), bar et salle du petit-déjeuner (48 places, ouverte sur la terrasse), office du bar, salle de séminaire « salle des Volcans » (40 places), bureau, bagagerie, local technique.</p>
+<p><strong>Bâtiment principal</strong> : un couloir central est-ouest à chaque niveau. Escalier A à l’ouest (côté hall), escalier B à l’est (côté parking), ascenseur au centre. Lingerie à l’ouest, local ménage à l’est.</p>
+<ul>
+<li>Chambres <strong>x01 à x10</strong> : côté jardin, au nord, au calme.</li>
+<li>Chambres <strong>x11 à x20</strong> : côté rue des Sources, au sud.</li>
+<li>Numérotation : le premier chiffre donne le niveau (0 = rez-de-chaussée, 1 = 1er, 2 = 2e).</li>
+</ul>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Catégorie</th>
+<th>Nombre</th>
+<th>Par niveau</th>
+<th>Numéros (au RDC, idem 1xx et 2xx)</th>
+<th>Surface</th>
+<th>Capacité</th>
+<th>Prix public</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Double (1 lit 160)</td>
+<td>21</td>
+<td>7</td>
+<td>001, 002, 011 à 015</td>
+<td>16 m²</td>
+<td>2 adultes</td>
+<td>89 €</td>
+</tr>
+<tr>
+<td>Twin (2 lits 90)</td>
+<td>18</td>
+<td>6</td>
+<td>003, 004, 016 à 019</td>
+<td>18 m²</td>
+<td>2 adultes</td>
+<td>89 €</td>
+</tr>
+<tr>
+<td>Triple (1 lit 160 + 1 lit 90)</td>
+<td>15</td>
+<td>5</td>
+<td>005 à 008, 020</td>
+<td>22 m²</td>
+<td>3 personnes</td>
+<td>109 €</td>
+</tr>
+<tr>
+<td>Suite familiale (2 pièces)</td>
+<td>6</td>
+<td>2</td>
+<td>009, 010</td>
+<td>32 m²</td>
+<td>jusqu’à 5 personnes</td>
+<td>149 €</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Équipement de toutes les chambres</strong> : wifi gratuit, télévision, bureau, climatisation, salle de douche, sèche-cheveux, produits d’accueil (savon, gel douche, shampoing). Les suites ont une baignoire, un canapé-lit et un plateau de courtoisie.</p>
+<p><strong>Accessibilité</strong> : deux chambres adaptées aux personnes à mobilité réduite au rez-de-chaussée, la <strong>003</strong> (Twin) et la <strong>009</strong> (Suite), de plain-pied, proches d’une sortie, avec douche à l’italienne et barres d’appui. 2 places de parking réservées près de l’entrée. Aux étages, un espace d’attente sécurisé sur le palier de chaque escalier.</p>
+<h2>Tarifs et conditions</h2>
+<p>Les prix publics sont des prix par chambre et par nuit, TTC, hors petit-déjeuner et hors taxe de séjour. Ils peuvent baisser ou monter selon la demande (grille tarifaire du PMS).</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Prestation</th>
+<th>Prix TTC</th>
+<th>TVA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Double ou Twin</td>
+<td>89 € la nuit</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Triple</td>
+<td>109 € la nuit</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Suite familiale</td>
+<td>149 € la nuit</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Petit-déjeuner buffet</td>
+<td>12 € par personne</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Parking</td>
+<td>8 € par nuit et par véhicule</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>Taxe de séjour</td>
+<td>1,10 € par adulte et par nuit</td>
+<td>non soumise</td>
+</tr>
+<tr>
+<td>Départ tardif jusqu’à 14 h</td>
+<td>30 €, selon disponibilité</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Salle des Volcans</td>
+<td>300 € la journée · 180 € la demi-journée</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>Pause-café séminaire</td>
+<td>8 € par personne</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>Déjeuner séminaire</td>
+<td>28 € par personne</td>
+<td>10 %</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Conditions de réservation</strong></p>
+<ul>
+<li><strong>Tarif flexible</strong> (site, téléphone, comptoir) : garanti par carte bancaire ; annulation sans frais jusqu’à 18 h la veille de l’arrivée ; ensuite, ou en cas de non-présentation, la première nuit est facturée.</li>
+<li><strong>Arrhes</strong> : demandées pour les réservations directes de plusieurs nuits, 30 % du séjour (40 € minimum). Elles sont déduites de la note. En cas d’annulation par le client, elles restent acquises à l’hôtel.</li>
+<li><strong>Non remboursable</strong> (Booking.com, Expedia) : prépayé, débité à distance en carte manuelle ; jamais remboursé.</li>
+<li><strong>Cartes virtuelles d’agence</strong> (Expedia) : débitées à partir du jour d’arrivée, jamais avant.</li>
+<li><strong>Entreprises sous contrat</strong> : facturation mensuelle sur compte débiteur, paiement à 30 jours (45 jours pour les associations).</li>
+<li><strong>Groupes</strong> (à partir de 5 chambres) : une seule réservation pour tout le groupe, acompte de 30 % à la confirmation, liste des noms (rooming list) 7 jours avant.</li>
+</ul>
+<p><strong>Enfants</strong> : petit-déjeuner offert aux moins de 6 ans, facturé au tarif adulte ensuite. Lit bébé gratuit sur demande. <strong>Animaux</strong> : non admis, sauf chiens guides et d’assistance. <strong>Hôtel non-fumeur</strong>, y compris le vapotage dans les chambres.</p>
+<h2>Horaires</h2>
+<p>La réception est ouverte 24 h sur 24 ; de 23 h à 7 h, un veilleur de nuit seul la tient.</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Horaires</th>
+<th>À savoir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Réception</td>
+<td>24 h/24</td>
+<td>Jour : 7 h–15 h et 15 h–23 h · Nuit : 23 h–7 h</td>
+</tr>
+<tr>
+<td>Arrivée (check-in)</td>
+<td>à partir de 15 h</td>
+<td>Bagagerie gratuite avant 15 h</td>
+</tr>
+<tr>
+<td>Départ (check-out)</td>
+<td>avant 11 h</td>
+<td>Départ tardif jusqu’à 14 h : 30 €</td>
+</tr>
+<tr>
+<td>Petit-déjeuner</td>
+<td>6 h 30–10 h en semaine · 7 h–10 h 30 le week-end et les jours fériés</td>
+<td>Panier petit-déjeuner à emporter dès 5 h 30, à commander la veille</td>
+</tr>
+<tr>
+<td>Bar</td>
+<td>11 h–23 h</td>
+<td>Après 23 h, la réception vend boissons sans alcool et produits d’accueil</td>
+</tr>
+<tr>
+<td>Snacking</td>
+<td>12 h–22 h</td>
+<td>Au bar, en terrasse ou à emporter</td>
+</tr>
+<tr>
+<td>Ménage des chambres</td>
+<td>9 h–15 h</td>
+<td>Recouche entre 9 h et 13 h ; carton « Ne pas déranger » respecté</td>
+</tr>
+<tr>
+<td>Salle des Volcans</td>
+<td>8 h–18 h</td>
+<td>Installation la veille ou à 7 h 30</td>
+</tr>
+<tr>
+<td>Parking</td>
+<td>24 h/24</td>
+<td>Portail à code, code remis au check-in</td>
+</tr>
+<tr>
+<td>Clôture de la journée (night audit)</td>
+<td>vers 2 h</td>
+<td>Faite par le veilleur de nuit</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Services et prestations</h2>
+<p>Bar, snacking et produits d’accueil se vendent dans l’onglet <strong>Bar &amp; boutique</strong> : soit sur la note de la chambre (le client signe, il paie au départ), soit payés tout de suite (client de passage).</p>
+<p><strong>Le bar a deux ventilations</strong> : les boissons sans alcool sont à la TVA de 10 %, les boissons alcoolisées à 20 %. La facture et la caisse les séparent. Le snacking est à 10 %, les produits d’accueil à 20 %.</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Famille</th>
+<th>TVA</th>
+<th>Exemples et prix TTC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bar, sans alcool</td>
+<td>10 %</td>
+<td>Café 2,50 € · café crème, thé 3 € · chocolat 3,50 € · soda ou jus 3,80 € · Volvic 50 cl 2,50 € · Châteldon 75 cl 6 €</td>
+</tr>
+<tr>
+<td>Bar, alcool</td>
+<td>20 %</td>
+<td>Bière pression 4,50 € · bière d’Auvergne 5,50 € · verre de côtes-d’auvergne 5 € (bouteille 24 €) · apéritif 5,50 € · whisky 8 € · coupe de champagne 9 €</td>
+</tr>
+<tr>
+<td>Snacking</td>
+<td>10 %</td>
+<td>Croque-monsieur 7,50 € · sandwich jambon d’Auvergne 6,50 € · planche saint-nectaire et charcuterie 14 € · salade auvergnate 12 € · pompe aux pommes 4,50 € · chips 2 €</td>
+</tr>
+<tr>
+<td>Produits d’accueil</td>
+<td>20 %</td>
+<td>Brosse à dents et dentifrice 3 € · rasoir jetable 2 € · kit rasage 4,50 € · peigne 1,50 € · kit couture 2 € · bouchons d’oreilles 2 € · mouchoirs 1 € · chargeur USB 15 € · carte postale et timbre 2,50 €</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Règles à connaître</strong></p>
+<ul>
+<li>Pas d’alcool aux mineurs : en cas de doute, on demande une pièce d’identité. Pas d’alcool à une personne en état d’ivresse.</li>
+<li>Pas de médicaments à la réception, même du paracétamol : on oriente vers la pharmacie de garde (3237).</li>
+<li>Un client d’une entreprise sous contrat paie lui-même ses consommations, sauf accord écrit de l’entreprise.</li>
+</ul>
+<p><strong>Autres services</strong> : wifi gratuit partout · bagagerie · prêt de fer à repasser, adaptateurs, parapluie · kit bébé (lit, chaise haute, baignoire) · réveil par téléphone · réservation de taxis et de tables · 2 bornes de recharge au parking · local vélos fermé · journaux du jour au bar. Pas de restaurant le soir : le snacking et les restaurants partenaires prennent le relais.</p>
+<h2>Organisation et équipe</h2>
+<p>L’équipe compte 20 salariés répartis en cinq services, plus des apprentis et des stagiaires à la réception. Les initiales dans les commentaires du PMS sont celles de l’équipe : MG, Marion Gauthier, chef de réception ; AD, Alexis Durand, réceptionniste.</p>
+<div class="org"><div class="org-top"><b>Direction</b><span>Hélène Marchal, directrice</span><small>comptabilité, personnel, prix</small></div><div class="org-row">
+<div class="org-box org-acc"><b>Réception</b><span>Marion Gauthier (MG)</span><small>4 réceptionnistes · 2 veilleurs de nuit</small></div>
+<div class="org-box"><b>Hébergement</b><span>Nadia Benhamou</span><small>gouvernante · 5 personnels d'étage</small></div>
+<div class="org-box"><b>Bar, petit-déjeuner</b><span>Julien Morel</span><small>barman · 1 serveuse · 2 équipières</small></div>
+<div class="org-box"><b>Commercial</b><span>Sophie Lacombe</span><small>groupes, séminaires, contrats</small></div>
+<div class="org-box"><b>Maintenance</b><span>Patrick Fabié</span><small>travaux, sécurité, registre</small></div></div></div>
+<p><strong>Outils de la réception</strong> : le PMS (réservations, planning, caisse, factures, débiteurs, main courante, clôture), le channel manager qui met à jour les agences en ligne, le terminal de paiement (TPE) avec son ticket Z du soir, l’encodeur de cartes-clés, la centrale incendie, le cahier de transmissions et le registre de sécurité.</p>
+<p><strong>La caisse</strong> : un fond de caisse de 150 € compté et signé à chaque changement d’équipe ; dépôt en banque des espèces au-delà de 300 € ; le soir, le total carte du PMS doit égaler le ticket Z ; un débit à distance (client absent) se saisit en carte manuelle.</p>
+<p><strong>Tenue</strong> : tailleur ou costume bleu marine fourni, badge au prénom, chaussures fermées noires. Accueil en français et en anglais ; quelques mots d’espagnol et d’allemand sont un plus.</p>
+<h2>Clientèle et canaux de vente</h2>
+<p>En semaine, l’hôtel vit des voyageurs d’affaires ; le week-end et pendant les vacances, des familles, des groupes et des sportifs. Le taux d’occupation moyen tourne autour de 75 %, avec des nuits complètes pendant les salons, les matchs de l’ASM, les ponts et le 14 juillet.</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Segment</th>
+<th>Profil</th>
+<th>Habitudes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Affaires individuel</td>
+<td>Commerciaux, techniciens, formateurs, sous-traitants de Michelin</td>
+<td>1 à 4 nuits du lundi au jeudi, seul en Double, facture au nom de l’entreprise</td>
+</tr>
+<tr>
+<td>Loisirs individuel</td>
+<td>Couples et familles (volcans, Vulcania, thermes de Royat)</td>
+<td>Week-ends et vacances, Triples et Suites, petit-déjeuner</td>
+</tr>
+<tr>
+<td>Groupes et séminaires</td>
+<td>Formations, séminaires d’entreprise, voyages organisés</td>
+<td>Une réservation pour tout le groupe, salle des Volcans, pauses et déjeuners</td>
+</tr>
+<tr>
+<td>Groupes sportifs</td>
+<td>Clubs de rugby, handball, basket, randonnée</td>
+<td>Triples, parking autocar, petit-déjeuner tôt</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Canaux</strong> : site officiel, téléphone, e-mail et comptoir (vente directe, sans commission) ; Booking.com, Expedia et Airbnb (agences en ligne, avec commission) ; GDS Amadeus (agences de voyages d’affaires) ; contrats d’entreprise. Allocations ouvertes aux agences en ligne par nuit : Booking.com 16 chambres, Expedia 12, Airbnb 6, GDS 8.</p>
+<p><strong>Comptes débiteurs (entreprises facturées en fin de mois)</strong></p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Client</th>
+<th>Délai de paiement</th>
+<th>Plafond</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D0001</td>
+<td>Volcaniq Formation (Clermont-Ferrand)</td>
+<td>30 jours</td>
+<td>5 000 €</td>
+</tr>
+<tr>
+<td>D0002</td>
+<td>Agrolis (Toulouse)</td>
+<td>30 jours</td>
+<td>8 000 €</td>
+</tr>
+<tr>
+<td>D0003</td>
+<td>Basket Club de Riom</td>
+<td>45 jours</td>
+<td>3 000 €</td>
+</tr>
+<tr>
+<td>D0004</td>
+<td>Auvergne Événements (Clermont-Ferrand)</td>
+<td>30 jours</td>
+<td>10 000 €</td>
+</tr>
+<tr>
+<td>D0005</td>
+<td>Cabinet Durand Conseil (Clermont-Ferrand)</td>
+<td>30 jours</td>
+<td>4 000 €</td>
+</tr>
+<tr>
+<td>D0006</td>
+<td>Association Randos d’Auvergne</td>
+<td>à réception de facture</td>
+<td>2 000 €</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Sécurité : le plan de secours</h2>
+<p>À l’alarme générale, on évacue tout le bâtiment, sans attendre de savoir si le feu est réel.</p>
+<p><strong>Équipements</strong> : centrale incendie à la réception, détecteurs dans chaque chambre et local, déclencheurs manuels à chaque escalier et sortie, extincteurs à chaque escalier, au centre de chaque couloir, au bar, à l’office et au local technique, éclairage de sécurité, plans d’évacuation « vous êtes ici » à chaque niveau et derrière chaque porte de chambre. Vanne de gaz de l’office dans le couloir de service, coupure électrique générale au local technique.</p>
+<p><strong>Points de rassemblement</strong> : <strong>P1</strong> sur le parking, près du portail ; <strong>P2</strong> (repli) sur le parvis ouest, devant la terrasse, si le feu est côté parking. Poteau incendie rue des Sources. Les pompiers accèdent par la façade sud et le portail du parking : on ne déplace aucun véhicule pendant l’alerte.</p>
+<p><strong>La procédure, dans l’ordre</strong></p>
+<ol>
+<li>Entendre l’alarme et lire la zone sur la centrale incendie.</li>
+<li>Lever le doute sans prendre de risque, en parallèle de l’évacuation.</li>
+<li>Appeler les pompiers : 18 ou 112 (adresse, nature du feu, étage, nombre de personnes, personnes à mobilité réduite).</li>
+<li>Prendre la liste des présents (PMS), le passe général et les plans.</li>
+<li>Faire évacuer par les sorties non enfumées, en fermant les portes ; jamais l’ascenseur.</li>
+<li>Contrôler les chambres étage par étage, sans entrer dans un étage enfumé.</li>
+<li>Aider les personnes à mobilité réduite, ou les installer dans l’espace d’attente sécurisé, et le signaler.</li>
+<li>Au point de rassemblement, faire l’appel avec la liste.</li>
+<li>Accueillir les pompiers : liste, chambres non vérifiées, PMR, plans, clés.</li>
+<li>Ne laisser personne rentrer sans l’accord des pompiers, puis noter l’incident au registre de sécurité.</li>
+</ol>
+<p><strong>Plans d’évacuation</strong></p>
+<div id="hotelPlans"></div>
+<h2>Les alentours</h2>
+<p>L’hôtel est dans un quartier calme à environ 1,5 km de la place de Jaude, le cœur de Clermont-Ferrand. Les distances sont approximatives ; les restaurants et hôtels partenaires sont fictifs.</p>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>Depuis</th>
+<th>Distance</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gare SNCF de Clermont-Ferrand</td>
+<td>environ 2 km</td>
+<td>Taxi 8 minutes ou tram et 10 minutes à pied</td>
+</tr>
+<tr>
+<td>Aéroport Clermont-Ferrand Auvergne</td>
+<td>environ 8 km</td>
+<td>Taxi 15 minutes (à réserver par la réception)</td>
+</tr>
+<tr>
+<td>Autoroutes A71 (Paris), A75 (Montpellier), A89 (Lyon, Bordeaux)</td>
+<td>5 à 10 minutes</td>
+<td>Parking de l’hôtel, 32 places dont 1 autocar</td>
+</tr>
+<tr>
+<td>Centre-ville, place de Jaude</td>
+<td>environ 1,5 km</td>
+<td>Tram ligne A, 20 minutes à pied</td>
+</tr>
+</tbody>
+</table></div>
+<div class="twrap"><table>
+<thead>
+<tr>
+<th>À voir et à faire</th>
+<th>Distance</th>
+<th>Pour qui</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Place de Jaude, vieille ville, cathédrale Notre-Dame-de-l’Assomption (en pierre de Volvic)</td>
+<td>1,5 à 2 km</td>
+<td>Tous</td>
+</tr>
+<tr>
+<td>L’Aventure Michelin (musée)</td>
+<td>environ 3 km</td>
+<td>Familles, affaires</td>
+</tr>
+<tr>
+<td>Stade Marcel-Michelin (rugby, ASM Clermont Auvergne)</td>
+<td>environ 3 km</td>
+<td>Sportifs, groupes</td>
+</tr>
+<tr>
+<td>Royat-Chamalières et ses thermes</td>
+<td>environ 4 km</td>
+<td>Curistes, couples</td>
+</tr>
+<tr>
+<td>Puy de Dôme (train panoramique des Dômes)</td>
+<td>environ 12 km</td>
+<td>Randonneurs, familles</td>
+</tr>
+<tr>
+<td>Vulcania, parc sur les volcans</td>
+<td>environ 15 km</td>
+<td>Familles, groupes scolaires</td>
+</tr>
+<tr>
+<td>Zénith d’Auvergne (concerts)</td>
+<td>environ 10 km</td>
+<td>Soirées, groupes</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Partenaires de l’hôtel (fictifs)</strong></p>
+<ul>
+<li>Restaurants : La Table des Puys, cuisine auvergnate (300 m, truffade et aligot) ; Le Comptoir de Jaude, brasserie (1,5 km, ouvert le dimanche soir) ; Pizzeria du Marché (500 m, livraison à l’hôtel jusqu’à 22 h 30).</li>
+<li>Hôtels pour reloger en cas de surbooking : Hôtel du Parc ★★★ (Royat, 3 km), Hôtel Gergovia ★★★ (centre, 1 km), Résidence des Thermes ★★ (Chamalières, 4 km).</li>
+<li>Taxis : centrale de taxis partenaire, réservation par la réception.</li>
+</ul>
+<p><strong>Numéros utiles</strong> : 112 urgences · 18 pompiers · 15 SAMU · 17 police · 114 urgences par SMS · 3237 pharmacie de garde · CHU Gabriel-Montpied (urgences) · direction d’astreinte de l’hôtel 06 12 34 56 78 (fictif).</p>
+    </section>
+  </div>
+
+  <!-- ============ ÉPREUVE ============ -->
+  <div id="view-epreuve" hidden>
+    <section class="panel panel-accent">
+      <h2>📝 Épreuve · ma copie</h2>
+      <div id="epreuveBox"></div>
+    </section>
+  </div>
 
   <!-- ============ BAR & BOUTIQUE ============ -->
   <div id="view-bar" hidden>
@@ -3270,7 +3816,7 @@
   function showView(name){
     app.view = name;
     try { renderCrumb(name); } catch(e){}
-    ["planning","list","checkout","debiteurs","caisse","devis","clients","inhouse","groupes","tarifs","exercices","journal","cloture","mc","recherche","editions","new","detail","bar","secu"].forEach(function(v){ $("view-"+v).hidden = (v!==name); });
+    ["planning","list","checkout","debiteurs","caisse","devis","clients","inhouse","groupes","tarifs","exercices","journal","cloture","mc","recherche","editions","new","detail","bar","secu","hotel","epreuve"].forEach(function(v){ $("view-"+v).hidden = (v!==name); });
     Array.prototype.forEach.call($("mainTabs").children, function(li){
       if (!li.dataset.tab) return;
       var on = li.dataset.tab===name || (li.dataset.also || "").split(" ").indexOf(name) >= 0;
@@ -3300,6 +3846,8 @@
     else if (name==="caisse"){ renderCaisse(); if (app.caissePane === "perm") renderPerm(); if (app.caissePane === "debits") renderDebits(); }
     else if (name==="mc") renderMainCourante();
     else if (name==="bar") renderBar();
+    else if (name==="hotel") renderHotel();
+    else if (name==="epreuve") renderEpreuve();
     else if (name==="secu") renderSecu();
     else if (name==="journal") renderJournal();
     else if (name==="devis"){ renderDevis(); renderDvRooms(); }
@@ -6383,15 +6931,16 @@
     var rz = $("resetAllBtn"); if (rz) rz.hidden = (reseau && !f) || !!SYNC.vue;
     var ban = $("examBanner");
     if (!ban){ ban = document.createElement("div"); ban.id = "examBanner"; ban.className = "exam-banner"; document.body.insertBefore(ban, document.body.firstChild); }
-    ban.hidden = !(ex || SYNC.vue);
+    ban.hidden = !(ex || SYNC.vue) || (ex && !SYNC.vue && !!app.examen);
     if (SYNC.vue){
       var nv = ((SYNC.examens || {})[SYNC.vue] || {}).nom || SYNC.vue;
-      ban.innerHTML = "👁 Vous regardez la copie d'examen de <b>" + clEsc(nv) + "</b> (lecture seule : vos clics ne sont pas enregistrés). <button type='button' class='btn btn-sm' data-ex-retour='1'>↩️ Revenir à la séance commune</button>";
+      ban.innerHTML = "👁 Vous regardez la copie d'examen de <b>" + clEsc(nv) + "</b> (lecture seule : vos clics ne sont pas enregistrés). <button type='button' class='btn btn-sm' id='epResBtn'>📊 Résultats</button> <button type='button' class='btn btn-sm' data-ex-retour='1'>↩️ Revenir à la séance commune</button>";
     } else ban.textContent = SYNC.enExamen ? "🎓 EXAMEN — 16 arrivées, 16 départs. Votre poste est séparé : personne ne voit votre travail, sauf la formatrice. Exercices et corrigés fermés."
                                           : "🎓 JOUR D'EXAMEN — 16 arrivées, 16 départs. Travaillez seule ; les exercices et les corrigés sont fermés pendant l'épreuve.";
     var tab = document.querySelector('#mainTabs [data-tab="exercices"]'); if (tab) tab.hidden = ex && !f;
     var au = $("clAuto"); if (au) au.hidden = ex;
     if (ex && !f && app.view === "exercices") showMainTab("planning");
+    try { epRender(); } catch(e){}
   }
 
   /* =====================================================================================================
@@ -7753,6 +8302,8 @@
     if (app.view==="cloture") renderCloture();
     if (app.view==="mc") renderMainCourante();
     if (app.view==="bar") renderBar();
+    try { epRender(); } catch(e){ console.error(e); }
+    if (app.view==="epreuve" && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.ep)) renderEpreuve();
     if (app.view==="secu") renderSecu();
     renderClotureBadge();
     updateTabCounts();
@@ -11175,6 +11726,7 @@
     {k:"rateGrid",     get:function(){ return app.rateGrid; },               set:function(v){ app.rateGrid = v; }},
     {k:"journal",      get:function(){ return app.journal; },                set:function(v){ app.journal = v; }},
     {k:"ventes",       get:function(){ return {l:app.ventes || []}; },       set:function(v){ app.ventes = (v && v.l) || []; }},
+    {k:"examen",       get:function(){ return {e:app.examen || null}; },     set:function(v){ app.examen = (v && v.e) || null; }},
     {k:"hk",           get:function(){ return app.hk; },                     set:function(v){ app.hk = v; }},
     {k:"hsmm",         get:function(){ return {hs:app.hs || {}, mm:app.mm || {}}; }, set:function(v){ app.hs = (v && v.hs) || {}; app.mm = (v && v.mm) || {}; }},
     {k:"devis",        get:function(){ return {list:app.devisList, seq:app.nextDevisSeq}; },
@@ -11581,6 +12133,7 @@
     var avant = SYNC.enExamen, enEx = !!SYNC.examens[k];
     SYNC.enExamen = enEx;
     syncBasculer(enEx ? "exam-" + k + "/" : "session/", null);
+    if (enEx){ epEcouterCtrl(); setTimeout(function(){ epStatut(true); }, 2500); }
     if (enEx !== avant) toast(enEx ? "🎓 Vous êtes en examen : votre poste est séparé des autres. Personne ne voit votre travail, sauf la formatrice."
                                    : "Examen terminé : vous revenez sur la séance commune.");
   }
@@ -11607,10 +12160,14 @@
       var e = SYNC.examens[x.k], copie = SYNC.cache["exam-" + x.k + "/mode"] || SYNC.existe["exam-" + x.k + "/mode"];
       var en = co.indexOf(exoNorm(x.nom)) >= 0;
       return "<tr><td><b>" + clEsc(x.nom) + "</b></td><td>" + (en ? "<span class='exam-on'>● connectée</span>" : "<span class='hint'>○ non connectée</span>") + "</td>" +
-        "<td>" + (e ? "🎓 En examen depuis " + new Date(e.depuis).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "Séance commune") + "</td><td class='exam-acts'>" +
+        "<td>" + (e ? "🎓 En examen depuis " + new Date(e.depuis).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) + epStatutTexte(x.k) : "Séance commune") + "</td><td class='exam-acts'>" +
+        (e ? (epSuivreStatut(x.k), (epStatuts[x.k] && epStatuts[x.k].etat === "stress"
+              ? "<button type='button' class='btn btn-ghost btn-sm' data-ex-stress='" + x.k + "' data-on='0'>▶️ Fin de la pause stress</button> "
+              : "<button type='button' class='btn btn-sm ep-stress' data-ex-stress='" + x.k + "' data-on='1'>😮‍💨 Pause stress</button> ")) : "") +
         (e ? "<button type='button' class='btn btn-ghost btn-sm' data-ex-fin='" + x.k + "'>Terminer l'examen</button>"
            : "<button type='button' class='btn btn-primary btn-sm' data-ex-go='" + x.k + "'>Mettre en examen</button>") +
         " <button type='button' class='btn btn-ghost btn-sm' data-ex-voir='" + x.k + "'>👁 Voir sa copie</button>" +
+        " <button type='button' class='btn btn-ghost btn-sm' data-ex-res='" + x.k + "'>📊 Résultats</button>" +
         " <button type='button' class='btn btn-ghost btn-sm' data-ex-raz='" + x.k + "'>↺ Recommencer</button></td></tr>";
     }).join("");
     pn.innerHTML = "<div class='exam-box' role='dialog' aria-label='Gestion des examens'><div class='exam-head'><h2>🎓 Examens individuels</h2><button type='button' class='btn btn-ghost btn-sm' id='examFermer'>Fermer</button></div>" +
@@ -11635,6 +12192,336 @@
     if (el.dataset.exRaz){ var k = el.dataset.exRaz;
       SYNC.db.doc("exam-" + k + "/mode").set({v:{m:"__vide"}, maj:Date.now()}).then(function(){ toast("Copie effacée : l'examen repartira de zéro."); examPanelRender(); }); return; }
   });
+
+  /* =====================================================================================================
+     ÉPREUVE D'EXAMEN : page d'accueil et consignes, minuteur (pause, pause stress), missions calquées sur la
+     mise en situation professionnelle du REV (1 h 35 : partie 1 de 1 h 00, partie 2 de 35 min), copie de la
+     candidate, résultats pour la formatrice.
+     Le déroulé de l'épreuve vient du REV (TP-00379, V08) ; la journée de l'hôtel et les cas sont ceux du simulateur.
+     ===================================================================================================== */
+  var EP_DUREE = 95 * 60000, EP_P1 = 60 * 60000;
+  var EP_DEVIS = {ttc:1440.60, ht:1280.90, tva:153.10, taxe:6.60};
+  function epR(v){ return Math.round(v * 100) / 100; }
+  function epNum(s){ if (s == null) return NaN; var t = String(s).replace(/\s/g, "").replace("€", "").replace("%", "").replace(",", "."); return t === "" ? NaN : Number(t); }
+  /* Au chargement de la journée d'examen : on note les dossiers à traiter, pour juger la copie ensuite. */
+  function epInit(){
+    var t = CONFIG.today, dep = [], arr = [], init = {};
+    app.reservations.forEach(function(r){
+      if (r.status === "encours" && r.dep === t){ dep.push(r.id); }
+      else if (r.status === "confirmee" && r.arr === t){ arr.push(r.id); }
+      else return;
+      init[r.id] = {nc:(r.commentaires || []).length, np:(r.paiements || []).length};
+    });
+    app.examen = {jour:t, debut:null, fin:null, pauses:[], copie:{}, ref:{dep:dep, arr:arr, init:init}};
+  }
+  function epEtat(){
+    var e = app.examen; if (!e) return null;
+    var now = Date.now(), p = (e.pauses || []), cur = p.length && !p[p.length - 1].f ? p[p.length - 1] : null;
+    var fin = e.fin || now, pausesMs = 0, stressMs = 0, nStress = 0, nPause = 0;
+    p.forEach(function(x){ var d = (x.f || fin) - x.d; if (x.t === "stress"){ stressMs += d; nStress++; } else { pausesMs += d; nPause++; } });
+    var ecoule = e.debut ? Math.max(0, fin - e.debut - pausesMs - stressMs) : 0;
+    return {e:e, cur:cur, ecoule:ecoule, restant:EP_DUREE - ecoule, pausesMs:pausesMs, stressMs:stressMs, nStress:nStress, nPause:nPause,
+            partie:ecoule < EP_P1 ? 1 : 2, etat:!e.debut ? "accueil" : e.fin ? "rendu" : cur ? (cur.t === "stress" ? "stress" : "pause") : "en cours"};
+  }
+  function epFmt(ms){ var neg = ms < 0; ms = Math.abs(ms); var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return (neg ? "−" : "") + (h ? h + " h " : "") + String(m).padStart(2, "0") + " min " + String(x).padStart(2, "0") + " s"; }
+  function epCourt(ms){ var s = Math.round(ms / 1000), m = Math.floor(s / 60); return m + " min " + String(s % 60).padStart(2, "0") + " s"; }
+  function epActif(){ return app.mode === "examen" && !!app.examen && !SYNC.vue; }
+  function epCandidate(){ return epActif() && (!estFormatrice() || !SYNC.actif); }
+  function epChange(){ try { syncSchedule(); } catch(e){} epStatut(true); epRender(); }
+  function epCommencer(){ if (!app.examen || app.examen.debut) return; app.examen.debut = Date.now(); try { actPush([{a:"🎓 Début de l'épreuve"}]); } catch(e){} epChange(); showMainTab("epreuve"); }
+  function epPause(type, par){
+    var e = app.examen; if (!e || !e.debut || e.fin) return;
+    var s = epEtat(); if (s.cur) return;
+    e.pauses.push({t:type, d:Date.now(), f:null, par:par || "candidate"});
+    try { actPush([{a:(type === "stress" ? "😮‍💨 Pause stress" : "⏸ Pause") + (par === "formatrice" ? " (mise par la formatrice)" : "")}]); } catch(x){}
+    epChange();
+  }
+  function epReprendre(){ var s = epEtat(); if (!s || !s.cur) return; s.cur.f = Date.now(); try { actPush([{a:"▶️ Reprise de l'épreuve après " + epCourt(s.cur.f - s.cur.d)}]); } catch(x){} epChange(); }
+  function epRendre(){ var e = app.examen; if (!e || !e.debut || e.fin) return; var s = epEtat(); if (s.cur) s.cur.f = Date.now(); e.fin = Date.now(); try { actPush([{a:"📤 Copie rendue"}]); } catch(x){} epChange(); }
+  /* Statut résumé, lu en direct par la formatrice dans la fenêtre « Examens ». */
+  var epDernierStatut = 0;
+  function epStatut(force){
+    if (!SYNC.enExamen || !SYNC.db || !app.examen) return;
+    if (!force && Date.now() - epDernierStatut < 10000) return;
+    epDernierStatut = Date.now();
+    var s = epEtat(), k = examMaCle();
+    SYNC.db.doc("exam-" + k + "/statut").set({etat:s.etat, restant:s.restant, stressMs:s.stressMs, pausesMs:s.pausesMs, nStress:s.nStress, partie:s.partie, ts:Date.now()}).catch(function(){});
+  }
+  /* La formatrice peut déclencher ou arrêter une pause stress à distance. */
+  var epCtrlVu = 0;
+  function epEcouterCtrl(){
+    if (!SYNC.db || !SYNC.enExamen) return;
+    var k = examMaCle(), path = "exam-" + k + "/ctrl";
+    if (SYNC.abos[path]) return; SYNC.abos[path] = true;
+    SYNC.db.doc(path).onSnapshot(function(snap){
+      if (!snap.exists) return; var d = snap.data() || {};
+      if (!d.ts || d.ts <= epCtrlVu) return; epCtrlVu = d.ts;
+      if (Date.now() - d.ts > 120000) return;           // ordre trop ancien : ignoré
+      var s = epEtat(); if (!s || s.etat === "accueil" || s.etat === "rendu") return;
+      if (d.stress && !s.cur) epPause("stress", "formatrice");
+      else if (!d.stress && s.cur && s.cur.t === "stress") epReprendre();
+    });
+  }
+  /* ------------------------------ affichage : bandeau, accueil, pauses ------------------------------ */
+  function epRender(){
+    var bar = $("epBar"), ov = $("epOverlay");
+    if (!bar){ bar = document.createElement("div"); bar.id = "epBar"; bar.className = "ep-bar"; document.body.insertBefore(bar, document.body.firstChild); }
+    if (!ov){ ov = document.createElement("div"); ov.id = "epOverlay"; ov.className = "ep-overlay"; document.body.appendChild(ov); }
+    var tab = document.querySelector('#mainTabs [data-tab="epreuve"]'); if (tab) tab.hidden = app.mode !== "examen";
+    if (!epActif()){ bar.hidden = true; ov.hidden = true; return; }
+    var s = epEtat(), cand = epCandidate();
+    bar.hidden = false;
+    var cls = s.restant < 0 ? " ep-depasse" : s.restant < 10 * 60000 ? " ep-fin" : "";
+    bar.className = "ep-bar" + cls;
+    bar.innerHTML = s.etat === "accueil" ? "🎓 Épreuve prête · lisez les consignes puis commencez" :
+      "<span class='ep-chrono num'>⏱ " + (s.restant >= 0 ? epFmt(s.restant) + " restantes" : "Temps dépassé de " + epFmt(-s.restant)) + "</span>" +
+      "<span class='ep-partie'>Partie " + s.partie + (s.partie === 1 ? " · caisse, suivi d'activité, demande séminaire" : " · jeu de rôle avec le jury") + "</span>" +
+      (s.stressMs ? "<span class='ep-mini'>pauses stress " + epCourt(s.stressMs) + "</span>" : "") +
+      (s.etat === "rendu" ? "<b>Copie rendue</b>" :
+       cand ? "<button type='button' class='btn btn-sm' id='epPauseBtn'>⏸ Pause</button><button type='button' class='btn btn-sm ep-stress' id='epStressBtn'>😮‍💨 Pause stress</button><button type='button' class='btn btn-sm' id='epCopieBtn'>📝 Ma copie</button>" : "");
+    /* fenêtre plein écran */
+    var html = "";
+    if (s.etat === "accueil" && cand) html = epAccueilHtml(true);
+    else if (s.etat === "pause") html = "<div class='ep-card'><h2>⏸ Épreuve en pause</h2><p>Le minuteur est arrêté. Temps restant : <b class='num'>" + epFmt(s.restant) + "</b>.</p><p class='hint'>La pause est notée dans votre copie.</p>" + (cand ? "<button type='button' class='btn btn-primary' id='epReprendre'>▶️ Reprendre l'épreuve</button>" : "") + "</div>";
+    else if (s.etat === "stress") html = "<div class='ep-card ep-calme'><h2>😮‍💨 Pause stress</h2><div class='ep-souffle' aria-hidden='true'></div>" +
+      "<p><b>Respirez avec le cercle</b> : inspirez quand il grandit (4 secondes), soufflez lentement quand il diminue (6 secondes).</p>" +
+      "<p>Vous avez le droit de perdre vos moyens : c'est normal en examen. Le minuteur est arrêté, ce temps ne vous est pas retiré.</p>" +
+      "<p class='hint'>Durée de cette pause : <b class='num' id='epStressDuree'>" + epCourt(Date.now() - s.cur.d) + "</b>" + (s.cur.par === "formatrice" ? " · mise par votre formatrice" : "") + "</p>" +
+      (cand ? "<button type='button' class='btn btn-primary' id='epReprendre'>Je me sens prête, je reprends</button>" : "") + "</div>";
+    else if (s.etat === "rendu" && cand) html = "<div class='ep-card'><h2>📤 Copie rendue</h2><p>Votre épreuve est terminée. Durée de travail : <b>" + epCourt(s.ecoule) + "</b>.</p><p>Votre formatrice a vos résultats. Merci !</p></div>";
+    ov.hidden = !html; ov.innerHTML = html;
+  }
+  function epAccueilHtml(bouton){
+    return "<div class='ep-card ep-accueil'>" +
+      "<h2>🎓 Bienvenue à votre épreuve de réceptionniste</h2>" +
+      "<p>Vous êtes réceptionniste à l'<b>Hôtel Les Trois Sources ★★★</b> (Clermont-Ferrand, 60 chambres). Aujourd'hui : <b>16 départs, 16 arrivées, 12 clients qui restent</b>. Chaque départ libère une chambre qu'un client arrivant occupera ce soir.</p>" +
+      "<h3>Déroulé : 1 h 35, comme la mise en situation professionnelle du titre</h3>" +
+      "<ol><li><b>Partie 1 · 1 h 00, seule</b> : traiter les départs et établir le <b>rapport de caisse</b>, établir le <b>rapport de suivi d'activité</b> (indicateurs de la nuit), répondre à une <b>demande de séminaire</b> (devis).</li>" +
+      "<li><b>Partie 2 · 35 min, avec le jury</b> : votre formatrice joue les clients. Vous informez et conseillez (en français et en anglais), vous traitez une réservation, vous faites les arrivées et un départ, vous vérifiez la satisfaction, <b>avec le PMS</b>.</li></ol>" +
+      "<h3>Consignes</h3><ul>" +
+      "<li>Vous travaillez seule : votre poste est séparé des autres. Personne ne voit votre travail, sauf votre formatrice.</li>" +
+      "<li>Vous avez le droit d'utiliser tout le PMS et l'onglet <b>🏨 Mon hôtel</b> (tarifs, horaires, conditions, plans). Les exercices et les corrigés sont fermés.</li>" +
+      "<li>Écrivez vos réponses dans l'onglet <b>📝 Épreuve</b> : c'est votre copie. Elle est enregistrée au fur et à mesure.</li>" +
+      "<li>Un débit à distance (client absent) se saisit en carte manuelle ; un client d'entreprise sous contrat va sur son compte débiteur.</li>" +
+      "<li>Le minuteur tourne dès que vous commencez. <b>⏸ Pause</b> l'arrête. <b>😮‍💨 Pause stress</b> l'arrête aussi et vous propose de respirer : servez-vous-en si vous perdez vos moyens, ce temps ne vous est pas retiré. Votre formatrice peut aussi vous en proposer une.</li>" +
+      "<li>Quand vous avez terminé, cliquez sur <b>📤 Rendre ma copie</b>. Après, vous ne pouvez plus modifier.</li></ul>" +
+      "<p class='hint'>Déroulé et compétences évaluées : référentiel d'évaluation (REV) du titre professionnel Réceptionniste en hôtellerie et hôtellerie de plein air, TP-00379. Hôtel, clients et montants : fictifs.</p>" +
+      (bouton ? "<button type='button' class='btn btn-primary' id='epGo'>J'ai lu les consignes, je commence</button>" : "") + "</div>";
+  }
+  setInterval(function(){
+    if (!epActif()) return;
+    var s = epEtat(); if (!s || s.etat === "accueil") return;
+    var c = document.querySelector("#epBar .ep-chrono"); if (c) c.textContent = "⏱ " + (s.restant >= 0 ? epFmt(s.restant) + " restantes" : "Temps dépassé de " + epFmt(-s.restant));
+    var d = $("epStressDuree"); if (d && s.cur) d.textContent = epCourt(Date.now() - s.cur.d);
+    epStatut(false);
+  }, 1000);
+
+  /* ------------------------------ onglet « 📝 Épreuve » : missions et copie ------------------------------ */
+  var EP_CHAMPS = [
+    ["cb", "Total Carte bancaire (TPE) du jour"], ["cm", "Total Carte manuelle (débits à distance)"], ["esp", "Total Espèces"], ["vir", "Total Virement"], ["deb", "Total transféré en Débiteur"],
+    ["ecartTxt", "Explication d'un écart éventuel ou points de vigilance", "texte"],
+    ["to", "Taux d'occupation de la nuit (%)"], ["pmc", "Prix moyen chambre TTC (€)"], ["revpar", "RevPAR TTC (€)"], ["if", "Indice de fréquentation"], ["caTtc", "CA hébergement TTC (€)"], ["caHt", "CA hébergement HT (€)"],
+    ["dvHt", "Devis : total HT hors taxe de séjour (€)"], ["dvTva", "Devis : TVA (€)"], ["dvTtc", "Devis : total TTC, taxe de séjour comprise (€)"], ["dvMail", "Votre réponse écrite au client (e-mail)", "texte"],
+    ["transmission", "Transmission à l'équipe du soir", "texte"]
+  ];
+  function epChamp(k){ var c = (app.examen && app.examen.copie) || {}; return c[k] == null ? "" : c[k]; }
+  function renderEpreuve(){
+    var box = $("epreuveBox"); if (!box) return;
+    if (app.mode !== "examen" || !app.examen){ box.innerHTML = "<p class='hint'>Cet onglet sert pendant un examen.</p>"; return; }
+    var s = epEtat(), ro = !!app.examen.fin || !!SYNC.vue || s.etat === "accueil";
+    var fld = function(k){ var c = EP_CHAMPS.filter(function(x){ return x[0] === k; })[0];
+      return "<div class='field'><label for='ep_" + k + "'>" + c[1] + "</label>" + (c[2] === "texte" ? "<textarea id='ep_" + k + "' data-ep='" + k + "' rows='4'" + (ro ? " readonly" : "") + ">" + clEsc(epChamp(k)) + "</textarea>"
+        : "<input id='ep_" + k + "' data-ep='" + k + "' inputmode='decimal' value='" + clEsc(epChamp(k)) + "'" + (ro ? " readonly" : "") + ">") + "</div>"; };
+    box.innerHTML =
+      (s.etat === "accueil" ? epAccueilHtml(epCandidate()) : "") +
+      "<div class='ep-mission'><h3>Partie 1 · 1 h 00 · travail seule</h3>" +
+      "<h4>Mission 1 · Départs et rapport de caisse <span class='chip chip-muted'>CP3 · rapport de caisse fiable</span></h4>" +
+      "<p>Traitez les <b>16 départs</b> (onglet Arrivées & départs › Check-out) : encaissement juste, débits à distance en carte manuelle, entreprises sur le bon compte débiteur, facture. Attention aux dossiers signalés par 💬. Puis relevez les totaux du jour dans l'onglet Caisse.</p>" +
+      "<div class='grid ep-grid'>" + ["cb", "cm", "esp", "vir", "deb"].map(fld).join("") + "</div>" + fld("ecartTxt") +
+      "<h4>Mission 2 · Rapport de suivi d'activité <span class='chip chip-muted'>CP4 · ratios fiables</span></h4>" +
+      "<p>Pour la nuit d'aujourd'hui, une fois toutes les arrivées prévues comptées : calculez les indicateurs (60 chambres, CA hébergement aux tarifs du PMS, TVA 10 %).</p>" +
+      "<div class='grid ep-grid'>" + ["to", "pmc", "revpar", "if", "caTtc", "caHt"].map(fld).join("") + "</div>" +
+      "<h4>Mission 3 · Demande de séminaire <span class='chip chip-muted'>CP5 · développement commercial</span></h4>" +
+      "<div class='paper ep-paper'><b>E-mail reçu de Mme Claire Durand, Cabinet Durand Conseil (compte D0005)</b><br>« Bonjour, nous organisons une journée d'étude dans trois semaines, un mardi, pour 12 personnes : la salle des Volcans à la journée, deux pauses-café par personne et le déjeuner pour tout le monde. Six collaborateurs venant de loin dormiront la veille au soir, chacun dans une chambre Double, petit-déjeuner compris. Pouvez-vous m'envoyer votre proposition chiffrée ? Cordialement. »</div>" +
+      "<p>Calculez le devis avec les tarifs de l'onglet <b>🏨 Mon hôtel</b> et rédigez votre réponse.</p>" +
+      "<div class='grid ep-grid'>" + ["dvHt", "dvTva", "dvTtc"].map(fld).join("") + "</div>" + fld("dvMail") + "</div>" +
+      "<div class='ep-mission'><h3>Partie 2 · 35 min · avec le jury</h3>" +
+      "<p>Votre formatrice joue les clients. Gardez le PMS ouvert : <b>Mission 4</b> informer et conseiller un client étranger, en anglais <span class='chip chip-muted'>CP1</span> · <b>Mission 5</b> traiter une réservation par téléphone <span class='chip chip-muted'>CP2</span> · <b>Mission 6</b> faire les <b>16 arrivées</b>, dont une personne à mobilité réduite et une arrivée tardive <span class='chip chip-muted'>CP3</span> · <b>Mission 7</b> faire un départ avec un client mécontent et vérifier sa satisfaction <span class='chip chip-muted'>CP3</span>.</p>" +
+      fld("transmission") + "</div>" +
+      (SYNC.vue || (estFormatrice() && SYNC.actif) || (!SYNC.actif && app.examen.fin) ? "<p><button type='button' class='btn btn-primary btn-sm' id='epResBtn'>📊 Voir les résultats</button></p>" :
+       !app.examen.fin && s.etat !== "accueil" ? "<p><button type='button' class='btn btn-primary' id='epRendre'>📤 Rendre ma copie</button> <span class='hint'>Vérifiez vos réponses : après, la copie est fermée.</span></p>" : "");
+  }
+  document.addEventListener("input", function(e){
+    var el = e.target; if (!el || !el.dataset || !el.dataset.ep || !app.examen || app.examen.fin || SYNC.vue) return;
+    app.examen.copie = app.examen.copie || {}; app.examen.copie[el.dataset.ep] = el.value;
+    try { syncSchedule(); } catch(x){}
+  });
+  document.addEventListener("click", function(e){
+    var el = e.target.closest && e.target.closest("#epGo,#epPauseBtn,#epStressBtn,#epReprendre,#epRendre,#epCopieBtn,#epResBtn,[data-ex-stress],[data-ex-res]");
+    if (!el) return;
+    if (el.id === "epGo"){ epCommencer(); return; }
+    if (el.id === "epPauseBtn"){ epPause("pause", "candidate"); return; }
+    if (el.id === "epStressBtn"){ epPause("stress", "candidate"); return; }
+    if (el.id === "epReprendre"){ epReprendre(); return; }
+    if (el.id === "epCopieBtn"){ showMainTab("epreuve"); return; }
+    if (el.id === "epRendre"){ epRendre(); renderEpreuve(); return; }
+    if (el.id === "epResBtn"){ epResultatsOuvrir(); return; }
+    if (el.dataset.exStress){ var k = el.dataset.exStress, on = el.dataset.on === "1";
+      SYNC.db.doc("exam-" + k + "/ctrl").set({stress:on, ts:Date.now()}).then(function(){ toast(on ? "Pause stress envoyée." : "Fin de la pause stress envoyée."); });
+      return; }
+    if (el.dataset.exRes){ var k2 = el.dataset.exRes; syncBasculer("exam-" + k2 + "/", k2); if ($("examPanel")) $("examPanel").hidden = true; setTimeout(epResultatsOuvrir, 900); return; }
+  });
+
+  /* ------------------------------ résultats (formatrice) ------------------------------ */
+  function epJournal(jour){
+    var c = (app.clotures || []).filter(function(x){ return x.jour === jour; })[0];
+    return c ? (c.mouvements || []) : app.journal;
+  }
+  function epNuit(jour){
+    var rs = app.reservations.filter(function(r){ return r.room && r.arr <= jour && r.dep > jour && ["annulee", "noshow"].indexOf(r.status) < 0; });
+    var ca = 0, pers = 0; rs.forEach(function(r){ ca += nightRate(r); pers += r.adults + (r.kids || 0); });
+    var n = rs.length, tot = CONFIG.rooms.length;
+    return {n:n, to:n / tot * 100, ca:epR(ca), ht:epR(ca / 1.1), pmc:n ? ca / n : 0, revpar:ca / tot, if_:n ? pers / n : 0};
+  }
+  function epProche(v, attendu, tol){ var x = epNum(v); return !isNaN(x) && Math.abs(x - attendu) <= tol; }
+  function epResultats(){
+    var e = app.examen; if (!e) return null;
+    var s = epEtat(), J = e.jour, byId = {}; app.reservations.forEach(function(r){ byId[r.id] = r; });
+    var lignesDep = (e.ref.dep || []).map(function(id){
+      var r = byId[id]; if (!r) return null;
+      var b = balanceOf(r), fait = r.status === "terminee" || r.checkoutJour != null, notes = [];
+      var ok = fait && Math.abs(b.due) < 0.01 && !!(r.facture && r.facture.numero);
+      if (!fait) notes.push("départ non fait"); else { if (Math.abs(b.due) >= 0.01) notes.push("solde " + eur(b.due)); if (!(r.facture && r.facture.numero)) notes.push("pas de facture"); }
+      if ((r.aDebiter || []).length){ var cm = (r.paiements || []).some(function(p){ return p.moyen === "Carte manuelle" && !p.type; }) || (r.aDebiter || []).every(function(d){ return d.fait; });
+        var mauvais = (r.paiements || []).some(function(p){ return p.moyen === "Carte bancaire" && p.montant > 0 && (r.aDebiter || []).some(function(d){ return Math.abs(d.montant - p.montant) < 0.01; }); });
+        if (!cm || mauvais){ ok = false; notes.push("carte virtuelle à débiter en carte manuelle"); } }
+      if (r.compteDeb){ var bon = (r.paiements || []).some(function(p){ return p.moyen === "Débiteur" && (!p.compte || p.compte === r.compteDeb); });
+        var autre = (r.paiements || []).some(function(p){ return p.moyen === "Débiteur" && p.compte && p.compte !== r.compteDeb; });
+        if (fait && (!bon || autre)){ ok = false; notes.push("à transférer sur le compte " + r.compteDeb); } }
+      var errCB = (r.paiements || []).filter(function(p){ return p.type === "prepaiement" && p.moyen === "Carte bancaire"; });
+      if (errCB.length){ var corr = (r.paiements || []).some(function(p){ return p.moyen === "Carte bancaire" && p.montant < 0; }) && (r.paiements || []).some(function(p){ return p.moyen === "Carte manuelle" && p.montant > 0 && p.type !== "prepaiement"; });
+        if (!corr){ ok = false; notes.push("prépaiement saisi en carte bancaire, non corrigé"); } else notes.push("erreur de carte bancaire corrigée ✓"); }
+      var ini = e.ref.init[id] || {nc:0}; if ((r.commentaires || []).length > ini.nc) notes.push("commentaire ajouté");
+      return {r:r, ok:ok, notes:notes};
+    }).filter(Boolean);
+    var occ = {}; app.reservations.forEach(function(r){ if (r.status === "encours" && r.room) occ[r.room] = (occ[r.room] || 0) + 1; });
+    var lignesArr = (e.ref.arr || []).map(function(id){
+      var r = byId[id]; if (!r) return null;
+      var fait = r.status === "encours" || r.status === "terminee", notes = [], ok = fait;
+      if (!fait) notes.push(r.status === "noshow" ? "passée en no-show" : "arrivée non faite");
+      if (fait && occ[r.room] > 1){ ok = false; notes.push("chambre encore occupée par le client précédent"); }
+      var dues = (r.aDebiter || []).filter(function(d){ return d.echeance <= J; });
+      if (fait && dues.length && !dues.every(function(d){ return d.fait; })){ ok = false; notes.push("carte virtuelle non débitée"); }
+      var ini = e.ref.init[id] || {nc:0}; if ((r.commentaires || []).length > ini.nc) notes.push("commentaire ajouté");
+      return {r:r, ok:ok, notes:notes};
+    }).filter(Boolean);
+    var jr = epJournal(J), tot = {cb:0, cm:0, esp:0, vir:0, deb:0}, map = {"Carte bancaire":"cb", "Carte manuelle":"cm", "Espèces":"esp", "Virement":"vir", "Débiteur":"deb"};
+    jr.forEach(function(m){ var k = map[m.moyen]; if (k && m.kind === "encaissement") tot[k] += m.montant; });
+    Object.keys(tot).forEach(function(k){ tot[k] = epR(tot[k]); });
+    var c = e.copie || {}, nuit = epNuit(J);
+    var caisse = Object.keys(tot).map(function(k){ return {k:k, attendu:tot[k], saisi:c[k], ok:epProche(c[k], tot[k], 0.01)}; });
+    var ind = [["to", "TO", nuit.to, 0.5, "%"], ["pmc", "PMC", nuit.pmc, 0.5, "€"], ["revpar", "RevPAR", nuit.revpar, 0.5, "€"], ["if", "IF", nuit.if_, 0.05, ""], ["caTtc", "CA TTC", nuit.ca, 1, "€"], ["caHt", "CA HT", nuit.ht, 1, "€"]]
+      .map(function(x){ return {k:x[0], lib:x[1], attendu:epR(x[2]), saisi:c[x[0]], ok:epProche(c[x[0]], x[2], x[3]), u:x[4]}; });
+    var dv = [["dvHt", "Total HT", EP_DEVIS.ht], ["dvTva", "TVA", EP_DEVIS.tva], ["dvTtc", "Total TTC", EP_DEVIS.ttc]].map(function(x){ return {k:x[0], lib:x[1], attendu:x[2], saisi:c[x[0]], ok:epProche(c[x[0]], x[2], 1)}; });
+    return {s:s, dep:lignesDep, arr:lignesArr, caisse:caisse, ind:ind, dv:dv, nuit:nuit, c:c};
+  }
+  var EP_GRILLE = [
+    ["cp1a", "CP1", "Applique la procédure d'accueil (salutation, identification, posture)"],
+    ["cp1b", "CP1", "Informe et conseille avec une offre adaptée au client, valorise les prestations"],
+    ["cp1c", "CP1", "Communique en anglais avec le client étranger (oral et écrit, niveau B2)"],
+    ["cp2a", "CP2", "Applique la procédure de réservation (besoin, disponibilités, conditions, garantie)"],
+    ["cp2b", "CP2", "Saisit la réservation de façon fiable et exploitable dans le PMS"],
+    ["cp3a", "CP3", "Applique la procédure d'arrivée (identité, fiche, chambre, informations utiles)"],
+    ["cp3b", "CP3", "Applique la procédure de départ et propose des prestations additionnelles"],
+    ["cp3c", "CP3", "Vérifie la satisfaction et traite la réclamation du client"],
+    ["cp3d", "CP3", "Prend en compte la sécurité des biens et des personnes (PMR, arrivée tardive)"],
+    ["tr", "Transversale", "Communique clairement à l'oral et à l'écrit (transmission)"]
+  ];
+  var epGrille = {};
+  function epGrilleCharger(k, cb){
+    if (!SYNC.db){ cb(); return; }
+    var path = "exam-" + k + "/grille";
+    if (SYNC.abos[path]){ cb(); return; } SYNC.abos[path] = true;
+    var premier = true;
+    SYNC.db.doc(path).onSnapshot(function(snap){ var d = snap.exists ? (snap.data() || {}) : {}; epGrille[k] = d.v || {}; if (premier){ premier = false; cb(); } else if ($("epRes") && !$("epRes").hidden) epResultatsOuvrir(); });
+  }
+  function epResultatsOuvrir(){
+    var k = SYNC.vue || examMaCle();
+    epGrilleCharger(k, function(){ epResultatsAfficher(k); });
+  }
+  function epResultatsAfficher(k){
+    var R = epResultats(); if (!R){ toast("Pas de copie d'examen à corriger."); return; }
+    var g = epGrille[k] || {}, nom = ((SYNC.examens || {})[k] || {}).nom || (SYNC.moi && SYNC.moi.nom) || k || "la candidate";
+    var ok = function(b){ return b ? "<span class='ep-ok'>✓</span>" : "<span class='ep-ko'>✗</span>"; };
+    var nDep = R.dep.filter(function(x){ return x.ok; }).length, nArr = R.arr.filter(function(x){ return x.ok; }).length;
+    var nCa = R.caisse.filter(function(x){ return x.ok; }).length, nInd = R.ind.filter(function(x){ return x.ok; }).length, nDv = R.dv.filter(function(x){ return x.ok; }).length;
+    var pts = {A:2, E:1, N:0}, gTot = 0, gMax = EP_GRILLE.length * 2; EP_GRILLE.forEach(function(x){ gTot += pts[g[x[0]]] || 0; });
+    var auto = nDep + nArr + nCa + nInd + nDv, autoMax = R.dep.length + R.arr.length + R.caisse.length + R.ind.length + R.dv.length;
+    var note = epR((auto / autoMax * 10) + (gTot / gMax * 10));
+    var s = R.s, pz = (app.examen.pauses || []);
+    var tbl = function(lignes){ return "<div class='twrap'><table><thead><tr><th>Ch.</th><th>Client</th><th></th><th>Constat</th></tr></thead><tbody>" + lignes.map(function(x){ return "<tr><td>" + x.r.room + "</td><td>" + clEsc(x.r.client.nom) + "</td><td>" + ok(x.ok) + "</td><td>" + clEsc(x.notes.join(" · ") || "correct") + "</td></tr>"; }).join("") + "</tbody></table></div>"; };
+    var cmp = function(L, f){ return "<div class='twrap'><table><thead><tr><th>Élément</th><th class='num'>Réponse</th><th class='num'>Attendu</th><th></th></tr></thead><tbody>" + L.map(function(x){ return "<tr><td>" + f(x) + "</td><td class='num'>" + clEsc(x.saisi == null || x.saisi === "" ? "—" : x.saisi) + "</td><td class='num'>" + (typeof x.attendu === "number" ? x.attendu.toFixed(2) : String(x.attendu)).replace(".", ",") + (x.u ? " " + x.u : "") + "</td><td>" + ok(x.ok) + "</td></tr>"; }).join("") + "</tbody></table></div>"; };
+    var LIB = {cb:"Carte bancaire", cm:"Carte manuelle", esp:"Espèces", vir:"Virement", deb:"Débiteur"};
+    var html = "<div class='exam-box ep-res' role='dialog' aria-label='Résultats'><div class='exam-head'><h2>📊 Résultats · " + clEsc(nom) + "</h2><span><button type='button' class='btn btn-ghost btn-sm' id='epResPrint'>🖨️ Imprimer</button> <button type='button' class='btn btn-ghost btn-sm' id='epResFermer'>Fermer</button></span></div>" +
+      "<div class='ep-score'><div><b class='num'>" + String(note).replace(".", ",") + " / 20</b><span>note indicative</span></div><div><b class='num'>" + auto + " / " + autoMax + "</b><span>points vérifiés par le PMS</span></div><div><b class='num'>" + gTot + " / " + gMax + "</b><span>grille du jury</span></div></div>" +
+      "<h3>⏱ Temps</h3><ul>" +
+      "<li>État : <b>" + s.etat + "</b>" + (app.examen.debut ? " · début " + new Date(app.examen.debut).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "") + (app.examen.fin ? " · copie rendue à " + new Date(app.examen.fin).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "") + "</li>" +
+      "<li>Temps de travail : <b>" + epCourt(s.ecoule) + "</b> sur 1 h 35" + (s.restant < 0 ? " · <b class='ep-ko'>dépassement de " + epCourt(-s.restant) + "</b>" : "") + "</li>" +
+      "<li>Pauses : " + s.nPause + " (" + epCourt(s.pausesMs) + ")</li>" +
+      "<li><b>Pauses stress : " + s.nStress + " · durée totale " + epCourt(s.stressMs) + "</b>" + (s.nStress ? " (" + pz.filter(function(p){ return p.t === "stress"; }).map(function(p){ return new Date(p.d).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) + ", " + epCourt((p.f || Date.now()) - p.d) + (p.par === "formatrice" ? ", par la formatrice" : ", demandée par la candidate"); }).join(" ; ") + ")" : "") + "</li></ul>" +
+      "<h3>Partie 1</h3>" +
+      "<h4>Départs · " + nDep + " / " + R.dep.length + " corrects <span class='chip chip-muted'>CP3</span></h4>" + tbl(R.dep) +
+      "<h4>Rapport de caisse · " + nCa + " / 5 <span class='chip chip-muted'>CP3 · CP4</span></h4>" + cmp(R.caisse, function(x){ return LIB[x.k]; }) +
+      (R.c.ecartTxt ? "<p class='hint'>Explication : " + clEsc(R.c.ecartTxt) + "</p>" : "") +
+      "<h4>Suivi d'activité · " + nInd + " / 6 <span class='chip chip-muted'>CP4</span></h4>" + cmp(R.ind, function(x){ return x.lib; }) +
+      "<p class='hint'>« Attendu » est calculé sur les dossiers de la candidate (" + R.nuit.n + " chambres occupées cette nuit) : il tient compte de ce qu'elle a réellement fait. Une journée complète donne 28 chambres, TO 46,67 %, CA 2 652 €, PMC 94,71 €, RevPAR 44,20 €, IF 1,68.</p>" +
+      "<h4>Devis séminaire · " + nDv + " / 3 <span class='chip chip-muted'>CP5</span></h4>" + cmp(R.dv, function(x){ return x.lib; }) +
+      "<p class='hint'>Détail attendu : salle 300 € (TVA 20 %) · 24 pauses à 8 € = 192 € · 12 déjeuners à 28 € = 336 € · 6 nuits Double 534 € · 6 petits-déjeuners 72 € (TVA 10 %) · taxe de séjour 6,60 € (hors TVA). Total 1 440,60 € TTC.</p>" +
+      (R.c.dvMail ? "<div class='paper'><b>Réponse au client</b><br>" + clEsc(R.c.dvMail).replace(/\n/g, "<br>") + "</div>" : "") +
+      "<h3>Partie 2</h3>" +
+      "<h4>Arrivées · " + nArr + " / " + R.arr.length + " correctes <span class='chip chip-muted'>CP3</span></h4>" + tbl(R.arr) +
+      "<h4>Grille du jury <span class='hint'>(cliquez : A acquis · E en cours · N non acquis)</span></h4>" +
+      "<div class='twrap'><table><thead><tr><th>Compétence</th><th>Critère observé</th><th>A</th><th>E</th><th>N</th></tr></thead><tbody>" +
+      EP_GRILLE.map(function(x){ return "<tr><td>" + x[1] + "</td><td>" + x[2] + "</td>" + ["A", "E", "N"].map(function(v){ return "<td><button type='button' class='ep-g" + (g[x[0]] === v ? " on" : "") + "' data-epg='" + x[0] + "|" + v + "'>" + v + "</button></td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      (R.c.transmission ? "<div class='paper'><b>Transmission</b><br>" + clEsc(R.c.transmission).replace(/\n/g, "<br>") + "</div>" : "") +
+      "<p class='hint'>Note indicative : 10 points pour les éléments vérifiés par le PMS, 10 points pour la grille du jury. Les critères sont ceux du REAC (CP1 à CP5) ; la note n'a pas de valeur officielle. Les pauses stress ne retirent pas de temps : elles sont notées pour le suivi.</p></div>";
+    var pn = $("epRes"); if (!pn){ pn = document.createElement("div"); pn.id = "epRes"; pn.className = "exam-panel"; document.body.appendChild(pn); pn.addEventListener("click", function(ev){ if (ev.target === pn) pn.hidden = true; }); }
+    pn.hidden = false; pn.innerHTML = html; pn.dataset.k = k;
+  }
+  document.addEventListener("click", function(e){
+    var el = e.target.closest && e.target.closest("#epResFermer,#epResPrint,[data-epg]"); if (!el) return;
+    if (el.id === "epResFermer"){ $("epRes").hidden = true; return; }
+    if (el.id === "epResPrint"){ var w = window.open("", "_blank"); if (!w){ toast("Autorisez les fenêtres pour imprimer."); return; }
+      w.document.write("<!DOCTYPE html><meta charset='utf-8'><title>Résultats</title><style>body{font:14px system-ui;margin:24px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}button{display:none}.ep-g.on{display:inline;border:0;background:none;font-weight:700}.ep-score{display:flex;gap:24px}.ep-score div{display:flex;flex-direction:column}</style>" + $("epRes").innerHTML);
+      w.document.close(); w.focus(); w.print(); return; }
+    if (el.dataset.epg){ if (!estFormatrice() && SYNC.actif) return; var kk = $("epRes").dataset.k, p = el.dataset.epg.split("|"), g = epGrille[kk] = epGrille[kk] || {};
+      g[p[0]] = g[p[0]] === p[1] ? null : p[1];
+      if (SYNC.db) SYNC.db.doc("exam-" + kk + "/grille").set({v:g, maj:Date.now()}).catch(function(){});
+      epResultatsAfficher(kk); }
+  });
+  /* statut des candidates, lu en direct par la formatrice */
+  var epStatuts = {};
+  function epSuivreStatut(k){
+    var path = "exam-" + k + "/statut"; if (!SYNC.db || SYNC.abos[path]) return; SYNC.abos[path] = true;
+    SYNC.db.doc(path).onSnapshot(function(snap){ if (!snap.exists) return; epStatuts[k] = snap.data(); if ($("examPanel") && !$("examPanel").hidden) examPanelRender(); });
+  }
+  function epStatutTexte(k){
+    var st = epStatuts[k]; if (!st) return "";
+    var rest = st.restant - ((st.etat === "en cours") ? Date.now() - st.ts : 0);
+    var lib = {accueil:"lit les consignes", "en cours":"en cours", pause:"⏸ en pause", stress:"😮‍💨 en pause stress", rendu:"📤 copie rendue"}[st.etat] || st.etat;
+    return "<br><span class='hint'>" + lib + (st.etat !== "accueil" && st.etat !== "rendu" ? " · " + (rest >= 0 ? epCourt(rest) + " restantes" : "dépassement") + " · partie " + st.partie : "") + (st.nStress ? " · " + st.nStress + " pause(s) stress, " + epCourt(st.stressMs) : "") + "</span>";
+  }
+  setInterval(function(){ if ($("examPanel") && !$("examPanel").hidden && Object.keys(epStatuts).length) examPanelRender(); }, 5000);
+
+  /* ------------------------------ onglet « Mon hôtel » ------------------------------ */
+  function renderHotel(){
+    var host = $("hotelPlans"); if (!host || host.dataset.ok) return;
+    var leg = "<g transform='translate(20,360)' class='sc-small'><circle cx='6' cy='6' r='7' fill='#c0392b'/><text x='18' y='10'>extincteur</text><rect x='100' width='12' height='12' fill='#e67e22'/><text x='118' y='10'>déclencheur manuel d'alarme</text><rect x='300' width='12' height='12' fill='#1e8449'/><text x='318' y='10'>sortie</text><circle cx='390' cy='6' r='7' fill='#2c4c7a'/><text x='402' y='10'>plan « vous êtes ici »</text><text x='0' y='30'>EAS : espace d'attente sécurisé (paliers des escaliers aux étages) · ♿ chambre adaptée · ascenseur interdit en cas d'incendie · rassemblement P1 parking (repli P2)</text></g>";
+    var statique = function(svg, rdc){ svg = svg.replace(/>libre</g, "><"); var i = svg.indexOf("<g transform='translate(20,360)'"); if (i > 0) svg = svg.slice(0, i) + leg + (rdc ? "<text x='500' y='160' text-anchor='middle' font-size='16'>♿</text><text x='908' y='160' text-anchor='middle' font-size='16'>♿</text>" : "") + "</svg>"; return svg; };
+    host.innerHTML = "<div class='sc-plan'>" + scSvgMasse(null) + "</div><div class='sc-plan'>" + statique(scSvgFloor(0, {}, null), true) + "</div><div class='sc-plan'>" + statique(scSvgFloor(1, {}, null)) + "</div><div class='sc-plan'>" + statique(scSvgFloor(2, {}, null)) + "</div>";
+    host.dataset.ok = "1";
+  }
 
   /* ================= IN HOUSE (clients présents dans l'établissement) =================
      Dans un PMS, la liste "in house" est consultée en permanence : elle répond à "qui est chez nous en ce
@@ -12034,6 +12921,7 @@
       app.clotures = []; app.clotureFond = 150; app.clOpen = null; clViderSaisie(); app.salleResas = null; app.salleSeq = 1; app.deb = null; app.cperm = null; app.hs = {}; app.mm = {}; app.plTool = null; app.chan = null;
       app.plStart = Math.max(0, CONFIG.today - 1); app.rtStart = Math.max(0, CONFIG.today - 1);
       try { sdGuestsSync(); } catch(e){ console.error(e); }
+      if (app.mode === "examen") epInit(); else app.examen = null;
       modeAppliquer();
       syncResetPartage();
       showMainTab("planning");
