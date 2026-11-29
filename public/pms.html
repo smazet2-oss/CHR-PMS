@@ -50,6 +50,15 @@
 .sc-rg:hover .sc-room{stroke:#1b2b30;stroke-width:2}
 .sc-bilan{border:1px solid #1e8449;border-radius:8px;padding:10px 14px;margin-top:12px;background:rgba(30,132,73,.05)}
 .sc-bilan h3{margin:0 0 6px}
+.exam-panel{position:fixed;inset:0;background:rgba(15,39,66,.45);z-index:10000;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.exam-panel[hidden]{display:none}
+.exam-box{background:var(--panel,#fff);border-radius:12px;max-width:900px;width:100%;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.exam-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.exam-head h2{margin:0}
+.exam-acts{white-space:nowrap}
+.exam-on{color:#1e8449;font-weight:600}
+.exam-banner .btn{margin-left:10px;vertical-align:middle}
+@media (max-width:700px){ .exam-panel{padding:10px 6px} .exam-acts{white-space:normal} }
 </style></head><body>
 <title>CHR PMS — Les Trois Sources</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6369,11 +6378,17 @@
   /* Mode examen : bandeau visible par tous, exercices et corrigés masqués pour les candidates. */
   function modeAppliquer(){
     var ex = app.mode === "examen", f = estFormatrice();
-    var b = $("examBtn"); if (b){ b.hidden = !f; b.textContent = ex ? "↩️ Revenir à la journée de formation" : "🎓 Jour d'examen"; }
+    var reseau = SYNC.actif && SYNC.db;
+    var b = $("examBtn"); if (b){ b.hidden = !f; b.textContent = reseau ? "🎓 Examens" : (ex ? "↩️ Revenir à la journée de formation" : "🎓 Jour d'examen"); }
+    var rz = $("resetAllBtn"); if (rz) rz.hidden = (reseau && !f) || !!SYNC.vue;
     var ban = $("examBanner");
     if (!ban){ ban = document.createElement("div"); ban.id = "examBanner"; ban.className = "exam-banner"; document.body.insertBefore(ban, document.body.firstChild); }
-    ban.hidden = !ex;
-    ban.textContent = "🎓 JOUR D'EXAMEN — 16 arrivées, 16 départs. Travaillez seule ; les exercices et les corrigés sont fermés pendant l'épreuve.";
+    ban.hidden = !(ex || SYNC.vue);
+    if (SYNC.vue){
+      var nv = ((SYNC.examens || {})[SYNC.vue] || {}).nom || SYNC.vue;
+      ban.innerHTML = "👁 Vous regardez la copie d'examen de <b>" + clEsc(nv) + "</b> (lecture seule : vos clics ne sont pas enregistrés). <button type='button' class='btn btn-sm' data-ex-retour='1'>↩️ Revenir à la séance commune</button>";
+    } else ban.textContent = SYNC.enExamen ? "🎓 EXAMEN — 16 arrivées, 16 départs. Votre poste est séparé : personne ne voit votre travail, sauf la formatrice. Exercices et corrigés fermés."
+                                          : "🎓 JOUR D'EXAMEN — 16 arrivées, 16 départs. Travaillez seule ; les exercices et les corrigés sont fermés pendant l'épreuve.";
     var tab = document.querySelector('#mainTabs [data-tab="exercices"]'); if (tab) tab.hidden = ex && !f;
     var au = $("clAuto"); if (au) au.hidden = ex;
     if (ex && !f && app.view === "exercices") showMainTab("planning");
@@ -11282,6 +11297,7 @@
   async function idInit(){
     var moi = await idResoudre();
     if (moi) idAppliquer(moi); else if (SYNC.actif) idChoisir();
+    try { examEvaluer(); } catch(e){ console.error(e); }
     var c = $("idChip"); if (c) c.onclick = function(){ if (!SYNC.moi || SYNC.moi.source !== "compte") idChoisir(); };
   }
   function idNomsConnectes(){
@@ -11395,19 +11411,22 @@
        SYNC.estEditeur ? "éditeur (écriture)" :
        SYNC.peutEcrire === false ? "lecture seule" : "écriture") +
       ". Les actions sont partagées avec tous les postes connectés jusqu'à la réinitialisation." + (noms.length ? "\nConnectées : " + noms.join(", ") : "");
+    if (SYNC.vue){ syncBadge("● Copie d'examen (lecture)", "sync-ro"); return; }
+    if (SYNC.enExamen){ syncBadge("● Examen · poste séparé", "sync-ro"); return; }
     syncBadge((SYNC.lectureSeule ? "● Lecture seule · " : "● Session partagée · ") + qui,
               SYNC.lectureSeule ? "sync-ro" : "sync-on");
   }
 
   /* Publication : appelée après chaque action, elle ne pousse que les parties réellement modifiées. */
   function syncPush(forcer){
-    if (!SYNC.actif || SYNC.lectureSeule || SYNC.applique) return;
+    if (!SYNC.actif || SYNC.lectureSeule || SYNC.applique || SYNC.vue) return;
     SYNC_PARTS.forEach(function(p){
       var val;
       try { val = JSON.stringify(p.get()); } catch(e){ return; }
       if (!forcer && SYNC.dernier[p.k] === val) return;
       SYNC.dernier[p.k] = val;
-      SYNC.db.doc("session/"+p.k).set({v: JSON.parse(val), maj: Date.now()}).catch(function(err){
+      SYNC.cache[SYNC.prefixe + p.k] = val; SYNC.existe[SYNC.prefixe + p.k] = true;
+      SYNC.db.doc(SYNC.prefixe + p.k).set({v: JSON.parse(val), maj: Date.now()}).catch(function(err){
         if (err && err.code === "invalid_argument"){
           SYNC.lectureSeule = true; syncBadgeEtat();
           toast("Vous suivez la session en lecture seule : vos modifications ne sont pas partagées.");
@@ -11417,7 +11436,7 @@
   }
   /* Regroupe les écritures : une rafale d'actions ne produit qu'une publication. */
   function syncSchedule(){
-    if (!SYNC.actif || SYNC.lectureSeule || SYNC.applique) return;
+    if (!SYNC.actif || SYNC.lectureSeule || SYNC.applique || SYNC.vue) return;
     clearTimeout(SYNC.timer);
     SYNC.timer = setTimeout(function(){ syncPush(false); }, 450);
   }
@@ -11461,21 +11480,8 @@
     try { actEcouter(); } catch(e){ console.error(e); }
     syncBadgeEtat();
 
-    var recus = 0;
-    SYNC_PARTS.forEach(function(p){
-      SYNC.db.doc("session/"+p.k).onSnapshot(function(snap){
-        recus++;
-        if (!snap.exists) { amorcerSiVide(recus); return; }
-        var d = snap.data() || {};
-        if (d.v === undefined) return;
-        var json;
-        try { json = JSON.stringify(d.v); } catch(e){ return; }
-        if (json === SYNC.dernier[p.k]) return;   // c'est notre propre écriture : rien à faire
-        syncApply(p, JSON.parse(json), json);
-      }, function(err){
-        if (err && err.code === "revoked"){ SYNC.actif = false; syncBadgeEtat(); }
-      });
-    });
+    exSubscribe("session/");
+    try { examEcouter(); } catch(e){ console.error(e); }
 
     // Premier à ouvrir la séance : on dépose l'état initial pour tout le monde.
     setTimeout(function(){ amorcerSiVide(99); }, 1600);
@@ -11493,7 +11499,7 @@
 
   var amorce = false;
   function amorcerSiVide(n){
-    if (amorce || SYNC.lectureSeule || n < 1) return;
+    if (amorce || SYNC.lectureSeule || n < 1 || SYNC.prefixe !== "session/") return;
     // Si aucune partie n'a encore été reçue du serveur, c'est une séance neuve : on publie l'état local.
     var vide = SYNC_PARTS.every(function(p){ return SYNC.dernier[p.k] === undefined; });
     if (!vide) { amorce = true; return; }
@@ -11503,10 +11509,132 @@
 
   /* Réinitialisation partagée : remet la séance à zéro pour tous les postes connectés. */
   function syncResetPartage(){
-    if (!SYNC.actif || SYNC.lectureSeule) return;
+    if (!SYNC.actif || SYNC.lectureSeule || SYNC.vue) return;
     SYNC.dernier = {};
     syncPush(true);
   }
+  /* =====================================================================================================
+     SÉANCE COMMUNE ET EXAMENS INDIVIDUELS
+     - Séance de formation : tous les postes partagent les mêmes documents « session/… » et voient
+       les modifications des autres en direct.
+     - Examen : la formatrice met une participante en examen. Ce poste quitte la séance commune et travaille
+       sur sa propre copie « exam-<clé>/… », que personne d'autre ne voit (sauf la formatrice, en lecture).
+     - Seule la formatrice réinitialise la séance commune et gère les examens.
+     ===================================================================================================== */
+  var RESET_SIM = null;
+  SYNC.prefixe = "session/"; SYNC.cache = {}; SYNC.existe = {}; SYNC.abos = {}; SYNC.vue = null; SYNC.examens = {}; SYNC.enExamen = false; SYNC.genere = {};
+  var recusSession = 0;
+  function examCle(nom){ return exoNorm(nom || "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function examMaCle(){ return examCle(SYNC.moi && SYNC.moi.nom); }
+  function exSubscribe(prefixe){
+    if (SYNC.abos[prefixe]) return; SYNC.abos[prefixe] = true;
+    SYNC_PARTS.forEach(function(p){
+      var path = prefixe + p.k;
+      SYNC.db.doc(path).onSnapshot(function(snap){
+        SYNC.existe[path] = !!snap.exists;
+        var d = snap.exists ? (snap.data() || {}) : {}, json = null;
+        if (snap.exists && d.v !== undefined){ try { json = JSON.stringify(d.v); } catch(e){ json = null; } }
+        if (json != null) SYNC.cache[path] = json;   /* un document n'est jamais supprimé : on garde la dernière valeur connue */
+        if (prefixe === "session/") recusSession++;
+        if (prefixe !== SYNC.prefixe) return;
+        if (prefixe === "session/" && json == null){ amorcerSiVide(recusSession); return; }
+        if (prefixe !== "session/" && p.k === "mode" && (json == null || (d.v && d.v.m === "__vide"))){ examGenerer(prefixe); return; }
+        if (json == null || json === SYNC.dernier[p.k]) return;
+        if (prefixe !== "session/" && SYNC.cache[prefixe + "mode"] && JSON.parse(SYNC.cache[prefixe + "mode"]).m === "__vide") return;
+        syncApply(p, JSON.parse(json), json);
+      }, function(err){ if (err && err.code === "revoked"){ SYNC.actif = false; syncBadgeEtat(); } });
+    });
+  }
+  /* Une copie d'examen vide (première fois, ou « Recommencer ») : la candidate charge la journée d'examen et la dépose. */
+  function examGenerer(prefixe){
+    if (SYNC.vue){ toast("Cette participante n'a pas encore commencé son examen."); return; }
+    if (!SYNC.enExamen || prefixe !== SYNC.prefixe) return;
+    if (SYNC.genere[prefixe] && Date.now() - SYNC.genere[prefixe] < 4000) return;
+    SYNC.genere[prefixe] = Date.now();
+    if (RESET_SIM) RESET_SIM("examen");
+  }
+  function syncBasculer(prefixe, vueCle){
+    vueCle = vueCle || null;
+    if (SYNC.prefixe === prefixe && SYNC.vue === vueCle) return;
+    clearTimeout(SYNC.timer);
+    SYNC.prefixe = prefixe; SYNC.vue = vueCle; SYNC.dernier = {};
+    if (!SYNC.abos[prefixe]) exSubscribe(prefixe);
+    else {
+      var m = SYNC.cache[prefixe + "mode"], vide = !m || JSON.parse(m).m === "__vide";
+      if (prefixe !== "session/" && vide) examGenerer(prefixe);
+      else SYNC_PARTS.forEach(function(p){ var j = SYNC.cache[prefixe + p.k]; if (j != null) syncApply(p, JSON.parse(j), j); });
+    }
+    modeAppliquer(); syncBadgeEtat();
+  }
+  function examEcouter(){
+    SYNC.db.doc("session/examens").onSnapshot(function(snap){
+      var d = snap.exists ? (snap.data() || {}) : {};
+      SYNC.examens = (d.v && d.v.liste) || {};
+      examEvaluer();
+      if ($("examPanel") && !$("examPanel").hidden) examPanelRender();
+    });
+  }
+  /* Le poste d'une participante suit la liste : en examen, il passe sur sa copie ; sinon, sur la séance commune. */
+  function examEvaluer(){
+    if (!SYNC.actif || !SYNC.db || estFormatrice()) return;
+    var k = examMaCle(); if (!k) return;
+    var avant = SYNC.enExamen, enEx = !!SYNC.examens[k];
+    SYNC.enExamen = enEx;
+    syncBasculer(enEx ? "exam-" + k + "/" : "session/", null);
+    if (enEx !== avant) toast(enEx ? "🎓 Vous êtes en examen : votre poste est séparé des autres. Personne ne voit votre travail, sauf la formatrice."
+                                   : "Examen terminé : vous revenez sur la séance commune.");
+  }
+  function examCandidates(){
+    var L = [];
+    (window.__CHR_COMPTES || []).forEach(function(c){ if (!c.proprio) L.push({k:examCle(c.nom), nom:c.nom}); });
+    if (!L.length) ACT_KEYS.forEach(function(k){ if (k !== "formatrice" && k !== "inconnu") L.push({k:examCle(actNom(k)), nom:actNom(k)}); });
+    var vu = {}; return L.filter(function(x){ if (!x.k || vu[x.k]) return false; vu[x.k] = 1; return true; });
+  }
+  function examEcrireListe(liste){
+    SYNC.examens = liste; examPanelRender();
+    return SYNC.db.doc("session/examens").set({v:{liste:liste}, maj:Date.now()}).catch(function(){ toast("Modification refusée : seule la formatrice gère les examens."); });
+  }
+  function examPanelOuvrir(){
+    var pn = $("examPanel");
+    if (!pn){ pn = document.createElement("div"); pn.id = "examPanel"; pn.className = "exam-panel"; document.body.appendChild(pn);
+      pn.addEventListener("click", function(e){ if (e.target === pn) pn.hidden = true; }); }
+    pn.hidden = false; examPanelRender();
+  }
+  function examPanelRender(){
+    var pn = $("examPanel"); if (!pn) return;
+    var co = idNomsConnectes().map(exoNorm), L = examCandidates();
+    var rows = L.map(function(x){
+      var e = SYNC.examens[x.k], copie = SYNC.cache["exam-" + x.k + "/mode"] || SYNC.existe["exam-" + x.k + "/mode"];
+      var en = co.indexOf(exoNorm(x.nom)) >= 0;
+      return "<tr><td><b>" + clEsc(x.nom) + "</b></td><td>" + (en ? "<span class='exam-on'>● connectée</span>" : "<span class='hint'>○ non connectée</span>") + "</td>" +
+        "<td>" + (e ? "🎓 En examen depuis " + new Date(e.depuis).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) : "Séance commune") + "</td><td class='exam-acts'>" +
+        (e ? "<button type='button' class='btn btn-ghost btn-sm' data-ex-fin='" + x.k + "'>Terminer l'examen</button>"
+           : "<button type='button' class='btn btn-primary btn-sm' data-ex-go='" + x.k + "'>Mettre en examen</button>") +
+        " <button type='button' class='btn btn-ghost btn-sm' data-ex-voir='" + x.k + "'>👁 Voir sa copie</button>" +
+        " <button type='button' class='btn btn-ghost btn-sm' data-ex-raz='" + x.k + "'>↺ Recommencer</button></td></tr>";
+    }).join("");
+    pn.innerHTML = "<div class='exam-box' role='dialog' aria-label='Gestion des examens'><div class='exam-head'><h2>🎓 Examens individuels</h2><button type='button' class='btn btn-ghost btn-sm' id='examFermer'>Fermer</button></div>" +
+      "<p class='hint'>Une participante mise en examen quitte la séance commune : elle travaille seule sur la journée d'examen (16 arrivées, 16 départs), personne d'autre ne voit son travail. Les autres continuent ensemble sur la séance commune. À la fin, sa copie est gardée : vous pouvez la consulter.</p>" +
+      "<div class='twrap'><table><thead><tr><th>Participante</th><th>Connexion</th><th>État</th><th></th></tr></thead><tbody>" + (rows || "<tr><td colspan='4' class='empty-state'>Aucune participante enregistrée.</td></tr>") + "</tbody></table></div>" +
+      (SYNC.vue ? "<p><button type='button' class='btn btn-primary btn-sm' data-ex-retour='1'>↩️ Revenir à la séance commune</button></p>" : "") +
+      "<p class='hint'>« Recommencer » efface sa copie : la journée d'examen repart de zéro à sa prochaine ouverture.</p></div>";
+  }
+  document.addEventListener("click", function(e){
+    var el = e.target.closest && e.target.closest("#examFermer,[data-ex-go],[data-ex-fin],[data-ex-voir],[data-ex-raz],[data-ex-retour]");
+    if (!el) return;
+    if (el.id === "examFermer"){ $("examPanel").hidden = true; return; }
+    if (el.dataset.exRetour){ syncBasculer("session/", null); if ($("examPanel")) $("examPanel").hidden = true; toast("Retour à la séance commune."); return; }
+    if (!estFormatrice()) return;
+    var liste = JSON.parse(JSON.stringify(SYNC.examens || {}));
+    if (el.dataset.exGo){ var c = examCandidates().filter(function(x){ return x.k === el.dataset.exGo; })[0];
+      liste[el.dataset.exGo] = {nom:c ? c.nom : el.dataset.exGo, depuis:Date.now()}; examEcrireListe(liste);
+      try { actPush([{a:"🎓 " + (c ? c.nom : el.dataset.exGo) + " mise en examen"}]); } catch(x){} return; }
+    if (el.dataset.exFin){ var n = (liste[el.dataset.exFin] || {}).nom || el.dataset.exFin; delete liste[el.dataset.exFin]; examEcrireListe(liste);
+      try { actPush([{a:"🎓 Fin de l'examen de " + n}]); } catch(x){} return; }
+    if (el.dataset.exVoir){ var cl = el.dataset.exVoir; syncBasculer("exam-" + cl + "/", cl); $("examPanel").hidden = true; return; }
+    if (el.dataset.exRaz){ var k = el.dataset.exRaz;
+      SYNC.db.doc("exam-" + k + "/mode").set({v:{m:"__vide"}, maj:Date.now()}).then(function(){ toast("Copie effacée : l'examen repartira de zéro."); examPanelRender(); }); return; }
+  });
 
   /* ================= IN HOUSE (clients présents dans l'établissement) =================
      Dans un PMS, la liste "in house" est consultée en permanence : elle répond à "qui est chez nous en ce
@@ -11886,13 +12014,15 @@
     $("newBack").addEventListener("click", function(){ showMainTab(app.lastTab||"planning"); });
     $("resetAllBtn").addEventListener("click", function(){
       if (!confirm2("Réinitialiser effacera les réservations, la caisse et les devis créés pendant la séance, et restaurera les dossiers de démonstration. Continuer ?")) return;
-      resetSimulation(app.mode || "normal");
+      if (SYNC.actif && !estFormatrice()){ toast("Seule la formatrice peut réinitialiser la séance."); return; }
+      if (SYNC.vue){ toast("Vous regardez une copie d'examen : revenez d'abord à la séance commune."); return; }
+      resetSimulation("normal");
+      toast("Séance commune réinitialisée pour tous les postes.");
     });
     $("examBtn").addEventListener("click", function(){
       if (!estFormatrice()) return;
-      var vers = app.mode === "examen" ? "normal" : "examen";
-      resetSimulation(vers);
-      toast(vers === "examen" ? "Jour d'examen chargé : 16 arrivées, 16 départs. Les corrigés et les exercices sont masqués pour les candidates." : "Retour à la journée de formation : 35 arrivées, 46 départs, 14 recouches.");
+      if (!SYNC.actif || !SYNC.db){ var vers = app.mode === "examen" ? "normal" : "examen"; resetSimulation(vers); return; }   // poste seul, sans serveur
+      examPanelOuvrir();
     });
     function resetSimulation(mode){
       app.mode = mode || "normal";
@@ -11908,6 +12038,7 @@
       syncResetPartage();
       showMainTab("planning");
     }
+    RESET_SIM = resetSimulation;
     function confirm2(msg){ return true; } // confirm() is inert in this viewer; proceed directly
 
     // Ferme la modale de visualisation de facture au clic sur le fond (en dehors du document lui-même).

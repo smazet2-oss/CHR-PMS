@@ -82,3 +82,16 @@ test('chemin de document invalide refusé', async () => {
   const r = await fetch(base + '/api/doc?path=../../etc', { headers: { cookie: s.cookie } });
   assert.strictEqual(r.status, 400);
 });
+test('examens : liste réservée à la formatrice, copie privée, séance commune fermée à la candidate', async () => {
+  const s = await login('stephanie', 'a'), f = await login('floriane', 'b');
+  const put = (c, p, v) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { method: 'PUT', headers: { cookie: c.cookie, 'content-type': 'application/json' }, body: JSON.stringify(v) });
+  const get = (c, p) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { headers: { cookie: c.cookie } });
+  assert.strictEqual((await put(f, 'session/examens', { v: { liste: {} } })).status, 403);
+  assert.strictEqual((await put(s, 'session/examens', { v: { liste: { floriane: { nom: 'Floriane', depuis: 1 } } } })).status, 200);
+  assert.strictEqual((await put(f, 'session/mode', { v: { m: 'normal' } })).status, 403);
+  assert.strictEqual((await put(f, 'exam-floriane/mode', { v: { m: 'examen' } })).status, 200);
+  assert.strictEqual((await get(s, 'exam-floriane/mode')).status, 200);
+  assert.strictEqual((await get(f, 'exam-soukayna/mode')).status, 403);
+  assert.strictEqual((await put(s, 'session/examens', { v: { liste: {} } })).status, 200);
+  assert.strictEqual((await put(f, 'session/mode', { v: { m: 'normal' } })).status, 200);
+});

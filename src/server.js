@@ -65,10 +65,30 @@ function sauverDocs() {
 }
 const CHEMIN_OK = /^[a-z0-9_-]{1,40}\/[a-z0-9_.-]{1,60}$/i;
 
+/* ---------- examens individuels ----------
+   « session/… » = la séance commune, partagée par tous les postes.
+   « exam-<clé>/… » = la copie d'examen d'une participante : elle seule et la formatrice la lisent et l'écrivent.
+   « session/examens » = la liste des participantes en examen : seule la formatrice la modifie.
+   Une participante en examen ne peut plus écrire dans la séance commune. */
+function cleNom(nom) {
+  return String(nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+function enExamen(nom) { const l = docs['session/examens'] && docs['session/examens'].v && docs['session/examens'].v.liste; return !!(l && l[cleNom(nom)]); }
+function peutLire(chemin, qui) {
+  if (!chemin.startsWith('exam-')) return true;
+  return qui.proprio || chemin.slice(5, chemin.indexOf('/')) === cleNom(qui.nom);
+}
+function peutEcrire(chemin, qui) {
+  if (chemin === 'session/examens') return !!qui.proprio;
+  if (chemin.startsWith('session/') && !qui.proprio && enExamen(qui.nom)) return false;
+  return peutLire(chemin, qui);
+}
+
 /* ---------- temps réel (Server-Sent Events) ---------- */
 const clients = new Map(); // id -> { res, login, nom, presence, depuis }
 function envoyer(res, type, data) { res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`); }
-function diffuser(type, data, sauf) { for (const [id, c] of clients) if (id !== sauf) envoyer(c.res, type, data); }
+function diffuser(type, data, sauf) { for (const [id, c] of clients) if (id !== sauf && (type !== 'doc' || peutLire(data.path, c))) envoyer(c.res, type, data); }
 function listePresents() { return [...clients.entries()].map(([id, c]) => ({ peer: id, by: c.login, presence: c.presence || {} })); }
 function diffuserPresents() { const l = listePresents(); for (const c of clients.values()) envoyer(c.res, 'peers', { peers: l }); }
 setInterval(() => { for (const c of clients.values()) c.res.write(': ping\n\n'); }, 25000).unref();
@@ -205,8 +225,10 @@ const serveur = http.createServer(async (req, res) => {
     if (p === '/api/doc') {
       const chemin = url.searchParams.get('path') || '';
       if (!CHEMIN_OK.test(chemin)) return json(res, 400, { erreur: 'chemin' });
+      if (!peutLire(chemin, moi)) return json(res, 403, { erreur: 'examen' });
       if (req.method === 'GET') return json(res, 200, docs[chemin] ? { exists: true, data: docs[chemin] } : { exists: false });
       if (req.method === 'PUT') {
+        if (!peutEcrire(chemin, moi)) return json(res, 403, { erreur: 'examen' });
         let v; try { v = JSON.parse(await corps(req, 8 * 1024 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
         docs[chemin] = v; sauverDocs();
         diffuser('doc', { path: chemin, data: v }, url.searchParams.get('peer'));
@@ -216,7 +238,7 @@ const serveur = http.createServer(async (req, res) => {
     if (p === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SECU });
       const id = crypto.randomBytes(8).toString('hex');
-      clients.set(id, { res, login: moi.login, nom: moi.nom, presence: {}, depuis: Date.now() });
+      clients.set(id, { res, login: moi.login, nom: moi.nom, proprio: !!moi.proprio, presence: {}, depuis: Date.now() });
       envoyer(res, 'hello', { peer: id });
       diffuserPresents();
       req.on('close', () => { clients.delete(id); diffuserPresents(); });
