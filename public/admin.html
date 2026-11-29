@@ -68,6 +68,8 @@
 
   function charger(){
     api('GET', '/api/admin/comptes').then(function(d){
+      var av = document.getElementById('avDisque'); if (!av){ av = document.createElement('p'); av.id = 'avDisque'; $('mListe').parentNode.insertBefore(av, $('mListe')); }
+      av.innerHTML = d.permanent ? '🔒 Comptes enregistrés sur le disque permanent : ils restent en place après chaque mise à jour du site. Vous seule pouvez les supprimer.' : '<b style="color:#9A3412">⚠️ Les comptes ne sont pas sur un disque permanent : ils seront effacés à la prochaine mise à jour du site.</b>';
       $('tb').innerHTML = d.comptes.map(function(c){
         var etat = c.proprio ? '<span class="chip own">Formatrice</span>' : (c.actif ? '<span class="chip on">Actif</span>' : '<span class="chip off">Désactivé</span>');
         if (c.postes) etat += ' <span class="chip live">● En ligne' + (c.postes > 1 ? ' (' + c.postes + ' postes)' : '') + '</span>';

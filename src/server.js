@@ -10,7 +10,11 @@ const crypto = require('node:crypto');
 const { creer: creerComptes } = require('./comptes');
 
 const PORT = Number(process.env.PORT) || 3000;
-let DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+/* Dossier des données (comptes, sessions, état partagé). Sur Render, le disque permanent est monté sur /var/data :
+   on l'utilise même si la variable DATA_DIR n'est pas définie, sinon les comptes seraient effacés à chaque mise à jour. */
+const DISQUE = '/var/data';
+function ecrivable(d) { try { fs.accessSync(d, fs.constants.W_OK); return true; } catch { return false; } }
+let DATA_DIR = process.env.DATA_DIR || (fs.existsSync(DISQUE) && ecrivable(DISQUE) ? DISQUE : path.join(__dirname, '..', 'data'));
 const PUBLIC = path.join(__dirname, '..', 'public');
 const PROD = process.env.NODE_ENV === 'production';
 try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.accessSync(DATA_DIR, fs.constants.W_OK); }
@@ -19,6 +23,9 @@ catch (e) {
   console.warn(`[chr-pms] ${DATA_DIR} inaccessible (${e.code}) : disque absent ? Données gardées dans ${repli}, perdues au prochain redémarrage.`);
   DATA_DIR = repli; fs.mkdirSync(DATA_DIR, { recursive: true });
 }
+const PERMANENT = !DATA_DIR.startsWith(path.join(__dirname, '..'));
+if (!PERMANENT && PROD) console.warn(`[chr-pms] ATTENTION : données dans ${DATA_DIR}, effacées à chaque mise à jour. Brancher un disque sur /var/data.`);
+console.log(`[chr-pms] données enregistrées dans ${DATA_DIR}${PERMANENT ? ' (disque permanent)' : ''}`);
 const comptes = creerComptes(DATA_DIR);
 
 /* ---------- sessions de connexion (cookie) ---------- */
@@ -149,7 +156,7 @@ async function routeAdmin(req, res, url, moi) {
   if (req.method !== 'GET' && req.headers['x-chr'] !== '1') return json(res, 403, { erreur: 'requête refusée' });
   const p = url.pathname;
   try {
-    if (p === '/api/admin/comptes' && req.method === 'GET') return json(res, 200, { comptes: etatConnexions() });
+    if (p === '/api/admin/comptes' && req.method === 'GET') return json(res, 200, { comptes: etatConnexions(), permanent: PERMANENT });
     if (p === '/api/admin/comptes' && req.method === 'POST') {
       const b = JSON.parse(await corps(req, 4096));
       const login = comptes.ajouter(b);
