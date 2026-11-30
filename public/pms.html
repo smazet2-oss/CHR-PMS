@@ -3038,7 +3038,7 @@
     /* Dossiers d'origine de l'atelier (conservés dans la journée normale, voir sdBuild). */
     legacySeeds: [
       {room:"001", civ:"Mme", prenom:"Sophie",    nom:"Martin",   seg:"Loisirs individuel",  email:"sophie.martin@gmail.com",         mobile:"06 14 22 35 47", adresse:"8 rue de la Treille",          ville:"Chamalières",        start:0, nNights:2, adults:2, kids:0, pdj:true,  park:false},
-      {room:"001", civ:"M.",  prenom:"Julien",    nom:"Roux",     seg:"Affaires individuel", email:"julien.roux@sfr.fr",               mobile:"06 71 48 29 03", adresse:"15 avenue Kennedy",            ville:"Clermont-Ferrand",   start:4, nNights:2, adults:1, kids:0, pdj:false, park:true},
+      {room:"001", civ:"M.",  prenom:"Julien",    nom:"Roux",     seg:"Affaires individuel", email:"julien.roux@sfr.fr",               mobile:"06 71 48 29 03", adresse:"15 avenue Kennedy",            ville:"Clermont-Ferrand",   start:4, nNights:2, adults:1, kids:0, pdj:false, park:true, sansCarte:true},
       {room:"101", civ:"Mme", prenom:"Isabelle",  nom:"Bernard",  seg:"Loisirs individuel",  email:"isabelle.bernard@orange.fr",       mobile:"06 33 87 12 56", adresse:"4 rue Blatin",                 ville:"Clermont-Ferrand",   start:5, nNights:1, adults:2, kids:0, pdj:true,  park:false},
       {room:"102", civ:"M.",  prenom:"Thomas",    nom:"Petit",    seg:"Affaires individuel", email:"thomas.petit@laposte.net",         mobile:"07 62 19 44 80", adresse:"22 rue Pascal",                ville:"Riom",                start:2, nNights:3, adults:1, kids:0, pdj:true,  park:true},
       {room:"201", civ:"Mme", prenom:"Nathalie",  nom:"Moreau",   seg:"Loisirs individuel",  email:"nathalie.moreau@mail.fr",          mobile:"06 45 90 27 61", adresse:"6 impasse des Vignes",         ville:"Volvic",              start:0, nNights:4, adults:2, kids:0, pdj:true,  park:false},
@@ -3499,6 +3499,7 @@
         carteCredit: buildFakeSeedCard(idx, s.civ+" "+s.prenom+" "+s.nom), commentaires: []
       };
       sdCaseApply(r, s);
+      if (s.sansCarte){ r.carteCredit = null; r.garantie = "Aucune garantie — carte bancaire à demander au client"; }
       return r;
     });
   }
