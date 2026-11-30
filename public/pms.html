@@ -433,6 +433,10 @@
   .jr-filtres button[data-jf]{ font:inherit; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:4px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
   .jr-filtres button[data-jf] i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
   .jr-filtres button.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .jr-cartes{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; margin:0 0 12px; }
+  .jr-carte{ display:flex; flex-direction:column; gap:2px; text-align:left; font-family:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-left:5px solid; border-radius:10px; padding:8px 11px; cursor:pointer; }
+  .jr-carte.on{ outline:2px solid var(--accent); }
+  .jr-carte span{ font-size:13px; } .jr-carte small{ font-size:11.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .jr-tab td{ font-size:13px; vertical-align:top; } .jr-who{ font-weight:700; font-size:12px; border:1.5px solid; border-radius:999px; padding:1px 8px; white-space:nowrap; }
   .id-chip{ font:inherit; font-size:12px; font-weight:700; border:1px solid var(--gold); background:#fff8e6; color:var(--navy); border-radius:999px; padding:5px 12px; cursor:pointer; white-space:nowrap; }
   .id-choix{ display:flex; gap:10px; flex-wrap:wrap; } .id-choix .btn{ min-width:120px; }
@@ -11824,7 +11828,9 @@
   async function idResoudre(){
     var me = null;
     try { me = SYNC.user && SYNC.user.me ? await SYNC.user.me() : null; } catch(e){ me = null; }
-    if (SYNC.estProprio || (me && me.isOwner)) return {nom:FORMATRICE, source:"compte"};
+    if (SYNC.estProprio || (me && me.isOwner)) return {nom:FORMATRICE, source:"compte", login:me && me.id ? String(me.id).replace(/^u_/, "") : ""};
+    /* Site en ligne : la participante est le compte connecté, tel que créé dans l'administration. */
+    if (window.__CHR_COMPTES && me && me.name) return {nom:me.name, source:"compte", login:me.id ? String(me.id).replace(/^u_/, "") : ""};
     if (me && me.email){ var h = await idSha(me.email), p = PARTICIPANTES.filter(function(x){ return x.h === h; })[0]; if (p) return {nom:p.nom, source:"compte"}; }
     if (me && me.name){ var n = exoNorm(me.name), q = PARTICIPANTES.filter(function(x){ return n.indexOf(exoNorm(x.nom)) >= 0; })[0]; if (q) return {nom:q.nom, source:"compte"};
       if (window.__CHR_COMPTES) return {nom:me.name, source:"compte"}; }
@@ -11867,24 +11873,45 @@
   var ACT_KEYS = ["formatrice", "floriane", "soukayna", "yasmine", "inconnu"];
   /* Site en ligne : chaque compte créé par la formatrice a son propre journal. */
   function actMajCles(){
-    (window.__CHR_COMPTES || []).forEach(function(c){ var k = c.proprio ? "formatrice" : exoNorm(c.nom); if (ACT_KEYS.indexOf(k) < 0) ACT_KEYS.splice(ACT_KEYS.length - 1, 0, k); });
+    var L = window.__CHR_COMPTES;
+    if (L && L.length){ /* une ligne par compte créé dans l'administration, ni plus ni moins */
+      var cles = ["formatrice"]; L.forEach(function(c){ if (!c.proprio && c.login && cles.indexOf(c.login) < 0) cles.push(c.login); });
+      cles.push("inconnu"); ACT_KEYS.length = 0; Array.prototype.push.apply(ACT_KEYS, cles);
+    }
     var pal = ["#2b6cb0","#8e44ad","#00897b","#d35400","#6d4c41","#c2185b","#558b2f","#3949ab"], i = 0;
     ACT_KEYS.forEach(function(k){ if (!ACT_COUL[k]) ACT_COUL[k] = pal[i++ % pal.length]; });
   }
   app.actAll = app.actAll || {};
-  function actKey(){ var n = SYNC.moi && SYNC.moi.nom; if (!n) return "inconnu"; if (n === FORMATRICE) return "formatrice"; return exoNorm(n); }
+  function actKey(){ var n = SYNC.moi && SYNC.moi.nom; if (!n) return "inconnu"; if (n === FORMATRICE || SYNC.estProprio) return "formatrice";
+    if (window.__CHR_COMPTES && SYNC.moi.login) return SYNC.moi.login; return exoNorm(n); }
   function actNom(k){ if (k === "formatrice") return FORMATRICE; if (k === "inconnu") return "Poste non identifié";
-    var c = (window.__CHR_COMPTES || []).filter(function(x){ return exoNorm(x.nom) === k; })[0]; return c ? c.nom : k.charAt(0).toUpperCase() + k.slice(1); }
+    var c = (window.__CHR_COMPTES || []).filter(function(x){ return x.login === k || exoNorm(x.nom) === k; })[0]; return c ? c.nom : k.charAt(0).toUpperCase() + k.slice(1); }
+  function actSession(){ return SYNC.enExamen ? "Examen" : (SYNC.actif ? "Séance commune" : "Poste local"); }
   function actSig(r){ return {st:r.status, room:r.room, arr:r.arr, dep:r.dep, np:(r.paiements || []).length, nc:(r.commentaires || []).length, fac:r.facture && r.facture.numero || "",
-    nom:(r.client && (r.client.civ + " " + r.client.prenom + " " + r.client.nom)) || "", ad:r.adults, kd:r.kids || 0, tot:r.tarif && r.tarif.total, dt:r.dossierType || ""}; }
+    ne:(r.extras || []).length, nom:(r.client && (r.client.civ + " " + r.client.prenom + " " + r.client.nom)) || "", ad:r.adults, kd:r.kids || 0, tot:r.tarif && r.tarif.total, dt:r.dossierType || ""}; }
   function actQui(r){ return (r.client && (r.client.nom || "").toUpperCase()) || "—"; }
   function actDiff(){
     var snapNew = {}; app.reservations.forEach(function(r){ snapNew[r.id] = actSig(r); });
     var old = app._actSnap, today = CONFIG.today;
     var silent = !old || SYNC.applique || app._actSilent;
-    app._actSnap = snapNew; app._actSilent = false;
+    var gNew = {hk:JSON.stringify(app.hk || {}), hs:JSON.stringify(app.hs || {}), mm:JSON.stringify(app.mm || {}), jn:(app.journal || []).length}, gOld = app._actG;
+    app._actSnap = snapNew; app._actSilent = false; app._actG = gNew;
     if (silent){ app._actDay = today; return; }
     var ev = [];
+    if (gOld){
+      var h0 = JSON.parse(gOld.hk), h1 = app.hk || {};
+      var auto = {}; app.reservations.forEach(function(r){ var o = old[r.id]; if (o && r.room && (o.st !== r.status || o.room !== r.room)){ auto[r.room] = 1; if (o.room) auto[o.room] = 1; } });
+      Object.keys(h1).forEach(function(n){ if (h0[n] !== undefined && h0[n] !== h1[n] && !auto[n]) ev.push({a:(h1[n] ? "🧽 Chambre " + n + " passée « libre propre »" : "🧹 Chambre " + n + " passée « sale »")}); });
+      var s0 = JSON.parse(gOld.hs), s1 = app.hs || {};
+      Object.keys(s1).forEach(function(n){ if (!s0[n]) ev.push({a:"⛔ Chambre " + n + " mise hors service"}); });
+      Object.keys(s0).forEach(function(n){ if (!s1[n]) ev.push({a:"✅ Chambre " + n + " remise en service"}); });
+      var m0 = JSON.parse(gOld.mm), m1 = app.mm || {};
+      Object.keys(m1).forEach(function(n){ if (!m0[n]) ev.push({a:"🔧 Maintenance signalée chambre " + n}); });
+      Object.keys(m0).forEach(function(n){ if (!m1[n]) ev.push({a:"🔧 Maintenance levée chambre " + n}); });
+      var ids = {}; app.reservations.forEach(function(r){ ids[r.id] = 1; });
+      if (gNew.jn > gOld.jn) (app.journal || []).slice(gOld.jn).forEach(function(m){ if (m && !ids[m.resId] && m.resId !== "PASSAGE")
+        ev.push({a:"💶 " + (m.montant < 0 ? "Sortie" : "Encaissement") + " " + eur(m.montant) + " (" + (m.moyen || "—") + ") — " + (m.client || m.resId || "caisse")}); });
+    }
     if (app._actDay != null && today !== app._actDay) ev.push({a:"🌙 Clôture du jour : passage au " + CONFIG.dateLabels[today]});
     app._actDay = today;
     app.reservations.forEach(function(r){
@@ -11902,6 +11929,8 @@
       if (n.fac && n.fac !== o.fac) ev.push({a:"🧾 Facture " + n.fac + " — " + ref, id:r.id});
       if (o.nom !== n.nom) ev.push({a:"✏️ Fiche client modifiée : « " + o.nom.trim() + " » → « " + n.nom.trim() + " » — n° " + r.id, id:r.id});
       if (o.ad !== n.ad || o.kd !== n.kd) ev.push({a:"👥 Occupation modifiée : " + n.ad + " adulte(s), " + n.kd + " enfant(s) — " + ref, id:r.id});
+      if ((n.ne || 0) > (o.ne || 0)) (r.extras || []).slice(o.ne || 0).forEach(function(x){ ev.push({a:"🍹 Bar & boutique : " + x.qte + " × " + x.lib + " (" + eur(x.pu * x.qte) + ") imputé — " + ref, id:r.id}); });
+      if ((n.ne || 0) < (o.ne || 0)) ev.push({a:"⚠️ Consommation retirée de la note — " + ref, id:r.id});
       if (o.dt !== n.dt) ev.push({a:"📌 Type de dossier : " + (n.dt || "réservation") + " — " + ref, id:r.id});
       if (o.tot !== n.tot && o.ad === n.ad && o.kd === n.kd && o.arr === n.arr && o.dep === n.dep) ev.push({a:"🧮 Tarif modifié : total " + eur(o.tot) + " → " + eur(n.tot) + " — " + ref, id:r.id});
     });
@@ -11910,7 +11939,7 @@
   }
   function actPush(ev){
     var k = actKey(), now = new Date(), hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
-    var list = (app.actAll[k] || []).concat(ev.map(function(e){ return {t:Date.now(), h:hh, j:CONFIG.dateLabels[CONFIG.today], a:e.a, id:e.id || null}; })).slice(-400);
+    var list = (app.actAll[k] || []).concat(ev.map(function(e){ return {t:Date.now(), h:hh, j:CONFIG.dateLabels[CONFIG.today], a:e.a, id:e.id || null, s:actSession()}; })).slice(-600);
     app.actAll[k] = list;
     if (SYNC.actif && SYNC.db && !SYNC.lectureSeule) SYNC.db.doc("journal/" + k).set({v:list, maj:Date.now()}).catch(function(){});
     if (app.view === "journal") renderJournal();
@@ -11937,19 +11966,30 @@
     var host = $("journalBox"); if (!host) return;
     actMajCles();
     if (!estFormatrice()){ host.innerHTML = "<p class='hint'>Le journal des manipulations est réservé à la formatrice.</p>"; return; }
-    var f = app.actF || "", all = [];
+    var f = app.actF || "", fs = app.actFs || "", all = [];
     ACT_KEYS.forEach(function(k){ (app.actAll[k] || []).forEach(function(e){ all.push({k:k, e:e}); }); });
     all.sort(function(a, b){ return b.e.t - a.e.t; });
-    var cpt = {}; all.forEach(function(x){ cpt[x.k] = (cpt[x.k] || 0) + 1; });
-    var rows = all.filter(function(x){ return !f || x.k === f; });
-    host.innerHTML = "<div class='jr-filtres'><button type='button' class='" + (!f ? "on" : "") + "' data-jf=''>Toutes (" + all.length + ")</button>" +
-      ACT_KEYS.filter(function(k){ return k !== "inconnu" || cpt[k]; }).map(function(k){ return "<button type='button' class='" + (f === k ? "on" : "") + "' data-jf='" + k + "'><i style='background:" + ACT_COUL[k] + "'></i>" + actNom(k) + " (" + (cpt[k] || 0) + ")</button>"; }).join("") +
+    var cpt = {}, der = {}; all.forEach(function(x){ cpt[x.k] = (cpt[x.k] || 0) + 1; if (!der[x.k]) der[x.k] = x.e; });
+    var rows = all.filter(function(x){ return (!f || x.k === f) && (!fs || (x.e.s || "Séance commune") === fs); });
+    var cles = ACT_KEYS.filter(function(k){ return k !== "inconnu" || cpt[k]; });
+    var enEx = SYNC.examens || {};
+    var cartes = "<div class='jr-cartes'>" + cles.map(function(k){
+      var d = der[k], ex = k !== "formatrice" && enEx[examCle(actNom(k))];
+      return "<button type='button' class='jr-carte" + (f === k ? " on" : "") + "' data-jf='" + (f === k ? "" : k) + "' style='border-left-color:" + ACT_COUL[k] + "'>" +
+        "<b>" + clEsc(actNom(k)) + (ex ? " <span class='chip chip-warn'>en examen</span>" : "") + "</b>" +
+        "<span>" + (cpt[k] || 0) + " manipulation" + ((cpt[k] || 0) > 1 ? "s" : "") + "</span>" +
+        "<small>" + (d ? "Dernière à " + d.h + " : " + clEsc(String(d.a).slice(0, 60)) : "Aucune manipulation") + "</small></button>"; }).join("") + "</div>";
+    host.innerHTML = cartes +
+      "<div class='jr-filtres'><button type='button' class='" + (!f && !fs ? "on" : "") + "' data-jall='1'>Tout afficher (" + all.length + ")</button>" +
+      ["Séance commune", "Examen"].map(function(x){ return "<button type='button' class='" + (fs === x ? "on" : "") + "' data-js='" + (fs === x ? "" : x) + "'>" + x + "</button>"; }).join("") +
       "<span style='flex:1'></span><button type='button' class='btn btn-ghost btn-sm' id='jrClear'>Effacer le journal</button></div>" +
-      (rows.length ? "<div class='twrap'><table class='jr-tab'><thead><tr><th>Heure</th><th>Jour PMS</th><th>Participante</th><th>Manipulation</th></tr></thead><tbody>" +
-        rows.slice(0, 300).map(function(x){ return "<tr><td class='num'>" + x.e.h + "</td><td>" + clEsc(x.e.j || "") + "</td><td><span class='jr-who' style='border-color:" + ACT_COUL[x.k] + ";color:" + ACT_COUL[x.k] + "'>" + actNom(x.k) + "</span></td><td>" +
+      (rows.length ? "<div class='twrap'><table class='jr-tab'><thead><tr><th>Heure</th><th>Jour PMS</th><th>Session</th><th>Participante</th><th>Manipulation</th></tr></thead><tbody>" +
+        rows.slice(0, 500).map(function(x){ return "<tr><td class='num'>" + x.e.h + "</td><td>" + clEsc(x.e.j || "") + "</td><td>" + clEsc(x.e.s || "Séance commune") + "</td><td><span class='jr-who' style='border-color:" + ACT_COUL[x.k] + ";color:" + ACT_COUL[x.k] + "'>" + clEsc(actNom(x.k)) + "</span></td><td>" +
           (x.e.id && app.reservations.some(function(r){ return r.id === x.e.id; }) ? "<span class='namelink' data-jid='" + clEsc(x.e.id) + "'>" + clEsc(x.e.a) + "</span>" : clEsc(x.e.a)) + "</td></tr>"; }).join("") +
-        "</tbody></table></div>" : "<p class='hint'>Aucune manipulation enregistrée pour l'instant.</p>");
+        "</tbody></table></div>" : "<p class='hint'>Aucune manipulation enregistrée" + (f ? " pour " + clEsc(actNom(f)) : "") + (fs ? " en " + fs.toLowerCase() : "") + ".</p>");
     Array.prototype.forEach.call(host.querySelectorAll("[data-jf]"), function(b){ b.onclick = function(){ app.actF = b.getAttribute("data-jf"); renderJournal(); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-js]"), function(b){ b.onclick = function(){ app.actFs = b.getAttribute("data-js"); renderJournal(); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-jall]"), function(b){ b.onclick = function(){ app.actF = ""; app.actFs = ""; renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-jid]"), function(s){ s.onclick = function(){ openDetail(s.getAttribute("data-jid")); }; });
     $("jrClear").onclick = function(){ actEffacer(); renderJournal(); toast("Journal effacé pour tous les postes."); };
   }

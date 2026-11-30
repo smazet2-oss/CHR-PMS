@@ -95,3 +95,14 @@ test('examens : liste réservée à la formatrice, copie privée, séance commun
   assert.strictEqual((await put(s, 'session/examens', { v: { liste: {} } })).status, 200);
   assert.strictEqual((await put(f, 'session/mode', { v: { m: 'normal' } })).status, 200);
 });
+test('journal des manipulations : chacune le sien, la formatrice lit tout', async () => {
+  const s = await login('stephanie', 'a'), f = await login('floriane', 'b');
+  const put = (c, p, v) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { method: 'PUT', headers: { cookie: c.cookie, 'content-type': 'application/json' }, body: JSON.stringify(v) });
+  const get = (c, p) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { headers: { cookie: c.cookie } });
+  assert.strictEqual((await put(f, 'journal/floriane', { v: [{ a: 'test' }] })).status, 200);
+  assert.strictEqual((await get(f, 'journal/floriane')).status, 200);
+  assert.strictEqual((await get(s, 'journal/floriane')).status, 200);
+  assert.strictEqual((await get(f, 'journal/soukayna')).status, 403);
+  assert.strictEqual((await put(f, 'journal/soukayna', { v: [] })).status, 403);
+  assert.strictEqual((await get(f, 'journal/formatrice')).status, 403);
+});

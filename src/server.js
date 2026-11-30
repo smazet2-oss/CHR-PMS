@@ -83,11 +83,14 @@ function cleNom(nom) {
 }
 function enExamen(nom) { const l = docs['session/examens'] && docs['session/examens'].v && docs['session/examens'].v.liste; return !!(l && l[cleNom(nom)]); }
 function peutLire(chemin, qui) {
+  /* Journal des manipulations : chaque participante lit et complète le sien ; la formatrice lit tout. */
+  if (chemin.startsWith('journal/')) return !!qui.proprio || chemin.slice(8) === qui.login;
   if (!chemin.startsWith('exam-')) return true;
   return qui.proprio || chemin.slice(5, chemin.indexOf('/')) === cleNom(qui.nom);
 }
 function peutEcrire(chemin, qui) {
   if (chemin === 'session/examens') return !!qui.proprio;
+  if (chemin.startsWith('journal/')) return peutLire(chemin, qui);
   if (chemin.startsWith('session/') && !qui.proprio && enExamen(qui.nom)) return false;
   return peutLire(chemin, qui);
 }
