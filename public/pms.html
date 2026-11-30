@@ -3518,6 +3518,8 @@
     try { buildSeedGroups().forEach(function(g){ if (g.statut === "perdu" || !(g.dep > g.arr)) return; var q = (g.chambres || []).reduce(function(x, c){ return x + c.qte; }, 0);
       for (var n = g.arr; n < g.dep; n++) reserve[n] = (reserve[n] || 0) + Math.min(q, 14); }); } catch(e){}
     longs = longs.concat(buildLongStayReservations(pris, reserve));
+    /* Demande formatrice : Mme Nina Grondin (arrivée du jour, 4 nuits) déplacée de la 002 à la 212 ; la 002 reste vide. */
+    base.forEach(function(r){ if (r.room === "002" && r.arr === CONFIG.today && /^grondin$/i.test(r.client.nom) && r.client.prenom === "Nina") r.room = "212"; });
     spPostSeed(base.concat(longs));
     chAssignAll(base.concat(longs));
     spOtaDebits(base.concat(longs));
