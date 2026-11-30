@@ -11548,9 +11548,9 @@
   async function idResoudre(){
     var me = null;
     try { me = SYNC.user && SYNC.user.me ? await SYNC.user.me() : null; } catch(e){ me = null; }
+    /* Site en ligne : la participante est le compte connecté, tel que créé dans l'administration (un gestionnaire garde son prénom). */
+    if (window.__CHR_COMPTES && me && me.name && me.admin === false) return {nom:me.name, source:"compte", login:me.id ? String(me.id).replace(/^u_/, "") : ""};
     if (SYNC.estProprio || (me && me.isOwner)) return {nom:FORMATRICE, source:"compte", login:me && me.id ? String(me.id).replace(/^u_/, "") : ""};
-    /* Site en ligne : la participante est le compte connecté, tel que créé dans l'administration. */
-    if (window.__CHR_COMPTES && me && me.name) return {nom:me.name, source:"compte", login:me.id ? String(me.id).replace(/^u_/, "") : ""};
     if (me && me.email){ var h = await idSha(me.email), p = PARTICIPANTES.filter(function(x){ return x.h === h; })[0]; if (p) return {nom:p.nom, source:"compte"}; }
     if (me && me.name){ var n = exoNorm(me.name), q = PARTICIPANTES.filter(function(x){ return n.indexOf(exoNorm(x.nom)) >= 0; })[0]; if (q) return {nom:q.nom, source:"compte"};
       if (window.__CHR_COMPTES) return {nom:me.name, source:"compte"}; }
@@ -11602,7 +11602,7 @@
     ACT_KEYS.forEach(function(k){ if (!ACT_COUL[k]) ACT_COUL[k] = pal[i++ % pal.length]; });
   }
   app.actAll = app.actAll || {};
-  function actKey(){ var n = SYNC.moi && SYNC.moi.nom; if (!n) return "inconnu"; if (n === FORMATRICE || SYNC.estProprio) return "formatrice";
+  function actKey(){ var n = SYNC.moi && SYNC.moi.nom; if (!n) return "inconnu"; if (n === FORMATRICE) return "formatrice";
     if (window.__CHR_COMPTES && SYNC.moi.login) return SYNC.moi.login; return exoNorm(n); }
   function actNom(k){ if (k === "formatrice") return FORMATRICE; if (k === "inconnu") return "Poste non identifié";
     var c = (window.__CHR_COMPTES || []).filter(function(x){ return x.login === k || exoNorm(x.nom) === k; })[0]; return c ? c.nom : k.charAt(0).toUpperCase() + k.slice(1); }
@@ -11902,7 +11902,7 @@
   }
   function examCandidates(){
     var L = [];
-    (window.__CHR_COMPTES || []).forEach(function(c){ if (!c.proprio) L.push({k:examCle(c.nom), nom:c.nom}); });
+    (window.__CHR_COMPTES || []).forEach(function(c){ if (!c.proprio && c.role !== "gestionnaire") L.push({k:examCle(c.nom), nom:c.nom}); });
     if (!L.length) ACT_KEYS.forEach(function(k){ if (k !== "formatrice" && k !== "inconnu") L.push({k:examCle(actNom(k)), nom:actNom(k)}); });
     var vu = {}; return L.filter(function(x){ if (!x.k || vu[x.k]) return false; vu[x.k] = 1; return true; });
   }

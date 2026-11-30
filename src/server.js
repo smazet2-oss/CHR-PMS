@@ -47,7 +47,9 @@ function moiDe(req) {
   const c = comptes.trouver(s.login) || (comptes.estProprio(s.login) ? { login: s.login, nom: 'Stéphanie' } : null);
   if (!c) return null;
   if (!s.vu || Date.now() - s.vu > 60000) { s.vu = Date.now(); comptes.vu(s.login); sauverSessions(); }
-  return { login: c.login, nom: c.nom, proprio: comptes.estProprio(c.login), jeton: t };
+  const admin = comptes.estProprio(c.login);
+  /* « proprio » = droits de formatrice dans le PMS (formatrice ou gestionnaire) ; « admin » = la formatrice seule (administration des comptes) */
+  return { login: c.login, nom: c.nom, proprio: admin || comptes.estGestionnaire(c.login), admin, jeton: t };
 }
 function fermerSessionsDe(login) {
   let n = 0;
@@ -155,7 +157,7 @@ function etatConnexions() {
   return comptes.tous().map((c) => ({ ...c, postes: enLigne[c.login] || 0, sessions: ouvertes[c.login] || 0 }));
 }
 async function routeAdmin(req, res, url, moi) {
-  if (!moi.proprio) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
+  if (!moi.admin) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
   if (req.method !== 'GET' && req.headers['x-chr'] !== '1') return json(res, 403, { erreur: 'requête refusée' });
   const p = url.pathname;
   try {
@@ -173,8 +175,8 @@ async function routeAdmin(req, res, url, moi) {
       if (req.method === 'PATCH') {
         const b = JSON.parse(await corps(req, 4096));
         comptes.modifier(login, b);
-        if (b.actif === false || b.pass !== undefined) fermerSessionsDe(login);
-        console.log(`[chr-pms] compte modifié : ${login}${b.actif === false ? ' (désactivé)' : ''}${b.pass !== undefined ? ' (mot de passe changé)' : ''}`);
+        if (b.actif === false || b.pass !== undefined || b.role !== undefined) fermerSessionsDe(login);
+        console.log(`[chr-pms] compte modifié : ${login}${b.actif === false ? ' (désactivé)' : ''}${b.pass !== undefined ? ' (mot de passe changé)' : ''}${b.role !== undefined ? ' (rôle : ' + b.role + ')' : ''}`);
         return json(res, 200, { ok: true });
       }
       if (req.method === 'DELETE') { fermerSessionsDe(login); comptes.supprimer(login); console.log(`[chr-pms] compte supprimé : ${login}`); return json(res, 200, { ok: true }); }
@@ -223,13 +225,13 @@ const serveur = http.createServer(async (req, res) => {
 
     if (p === '/' || p === '/index.html') return repondre(res, 200, 'text/html; charset=utf-8', pms(), { 'Cache-Control': 'no-store' });
     if (p === '/admin') {
-      if (!moi.proprio) { res.writeHead(303, { Location: '/', ...SECU }); return res.end(); }
+      if (!moi.admin) { res.writeHead(303, { Location: '/', ...SECU }); return res.end(); }
       return repondre(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(PUBLIC, 'admin.html')), { 'Cache-Control': 'no-store' });
     }
     if (p.startsWith('/api/admin/')) return routeAdmin(req, res, url, moi);
     if (p === '/api/me') {
-      return json(res, 200, { id: 'u_' + moi.login, login: moi.login, nom: moi.nom, proprio: moi.proprio,
-        comptes: comptes.tous().filter((c) => c.actif || c.proprio).map((c) => ({ login: c.login, nom: c.nom, proprio: c.proprio })) });
+      return json(res, 200, { id: 'u_' + moi.login, login: moi.login, nom: moi.nom, proprio: moi.proprio, admin: moi.admin,
+        comptes: comptes.tous().filter((c) => c.actif || c.proprio).map((c) => ({ login: c.login, nom: c.nom, proprio: c.proprio, role: c.role })) });
     }
 
     if (p === '/api/doc') {

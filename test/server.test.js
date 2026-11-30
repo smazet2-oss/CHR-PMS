@@ -16,8 +16,8 @@ test.before(async () => {
 });
 test.after(() => proc.kill());
 
-async function login(l, p) {
-  const r = await fetch(base + '/login', { method: 'POST', body: new URLSearchParams({ login: l, pass: p }), redirect: 'manual' });
+async function login(l, p, ip) {
+  const r = await fetch(base + '/login', { method: 'POST', headers: ip ? { 'x-forwarded-for': ip } : {}, body: new URLSearchParams({ login: l, pass: p }), redirect: 'manual' });
   return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0] };
 }
 
@@ -105,4 +105,20 @@ test('journal des manipulations : chacune le sien, la formatrice lit tout', asyn
   assert.strictEqual((await get(f, 'journal/soukayna')).status, 403);
   assert.strictEqual((await put(f, 'journal/soukayna', { v: [] })).status, 403);
   assert.strictEqual((await get(f, 'journal/formatrice')).status, 403);
+});
+test('gestionnaire : droits de formatrice dans le PMS, sans administration', async () => {
+  const s = await login('stephanie', 'a', '10.9.9.1');
+  const H = { cookie: s.cookie, 'content-type': 'application/json', 'x-chr': '1' };
+  assert.strictEqual((await fetch(base + '/api/admin/comptes', { method: 'POST', headers: H, body: JSON.stringify({ login: 'gest', nom: 'Gest', pass: 'secret1', role: 'gestionnaire' }) })).status, 201);
+  const g = await login('gest', 'secret1', '10.9.9.2');
+  const me = await (await fetch(base + '/api/me', { headers: { cookie: g.cookie } })).json();
+  assert.strictEqual(me.proprio, true); assert.strictEqual(me.admin, false);
+  assert.strictEqual((await fetch(base + '/api/admin/comptes', { headers: { cookie: g.cookie } })).status, 403);
+  const put = (c, p, v) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { method: 'PUT', headers: { cookie: c.cookie, 'content-type': 'application/json' }, body: JSON.stringify(v) });
+  assert.strictEqual((await put(g, 'session/examens', { v: { liste: {} } })).status, 200);
+  assert.strictEqual((await fetch(base + '/api/doc?path=journal/floriane', { headers: { cookie: g.cookie } })).status, 200);
+  assert.strictEqual((await fetch(base + '/api/admin/comptes/gest', { method: 'PATCH', headers: H, body: JSON.stringify({ role: 'apprenti' }) })).status, 200);
+  const g2 = await login('gest', 'secret1', '10.9.9.2');
+  const me2 = await (await fetch(base + '/api/me', { headers: { cookie: g2.cookie } })).json();
+  assert.strictEqual(me2.proprio, false);
 });

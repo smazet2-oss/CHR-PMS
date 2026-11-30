@@ -28,19 +28,20 @@
   .msg{ border-radius:8px; padding:9px 12px; font-size:13.5px; margin-top:12px; } .msg.ok{ background:#e3f4e8; color:var(--ok); } .msg.ko{ background:#fde2e2; color:var(--ko); }
   .pass{ font-family:ui-monospace,Consolas,monospace; background:#fff8e6; border:1px dashed var(--gold); padding:2px 8px; border-radius:6px; }
   .muted{ color:var(--soft); font-size:12.5px; }
-  @media (max-width:760px){ form.creer{ grid-template-columns:1fr; } td.act{ white-space:normal; } th:nth-child(4), td:nth-child(4){ display:none; } }
+  @media (max-width:760px){ form.creer{ grid-template-columns:1fr; } td.act{ white-space:normal; } th:nth-child(5), td:nth-child(5){ display:none; } }
 </style>
 </head>
 <body>
-<header><img src="/logo.png" alt="CHR Solution"><h1>Administration — Les Trois Sources</h1><a href="/">← Retour au PMS</a><a href="/logout">Se déconnecter</a></header>
+<header><img src="/logo.png" alt="CHR Solution"><h1>Administration — New Hôtel Europa</h1><a href="/">← Retour au PMS</a><a href="/logout">Se déconnecter</a></header>
 <main>
   <section>
     <h2>Créer un accès</h2>
-    <p class="hint">Un compte par apprenant·e. Communiquez l'identifiant et le mot de passe en main propre ; l'apprenant·e apparaîtra sous son prénom dans le PMS et dans le Journal des manipulations.</p>
+    <p class="hint">Un compte par personne. <b>Apprenti</b> : travaille dans le PMS, peut être mis en examen. <b>Gestionnaire</b> : les mêmes accès que vous dans le PMS (réinitialiser, mettre en examen, voir les copies et les résultats, pause stress, journal des manipulations), sans l'administration des comptes. Communiquez l'identifiant et le mot de passe en main propre ; l'apprenant·e apparaîtra sous son prénom dans le PMS et dans le Journal des manipulations.</p>
     <form class="creer" id="fCreer">
       <label>Prénom<input name="nom" required maxlength="40" placeholder="ex. Inès"></label>
       <label>Identifiant<input name="login" required maxlength="30" placeholder="ex. ines" pattern="[A-Za-z0-9._ \-]{2,30}"></label>
       <label>Mot de passe<input name="pass" required minlength="6" placeholder="6 caractères minimum"></label>
+      <label>Rôle<select name="role"><option value="apprenti">Apprenti</option><option value="gestionnaire">Gestionnaire</option></select></label>
       <div style="display:flex;gap:6px;"><button type="button" id="gen" title="Proposer un mot de passe">🎲</button><button class="prim" type="submit">Créer</button></div>
     </form>
     <div id="mCreer"></div>
@@ -48,7 +49,7 @@
   <section>
     <h2>Comptes et accès</h2>
     <p class="hint">« En ligne » = PMS ouvert en ce moment. Désactiver un compte ferme immédiatement ses connexions et bloque l'accès ; réactiver le rend possible à nouveau, avec le même mot de passe.</p>
-    <div style="overflow:auto;"><table><thead><tr><th>Prénom</th><th>Identifiant</th><th>État</th><th>Dernière activité</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div style="overflow:auto;"><table><thead><tr><th>Prénom</th><th>Identifiant</th><th>Rôle</th><th>État</th><th>Dernière activité</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <div id="mListe"></div>
   </section>
 </main>
@@ -76,16 +77,18 @@
         var act = '<button class="sm" data-a="mdp" data-l="' + esc(c.login) + '">Nouveau mot de passe</button>' +
           '<button class="sm" data-a="nom" data-l="' + esc(c.login) + '" data-n="' + esc(c.nom) + '">Renommer</button>' +
           (c.proprio ? '' :
+            (c.role === 'gestionnaire' ? '<button class="sm" data-a="role" data-r="apprenti" data-l="' + esc(c.login) + '">Passer apprenti</button>' : '<button class="sm" data-a="role" data-r="gestionnaire" data-l="' + esc(c.login) + '">Passer gestionnaire</button>') +
             (c.sessions ? '<button class="sm" data-a="deco" data-l="' + esc(c.login) + '">Déconnecter</button>' : '') +
             (c.actif ? '<button class="sm danger" data-a="off" data-l="' + esc(c.login) + '">Désactiver</button>' : '<button class="sm" data-a="on" data-l="' + esc(c.login) + '">Réactiver</button>') +
             '<button class="sm danger" data-a="del" data-l="' + esc(c.login) + '" data-n="' + esc(c.nom) + '">Supprimer</button>');
-        return '<tr><td><b>' + esc(c.nom) + '</b></td><td><code>' + esc(c.login) + '</code></td><td>' + etat + '</td><td>' + quand(c.derniere) + '</td><td class="act">' + act + '</td></tr>';
+        var role = c.proprio ? 'Formatrice' : (c.role === 'gestionnaire' ? '<span class="chip own">Gestionnaire</span>' : 'Apprenti');
+        return '<tr><td><b>' + esc(c.nom) + '</b></td><td><code>' + esc(c.login) + '</code></td><td>' + role + '</td><td>' + etat + '</td><td>' + quand(c.derniere) + '</td><td class="act">' + act + '</td></tr>';
       }).join('');
     }).catch(function(e){ msg('mListe', false, esc(e.message)); });
   }
   $('gen').onclick = function(){ $('fCreer').pass.value = motDePasse(); };
   $('fCreer').onsubmit = function(e){
-    e.preventDefault(); var f = e.target, b = { nom:f.nom.value, login:f.login.value, pass:f.pass.value };
+    e.preventDefault(); var f = e.target, b = { nom:f.nom.value, login:f.login.value, pass:f.pass.value, role:f.role.value };
     api('POST', '/api/admin/comptes', b).then(function(d){
       msg('mCreer', true, 'Compte créé. Identifiant : <span class="pass">' + esc(d.login) + '</span> · mot de passe : <span class="pass">' + esc(b.pass) + '</span> — notez-le maintenant, il ne sera plus affiché.');
       f.reset(); charger();
@@ -100,6 +103,8 @@
     if (a === 'nom'){ var nn = prompt('Prénom affiché pour « ' + l + ' » :', b.dataset.n); if (!nn) return; p = api('PATCH', '/api/admin/comptes/' + l, { nom:nn }).then(function(){ msg('mListe', true, 'Prénom mis à jour.'); }); }
     if (a === 'off') p = api('PATCH', '/api/admin/comptes/' + l, { actif:false }).then(function(){ msg('mListe', true, 'Accès de <b>' + esc(l) + '</b> désactivé.'); });
     if (a === 'on') p = api('PATCH', '/api/admin/comptes/' + l, { actif:true }).then(function(){ msg('mListe', true, 'Accès de <b>' + esc(l) + '</b> réactivé.'); });
+    if (a === 'role'){ var nr = b.dataset.r; if (nr === 'gestionnaire' && !confirm('Donner à « ' + l + ' » les mêmes accès que vous dans le PMS (examens, journal, réinitialisation) ? L\'administration des comptes reste réservée à vous.')) return;
+      p = api('PATCH', '/api/admin/comptes/' + l, { role:nr }).then(function(){ msg('mListe', true, '<b>' + esc(l) + '</b> est maintenant ' + (nr === 'gestionnaire' ? 'gestionnaire' : 'apprenti') + '. Ses connexions en cours ont été fermées : le nouveau rôle s\'applique à sa prochaine connexion.'); }); }
     if (a === 'deco') p = api('POST', '/api/admin/comptes/' + l + '/deconnecter').then(function(d){ msg('mListe', true, d.fermees + ' connexion(s) de <b>' + esc(l) + '</b> fermée(s).'); });
     if (a === 'del'){ if (!confirm('Supprimer définitivement le compte de ' + b.dataset.n + ' ? Son historique dans le journal reste visible.')) return; p = api('DELETE', '/api/admin/comptes/' + l).then(function(){ msg('mListe', true, 'Compte supprimé.'); }); }
     if (p) p.then(charger).catch(function(e2){ msg('mListe', false, esc(e2.message)); });
