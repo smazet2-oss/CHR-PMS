@@ -625,7 +625,26 @@
   .mc-checks{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   /* ---- exercices du guide ---- */
   .exo-group{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 10px; }
-  #exoPlus{ display:flex; flex-direction:column; gap:14px; margin-bottom:18px; }
+  #exoListe{ display:flex; flex-direction:column; gap:14px; margin-bottom:18px; }
+  #exoListe > div:empty{ display:none; }
+  .exo{ scroll-margin-top:16px; }
+  .exo-som{ border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:12px 16px; margin:0 0 14px; }
+  .exo-som h3{ margin:0 0 6px; font-size:14px; }
+  .exo-som ol{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+  .exo-som li a{ display:grid; grid-template-columns:1.6em 1fr auto auto; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; color:var(--ink); text-decoration:none; font-size:13.5px; }
+  .exo-som li a:hover, .exo-som li a:focus-visible{ background:var(--surface-2); }
+  .exo-som .som-st{ font-weight:700; text-align:center; color:var(--ink-soft); }
+  .exo-som .som-st.ok{ color:var(--good); }
+  .exo-som .som-dur{ color:var(--ink-soft); font-size:12.5px; white-space:nowrap; }
+  @media (max-width:560px){ .exo-som li a{ grid-template-columns:1.6em 1fr auto; } .exo-som .som-dur{ display:none; } }
+  .exo-obj{ margin:0; font-size:13.5px; line-height:1.5; border-left:3px solid var(--accent); padding:2px 0 2px 10px; }
+  .exo-obj p{ margin:2px 0; }
+  .exo-src{ font-size:12px; color:var(--ink-soft); margin:2px 0 0; }
+  .exo-checklist .exo-ind{ display:block; font-weight:400; color:var(--ink); margin:2px 0 0 18px; }
+  .exo-checklist .exo-rep{ display:block; font-weight:600; color:var(--ink); margin:2px 0 0 18px; }
+  .exo-okfold{ font-size:13px; color:var(--good); }
+  .exo-okfold > summary{ cursor:pointer; font-weight:600; padding:2px 0; }
+  .exo-next{ font-size:12.5px; color:var(--ink-soft); margin:0; }
   .exo-fiches{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
   .exo-fiche{ border:1.5px solid var(--line); border-radius:10px; background:var(--bg); padding:12px 14px; min-width:0; }
   .exo-fiche-h{ font-weight:700; color:var(--accent); margin-bottom:6px; font-size:13.5px; }
@@ -637,8 +656,9 @@
   .exo-guide > summary{ cursor:pointer; padding:10px 14px; font-weight:700; color:var(--accent); }
   .exo-guide > div{ padding:0 14px 12px; }
   .exo-guide th{ width:30%; font-weight:600; white-space:nowrap; }
-  .exo-checklist{ margin:4px 0 8px 18px; padding:0; font-size:13px; }
-  .exo-checklist li.ok{ color:var(--good); } .exo-checklist li.ko{ color:var(--bad); font-weight:600; }
+  .exo-checklist{ margin:4px 0 8px; padding:0; font-size:13px; list-style:none; }
+  .exo-checklist li{ margin:3px 0; }
+  .exo-checklist li.ok{ color:var(--good); } .exo-checklist li.ko{ color:var(--bad); font-weight:600; } .exo-checklist li.warn{ color:var(--warn); font-weight:600; }
   .exo-logo{ display:flex; align-items:center; gap:14px; margin-top:10px; }
   /* ---- onglet Exercices ---- */
   .exo{border:1px solid var(--line); border-radius:14px; padding:18px 20px; background:var(--surface); display:flex; flex-direction:column; gap:12px;}
@@ -1479,7 +1499,7 @@
     <li class="tab-sub" aria-hidden="true">Incendie et évacuation</li>
     <li class="tab" data-tab="secu" type="button">🚨 Plan de secours</li>
     <li class="tab-cat" aria-hidden="true">Formation</li>
-    <li class="tab" data-tab="exercices" type="button">🎯 Exercices <span class="count num" id="exoCount">(4)</span></li>
+    <li class="tab" data-tab="exercices" type="button">🎯 Exercices <span class="count num" id="exoCount">(7)</span></li>
     <li class="tab" data-tab="journal" type="button" id="journalTab" hidden>📋 Journal des manipulations</li>
   </ul>
 
@@ -1784,10 +1804,12 @@
   <div id="view-exercices" hidden>
     <section class="panel panel-accent">
       <h2>Exercices</h2>
-      <p class="hint" style="max-width:760px;">Mises en situation à faire directement dans ce PMS. Chaque exercice part de l'état de démonstration : la formatrice réinitialise la simulation avant de commencer. Le bouton « Vérifier mon travail » contrôle ce que vous avez fait dans le PMS ; la note formateur reste fermée tant que la formatrice ne l'ouvre pas.</p>
-      <div id="exoDem"></div>
-      <div id="exoPlus"></div>
-      <div id="exoList"></div>
+      <p class="hint" style="max-width:760px;">Mises en situation à faire directement dans ce PMS, rangées du plus facile au plus difficile. Chaque exercice part de l'état de démonstration : la formatrice réinitialise la simulation avant de commencer. Le bouton « Vérifier » contrôle ce que vous avez fait dans le PMS, en trois temps : d'abord les points à revoir, puis un indice, puis la bonne réponse.</p>
+      <nav id="exoSommaire" aria-label="Sommaire des exercices"></nav>
+      <div id="exoListe">
+        <div id="exo-s1"></div><div id="exo-s2"></div><div id="exo-s3"></div><div id="exo-s4"></div>
+        <div id="exo-s5"></div><div id="exo-s6"></div><div id="exo-s7"></div>
+      </div>
     </section>
   </div>
 
@@ -3724,13 +3746,90 @@
   }
 
   /* Rafraîchit toutes les vues après une action qui modifie une réservation (check-in, paiement, facture, check-out…). */
+  app.exoNote = app.exoNote || "";
+  /* Vérification en trois temps, propre à chaque poste (rien n'est partagé avec les autres postes) :
+     1er clic = la liste des points à revoir, 2e clic = un indice par point, 3e clic = la bonne réponse. */
+  app.exoTry = app.exoTry || {};
+  function exoTryGet(k){ return (app.exoTry && app.exoTry[k]) || 0; }
+  function exoTryInc(k){ app.exoTry = app.exoTry || {}; app.exoTry[k] = Math.min(3, exoTryGet(k) + 1); }
+  function exoBtnLbl(k, base){
+    var n = exoTryGet(k);
+    return n === 0 ? base : (n === 1 ? "Vérifier à nouveau (avec un indice)" : (n === 2 ? "Vérifier à nouveau (avec la réponse)" : "Vérifier à nouveau"));
+  }
+  /* Exercices sans contrôle automatique : l'apprentie les marque elle-même comme terminés (mémorisé sur ce poste). */
+  app.exoFait = app.exoFait || (function(){ try { return JSON.parse(localStorage.getItem("chrExoFait") || "{}") || {}; } catch(e){ return {}; } })();
+  function exoFaitGet(k){ return !!(app.exoFait && app.exoFait[k]); }
+  function exoFaitToggle(k){
+    app.exoFait = app.exoFait || {}; app.exoFait[k] = !app.exoFait[k];
+    try { localStorage.setItem("chrExoFait", JSON.stringify(app.exoFait)); } catch(e){}
+  }
+  function exoFaitBtn(k){
+    var f = exoFaitGet(k);
+    return "<button type='button' class='btn " + (f ? "btn-ghost" : "btn-primary") + " btn-sm' data-exofait='" + k + "' aria-pressed='" + f + "'>" +
+      (f ? "✓ Terminé · cliquer pour annuler" : "J'ai terminé cet exercice") + "</button>";
+  }
+  function exoLvlCls(niv){ return niv === "Débutant" ? "lvl-deb" : (niv === "Intermédiaire" ? "lvl-int" : "lvl-av"); }
+  function exoHead(n, titre, niv, tags, src){
+    return "<div class='exo-head'><div><h3>Exercice " + n + " · " + titre + "</h3>" + (src ? "<p class='exo-src'>" + src + "</p>" : "") + "</div>" +
+      "<div class='exo-tags'><span class='exo-tag " + exoLvlCls(niv) + "'>" + niv + "</span>" +
+      tags.map(function(t){ return "<span class='exo-tag neutral'>" + t + "</span>"; }).join("") + "</div></div>";
+  }
+  function exoObj(objectif, reussi){
+    return "<div class='exo-obj'><p><b>Objectif :</b> " + objectif + "</p><p><b>C'est réussi quand…</b> " + reussi + "</p></div>";
+  }
+  /* Indices donnés au 2e clic, selon le point contrôlé. */
+  var EXO_INDICES = [
+    ["Civilité", "Relisez comment le client se présente : Monsieur ou Madame ?"],
+    ["Prénom", "Comparez lettre par lettre avec la demande : accents et orthographe comptent."],
+    ["Mobile", "Recopiez le numéro chiffre par chiffre, sans en oublier."],
+    ["E-mail", "Vérifiez chaque caractère de l'adresse, points et tirets compris."],
+    ["Ville", "C'est la ville où habite le client."],
+    ["Segmentation", "Pourquoi le client vient-il : pour ses loisirs ou pour son travail ?"],
+    ["Société", "Le nom de l'entreprise se renseigne dans la fiche client."],
+    ["Dates", "La date de départ est le jour où le client quitte l'hôtel. Comptez les nuits."],
+    ["Catégorie", "Combien de personnes dorment dans la chambre, et quel lit ? Vérifiez la capacité de chaque catégorie."],
+    ["Adultes", "Comptez les adultes qui dorment dans la chambre (pas la personne qui réserve pour un autre)."],
+    ["Enfants", "Relisez la demande : y a-t-il des enfants ?"],
+    ["Petit-déjeuner", "Il se règle matin par matin à l'étape 3 : quels matins, et pour combien de personnes ?"],
+    ["Garage", "Il se règle nuit par nuit à l'étape 3 : quelles nuits le client a-t-il un véhicule ?"],
+    ["Type de dossier", "« Sans engagement » ou « à confirmer », c'est une option ; sinon, c'est une réservation ferme."],
+    ["Date limite", "C'est la date à laquelle le client a promis de confirmer."],
+    ["Garantie", "Saisissez à l'étape « garantie » la carte donnée par le client."],
+    ["Total", "Le total se calcule tout seul : corrigez d'abord les nuits, les prestations et les personnes."],
+    ["Arrhes", "Dans le dossier, onglet Règlement : un pourcentage du total, en Carte manuelle (le client n'est pas là)."],
+    ["Commentaire", "Bouton Commentaires du dossier : l'équipe de nuit doit savoir à quelle heure la famille arrive."]
+  ];
+  function exoIndice(label){
+    for (var i = 0; i < EXO_INDICES.length; i++) if (label.indexOf(EXO_INDICES[i][0]) === 0) return EXO_INDICES[i][1];
+    return "Relisez la demande du client et comparez avec votre dossier.";
+  }
+  /* Un point contrôlé : {st:"ok"|"ko"|"warn"|"info", txt, ind (indice), rep (réponse), bloquant}. */
+  function exoPoint(label, ok, saisi, attendu){
+    return ok ? {st:"ok", txt:label} :
+      {st:"ko", txt:label + " : à revoir (vous avez saisi « " + saisi + " »)", ind:exoIndice(label), rep:"Bonne réponse : « " + attendu + " »"};
+  }
+  function exoNbKo(items){ return items.filter(function(i){ return i.st === "ko" || (i.st === "warn" && i.bloquant !== false); }).length; }
+  /* Affichage commun : erreurs d'abord, points corrects repliés, indice et réponse selon le nombre de clics. */
+  function exoResHtml(items, niveau){
+    var ko = items.filter(function(i){ return i.st === "ko" || i.st === "warn"; }),
+        ok = items.filter(function(i){ return i.st === "ok"; }),
+        info = items.filter(function(i){ return i.st === "info"; }), h = "";
+    if (ko.length) h += "<ul class='exo-checklist'>" + ko.map(function(i){
+      return "<li class='" + i.st + "'>" + (i.st === "warn" ? "⚠ " : "✗ ") + clEsc(i.txt) +
+        (niveau >= 2 && i.ind ? "<span class='exo-ind'>💡 Indice : " + clEsc(i.ind) + "</span>" : "") +
+        (niveau >= 3 && i.rep ? "<span class='exo-rep'>👉 " + clEsc(i.rep) + "</span>" : "") + "</li>";
+    }).join("") + "</ul>";
+    if (ok.length) h += "<details class='exo-okfold'><summary>✓ " + ok.length + " point" + (ok.length > 1 ? "s" : "") + " correct" + (ok.length > 1 ? "s" : "") + "</summary>" +
+      "<ul class='exo-checklist'>" + ok.map(function(i){ return "<li class='ok'>✓ " + clEsc(i.txt) + "</li>"; }).join("") + "</ul></details>";
+    info.forEach(function(i){ h += "<div class='exo-res info'>" + clEsc(i.txt) + "</div>"; });
+    if (ko.length && niveau < 3) h += "<p class='exo-next'>" + (niveau <= 1 ? "Corrigez ces points, puis vérifiez à nouveau : le prochain clic donnera un indice pour chacun." : "Toujours bloquée ? Le prochain clic affichera la bonne réponse.") + "</p>";
+    return h;
+  }
+
   /* ================= EXERCICES — mises en situation guidées =================
      Chaque exercice part de l'état de démonstration (après « Réinitialiser la simulation ») et
-     sait vérifier ce que le stagiaire a fait dans le PMS. Premier exercice : le doublon Faure
+     sait vérifier ce que le stagiaire a fait dans le PMS. Dernier exercice : le doublon Faure
      (suites 009 et 010 réservées pour la même famille, chevauchement d'une nuit). */
-  app.exoNote = app.exoNote || "";
-  app.exoCheck = false;
-
   function exoFaureIds(){
     var ids = {};
     CONFIG.seedClients.forEach(function(c, i){
@@ -3744,9 +3843,9 @@
 
   function exoFaureVerdict(){
     var ids = exoFaureIds(), a = exoRes(ids["010"]), b = exoRes(ids["009"]);
-    var out = [];
+    var out = [], J2 = exoLbl(4), J5 = exoLbl(7);
     if (!a || !b){
-      out.push(["info","Dossiers de Mme Faure introuvables. Demandez à la formatrice de réinitialiser la simulation pour repartir de l'état de départ."]);
+      out.push({st:"info", txt:"Dossiers de Mme Faure introuvables. Demandez à la formatrice de réinitialiser la simulation pour repartir de l'état de départ."});
       return out;
     }
     var aLive = exoLive(a), bLive = exoLive(b);
@@ -3754,39 +3853,62 @@
     if (aLive && bLive){
       for (var n = Math.max(a.arr, b.arr); n < Math.min(a.dep, b.dep); n++) overlap.push(n);
     }
-    var nuitDouble = 4;
 
     if (aLive && bLive && a.dep===5 && b.arr===4 && b.dep===7){
-      out.push(["ko","Le doublon est toujours en place : deux suites au nom de Mme Faure la nuit du "+exoLbl(nuitDouble)+". Si c'est une erreur, la cliente paiera "+eur(183.2)+" de trop et une suite reste bloquée à la vente."]);
+      out.push({st:"ko", txt:"Le doublon est toujours en place : deux suites au nom de Mme Faure la nuit du "+J2+".",
+        ind:"Appelez la cliente (votre formatrice joue Mme Faure), reformulez sa réponse, puis modifiez les dossiers selon ce qu'elle veut.",
+        rep:"Si c'est une erreur : annulez la 009 et repoussez le départ de la 010 au "+J5+" (total "+eur(1282.4)+"). Si c'est voulu : prolongez la 010 au "+J5+" et ramenez la 009 à la seule nuit du "+J2+" pour les parents."});
     } else if (aLive && !bLive && a.dep===7){
       var okTotal = Math.abs(a.tarif.total - 1282.4) < 0.01;
-      out.push(["ok","Version « prolongation » réalisée : la 009 est annulée et redevient vendable, la famille reste en 010 jusqu'au "+exoLbl(a.dep)+"."]);
-      out.push([okTotal ? "ok" : "warn", "Nouveau total du dossier 010 : "+eur(a.tarif.total)+(okTotal ? " (au lieu de "+eur(1465.6)+" pour les deux dossiers)." : ". Attendu : "+eur(1282.4)+" ; vérifiez les prestations (petits-déjeuners, parking) des nuits ajoutées.")]);
+      out.push({st:"ok", txt:"Version « prolongation » réalisée : la 009 est annulée et redevient vendable, la famille reste en 010 jusqu'au "+exoLbl(a.dep)+"."});
+      out.push(okTotal ? {st:"ok", txt:"Nouveau total du dossier 010 : "+eur(a.tarif.total)+" (au lieu de "+eur(1465.6)+" pour les deux dossiers)."} :
+        {st:"warn", txt:"Nouveau total du dossier 010 : "+eur(a.tarif.total)+", à revoir.",
+         ind:"Les nuits ajoutées doivent avoir les mêmes prestations que les autres : petits-déjeuners et parking.",
+         rep:"Total attendu : "+eur(1282.4)+" (au lieu de "+eur(1465.6)+" pour les deux dossiers)."});
     } else if (aLive && bLive && a.dep===7 && b.arr===4 && b.dep===5){
-      out.push(["ok","Version « deux suites » réalisée : la famille est prolongée en 010 jusqu'au "+exoLbl(a.dep)+", la 009 est ramenée à la seule nuit du "+exoLbl(4)+" pour les parents."]);
-      out.push(["warn","Le dossier 009 est encore au nom de Mme Faure, pour 2 adultes et 2 enfants. Il faut le nom des parents, leur nombre réel et savoir qui paie cette nuit. Notez-le dans la transmission."]);
+      out.push({st:"ok", txt:"Version « deux suites » réalisée : la famille est prolongée en 010 jusqu'au "+exoLbl(a.dep)+", la 009 est ramenée à la seule nuit du "+J2+" pour les parents."});
+      out.push({st:"warn", bloquant:false, txt:"Le dossier 009 est encore au nom de Mme Faure, pour 2 adultes et 2 enfants.",
+        ind:"Qui dormira vraiment dans la 009 cette nuit-là, et qui paiera ?",
+        rep:"Il faut le nom des parents, leur nombre réel et savoir qui paie cette nuit. Notez-le dans la transmission."});
     } else if (aLive && !bLive && a.dep < 7){
-      out.push(["warn","La 009 est annulée mais la 010 part toujours le "+exoLbl(a.dep)+". Si la cliente voulait prolonger, elle n'a plus de chambre pour les nuits suivantes : modifiez la date de départ du dossier 010."]);
+      out.push({st:"warn", txt:"La 009 est annulée, mais la 010 part toujours le "+exoLbl(a.dep)+".",
+        ind:"Si la cliente voulait prolonger, a-t-elle encore une chambre pour les nuits suivantes ?",
+        rep:"Modifiez la date de départ du dossier 010 : départ le "+J5+"."});
     } else if (overlap.length > 1){
-      out.push(["ko","Les deux suites se chevauchent maintenant sur "+overlap.length+" nuits ("+overlap.map(exoLbl).join(", ")+"). Une prolongation se fait en modifiant le dossier existant, sans garder un deuxième dossier sur les mêmes nuits."]);
+      out.push({st:"ko", txt:"Les deux suites se chevauchent maintenant sur "+overlap.length+" nuits ("+overlap.map(exoLbl).join(", ")+").",
+        ind:"Une prolongation ne se fait pas en gardant un deuxième dossier sur les mêmes nuits.",
+        rep:"Modifiez le dossier existant (010) et annulez ou réduisez la 009 selon la réponse de la cliente."});
     } else if (!aLive){
-      out.push(["ko","Le dossier 010 n'est plus actif : la famille est en séjour, il ne doit être ni annulé ni passé en no-show. Demandez à la formatrice de réinitialiser, puis recommencez."]);
+      out.push({st:"ko", txt:"Le dossier 010 n'est plus actif.",
+        ind:"La famille est déjà en séjour : peut-on annuler ce dossier ou le passer en no-show ?",
+        rep:"Il ne doit être ni annulé ni passé en no-show. Demandez à la formatrice de réinitialiser, puis recommencez."});
     } else {
-      out.push(["info","La situation a été modifiée d'une autre façon. Vérifiez qu'elle correspond exactement à ce que la cliente a demandé au téléphone."]);
+      out.push({st:"info", txt:"La situation a été modifiée d'une autre façon. Vérifiez qu'elle correspond exactement à ce que la cliente a demandé au téléphone."});
     }
-    out.push(["info","État actuel · 010 : "+exoLbl(a.arr)+" → "+exoLbl(a.dep)+", "+(STATUS_META[a.status]||{label:a.status}).label+", "+eur(a.tarif.total)+
-                     " · 009 : "+exoLbl(b.arr)+" → "+exoLbl(b.dep)+", "+(STATUS_META[b.status]||{label:b.status}).label+", "+eur(b.tarif.total)+"."]);
+    if (!(app.exoNote||"").trim()){
+      out.push({st:"warn", txt:"La transmission est vide : rédigez-la avant de clore l'exercice.",
+        ind:"Trois lignes : ce que vous avez constaté, ce que la cliente a dit, ce que vous avez fait.",
+        rep:"Exemple : « Doublon Faure 009/010 sur la nuit du "+J2+". Appel cliente : prolongation demandée, pas de 2e suite. 009 annulée, 010 prolongée au "+J5+", nouveau total "+eur(1282.4)+", cliente informée. »"});
+    }
+    out.push({st:"info", txt:"État actuel · 010 : "+exoLbl(a.arr)+" → "+exoLbl(a.dep)+", "+(STATUS_META[a.status]||{label:a.status}).label+", "+eur(a.tarif.total)+
+                     " · 009 : "+exoLbl(b.arr)+" → "+exoLbl(b.dep)+", "+(STATUS_META[b.status]||{label:b.status}).label+", "+eur(b.tarif.total)+"."});
     return out;
+  }
+  function exoFaureReussi(){
+    if (!exoTryGet("faure")) return false;
+    var v = exoFaureVerdict();
+    return exoNbKo(v) === 0 && v.some(function(i){ return i.st === "ok"; });
   }
 
   function renderExercices(){
-    var host = $("exoList"); if (!host) return;
+    var host = $("exo-s7"); if (!host) return;
     var ids = exoFaureIds();
     var J2 = exoLbl(4), Jm2 = exoLbl(0), J3 = exoLbl(5), J5 = exoLbl(7);
     host.innerHTML =
-      "<article class='exo'>"+
-        "<div class='exo-head'><h3>A7 · Une cliente dans deux suites</h3>"+
-          "<div class='exo-tags'><span class='exo-tag'>Avancé</span><span class='exo-tag neutral'>≈ 30 min · jeu de rôle</span></div></div>"+
+      "<article class='exo' id='exo-a7'>"+
+        exoHead(7, "Une cliente dans deux suites", "Avancé", ["≈ 30 min", "jeu de rôle"])+
+        exoObj("repérer une réservation en double, appeler la cliente sans mettre personne en cause, corriger les dossiers et transmettre l'information.",
+               "« Vérifier » confirme la correction qui correspond à la réponse de la cliente, et votre transmission est rédigée.")+
         "<p style='margin:0;'>Vous préparez les arrivées des jours à venir. Avant de valider le planning, la direction vous demande de contrôler qu'aucune réservation n'est en double.</p>"+
         "<div class='exo-step'><h4>1 · Repérer</h4><ol>"+
           "<li>Planning des chambres, affichage 7 jours : regardez les suites (009, 010, 109, 110, 209, 210).</li>"+
@@ -3805,8 +3927,8 @@
           "<li>Rédigez la transmission en trois lignes : constat, échange avec la cliente, action faite.</li></ol>"+
           "<label for='exoNote' style='display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin:8px 0 4px;'>Transmission</label>"+
           "<textarea id='exoNote' class='exo-note' placeholder='Constat… Appel cliente… Action…'></textarea></div>"+
-        "<div class='actions'><button type='button' class='btn btn-primary' id='exoCheckBtn'>Vérifier mon travail</button></div>"+
-        "<div class='exo-results' id='exoResults'></div>"+
+        "<div class='actions'><button type='button' class='btn btn-primary' id='exoCheckBtn'></button></div>"+
+        "<div class='exo-results' id='exoResults' aria-live='polite'></div>"+
         "<details class='exo-trainer'><summary>Note formateur (à ouvrir après l'exercice)</summary><div>"+
           "<p><strong>Le piège.</strong> Mme Sandrine Faure (même adresse, même mobile, 2 adultes et 2 enfants) est en suite 010 du "+Jm2+" au "+J3+" (5 nuits, "+eur(916)+") et réservée en suite 009 du "+J2+" au "+J5+" (3 nuits, "+eur(549.6)+"). Nuit en double : "+J2+", soit 149 + 24 + 8 + 2,20 = "+eur(183.2)+".</p>"+
           "<p><strong>Jeu de rôle, tirez une version au sort.</strong> Version 1 : « J'ai rappelé pour rester deux nuits de plus, on m'a dit que c'était noté. Je ne veux pas changer de chambre, les enfants ont leurs affaires partout. » Version 2 : « C'est voulu, mes parents nous rejoignent ce soir-là et prennent la deuxième suite, puis nous restons tous les deux jours suivants. » Elle ne connaît pas encore le nom à donner pour ses parents.</p>"+
@@ -3823,19 +3945,56 @@
     note.addEventListener("input", function(){ app.exoNote = note.value; });
     $("exoOpen010").onclick = function(){ if (exoRes(ids["010"])) openDetail(ids["010"]); };
     $("exoOpen009").onclick = function(){ if (exoRes(ids["009"])) openDetail(ids["009"]); };
-    $("exoCheckBtn").onclick = function(){ app.exoCheck = true; paintExoResults(); };
+    $("exoCheckBtn").onclick = function(){ exoTryInc("faure"); paintExoResults(); renderExoSommaire(); };
     paintExoResults();
     renderExoPlus(); try { renderExoDem(); } catch(e){ console.error(e); }
+    renderExoSommaire();
   }
 
   function paintExoResults(){
-    var box = $("exoResults"); if (!box) return;
-    box.innerHTML = "";
-    if (!app.exoCheck) return;
-    exoFaureVerdict().forEach(function(v){ box.appendChild(el("div", "exo-res " + v[0], v[1])); });
-    if (!(app.exoNote||"").trim()){
-      box.appendChild(el("div", "exo-res warn", "La transmission est vide : rédigez-la avant de clore l'exercice."));
-    }
+    var box = $("exoResults"), btn = $("exoCheckBtn"); if (!box) return;
+    if (btn) btn.textContent = exoBtnLbl("faure", "Vérifier mon travail");
+    var niveau = exoTryGet("faure");
+    if (!niveau){ box.innerHTML = ""; return; }
+    var v = exoFaureVerdict(), ko = exoNbKo(v);
+    box.innerHTML = "<div class='exo-res " + (ko ? "ko" : "ok") + "'>" + (ko ? ko + " point" + (ko > 1 ? "s" : "") + " à revoir" : "Exercice réussi : la situation correspond à une réponse possible de la cliente.") + "</div>" + exoResHtml(v, niveau);
+  }
+
+  /* Sommaire en tête de l'onglet : niveau, durée, ✓ quand l'exercice est réussi sur ce poste. */
+  function exoDemReussi(k){
+    if (!exoTryGet("dem" + k)) return false;
+    var D = exoDemDates()[k]; if (!D) return false;
+    var ch = exoDemCheck(EXO_DEM[k], D); return ch.found && exoNbKo(ch.lines) === 0;
+  }
+  function exoPapierReussi(){
+    if (!exoTryGet("papier")) return false;
+    return EXO_FICHES.every(function(f){ var ch = exoCheckFiche(f); return ch.found && exoNbKo(ch.lines) === 0; });
+  }
+  function renderExoSommaire(){
+    var host = $("exoSommaire"); if (!host) return;
+    var L = [
+      [1, EXO_DEM[0].titre, "Débutant", "≈ 15 min", function(){ return exoDemReussi(0); }],
+      [2, "Saisir deux réservations papier", "Débutant", "≈ 1 h 30 · en binôme", exoPapierReussi],
+      [3, "La caisse : débit ou crédit ?", "Intermédiaire", "≈ 45 min", function(){ return exoFaitGet("caisse"); }],
+      [4, EXO_DEM[1].titre, "Intermédiaire", "≈ 25 min", function(){ return exoDemReussi(1); }],
+      [5, EXO_DEM[2].titre, "Avancé", "≈ 40 min", function(){ return exoDemReussi(2); }],
+      [6, "Demande de groupe « Thistle Buses », en anglais", "Avancé", "≈ 1 h 40", function(){ return exoFaitGet("thistle"); }],
+      [7, "Une cliente dans deux suites", "Avancé", "≈ 30 min", exoFaureReussi]
+    ];
+    var nbOk = 0;
+    var lis = L.map(function(x){
+      var ok = false; try { ok = x[4](); } catch(e){ ok = false; }
+      if (ok) nbOk++;
+      return "<li><a href='#exo-s" + x[0] + "' data-som='" + x[0] + "'><span class='som-st" + (ok ? " ok" : "") + "' aria-label='" + (ok ? "réussi" : "pas encore réussi") + "'>" + (ok ? "✓" : x[0]) + "</span>" +
+        "<span>" + x[1] + "</span><span class='exo-tag " + exoLvlCls(x[2]) + "'>" + x[2] + "</span><span class='som-dur'>" + x[3] + "</span></a></li>";
+    }).join("");
+    host.innerHTML = "<div class='exo-som'><h3>Sommaire · " + nbOk + " exercice" + (nbOk > 1 ? "s" : "") + " réussi" + (nbOk > 1 ? "s" : "") + " sur " + L.length + "</h3><ol>" + lis + "</ol></div>";
+    Array.prototype.forEach.call(host.querySelectorAll("[data-som]"), function(a){ a.onclick = function(ev){
+      ev.preventDefault();
+      var art = $("exo-s" + a.getAttribute("data-som")); if (!art) return;
+      art.scrollIntoView({behavior:"smooth", block:"start"});
+      var h = art.querySelector("h3"); if (h){ h.setAttribute("tabindex", "-1"); h.focus({preventScroll:true}); }
+    }; });
   }
 
   /* ================= CLÔTURE JOURNALIÈRE (night audit) =================
@@ -4530,9 +4689,9 @@
   }
   function exoCheckFiche(f){
     var cands = app.reservations.filter(function(r){ return r.status !== "annulee" && exoNorm(r.client && r.client.nom) === exoNorm(f.nom); });
-    if (!cands.length) return {found:false, lines:[["ko", "Dossier « " + f.nom.toUpperCase() + " » introuvable : vérifiez l’orthographe du nom, ou créez la réservation."]]};
+    if (!cands.length) return {found:false, lines:[{st:"ko", txt:"Dossier « " + f.nom.toUpperCase() + " » introuvable.", ind:"La réservation est-elle créée ? Vérifiez l’orthographe du nom dans le Fichier clients.", rep:"Créez la réservation au nom de " + f.civ + " " + f.prenom + " " + f.nom.toUpperCase() + "."}]};
     var r = cands[cands.length - 1], c = r.client, out = [];
-    function chk(label, ok, saisi, attendu){ out.push([ok ? "ok" : "ko", label + (ok ? " : correct" : " : saisi « " + saisi + " », attendu « " + attendu + " »")]); }
+    function chk(label, ok, saisi, attendu){ out.push(exoPoint(label, ok, saisi, attendu)); }
     var n = f.dep - f.arr;
     chk("Civilité", c.civ === f.civ, c.civ, f.civ);
     chk("Prénom", exoNorm(c.prenom) === exoNorm(f.prenom), c.prenom, f.prenom);
@@ -4556,7 +4715,6 @@
     chk("Garantie bancaire", !!(r.carteCredit && r.carteCredit.last4 === f.carte.last4), r.carteCredit ? "carte se terminant par " + r.carteCredit.last4 : "aucune", "carte se terminant par " + f.carte.last4);
     return {found:true, r:r, lines:out};
   }
-  app.exoSaisieShown = app.exoSaisieShown || false;
   /* ================= TROIS DEMANDES DE RÉSERVATION (débutant · intermédiaire · avancé) =================
      La demande arrive comme au comptoir : appel ou e-mail. L'apprenant en extrait les informations,
      vérifie la disponibilité, crée le dossier, puis le PMS compare sa saisie à l'attendu. */
@@ -4603,9 +4761,9 @@
     var cands = app.reservations.filter(function(r){ return r.status !== "annulee" && exoNorm(r.client && r.client.nom) === exoNorm(d.nom); });
     var exact = cands.filter(function(r){ return exoNorm(r.client.prenom) === exoNorm(d.prenom) || (r.arr === D.arr && r.dep === D.dep); });
     if (exact.length) cands = exact; else cands = cands.filter(function(r){ return r.arr >= CONFIG.today; });
-    if (!cands.length) return {found:false, lines:[["ko", "Dossier « " + d.nom.toUpperCase() + " » introuvable : vérifiez l'orthographe du nom du client (celui qui séjourne), ou créez la réservation."]]};
+    if (!cands.length) return {found:false, lines:[{st:"ko", txt:"Dossier « " + d.nom.toUpperCase() + " » introuvable.", ind:"La réservation est-elle créée ? Elle se fait au nom du client qui séjourne, pas de la personne qui écrit. Vérifiez l'orthographe.", rep:"Créez la réservation au nom de " + d.civ + " " + d.prenom + " " + d.nom.toUpperCase() + "."}]};
     var r = cands[cands.length - 1], c = r.client, out = [], n = D.dep - D.arr, A = exoDemAttendu(d, D);
-    function chk(label, ok, saisi, attendu){ out.push([ok ? "ok" : "ko", label + (ok ? " : correct" : " : saisi « " + saisi + " », attendu « " + attendu + " »")]); }
+    function chk(label, ok, saisi, attendu){ out.push(exoPoint(label, ok, saisi, attendu)); }
     chk("Civilité", c.civ === d.civ, c.civ, d.civ);
     chk("Prénom", exoNorm(c.prenom) === exoNorm(d.prenom), c.prenom, d.prenom);
     chk("Mobile", exoDigits(c.mobile) === exoDigits(d.mobile), c.mobile, d.mobile);
@@ -4633,46 +4791,58 @@
     }
     return {found:true, r:r, lines:out};
   }
+  /* Les trois demandes vont dans les emplacements 1, 4 et 5 du sommaire (rangement par difficulté). */
+  var EXO_DEM_SLOT = [1, 4, 5];
+  var EXO_DEM_DUREE = ["≈ 15 min", "≈ 25 min", "≈ 40 min"];
+  var EXO_DEM_OBJ = [
+    ["transformer un appel téléphonique en réservation complète dans le PMS.",
+     "« Vérifier ma réservation » ne signale plus aucun point à revoir : client, dates, chambre, prestations, garantie et total sont justes."],
+    ["traiter un e-mail d'entreprise : trouver le bon client, poser une option avec sa date limite, régler les prestations jour par jour.",
+     "« Vérifier ma réservation » ne signale plus aucun point à revoir, y compris le type de dossier et la date limite de l'option."],
+    ["gérer une demande familiale complète : choisir la bonne catégorie, encaisser des arrhes et prévenir l'équipe de nuit.",
+     "« Vérifier ma réservation » ne signale plus aucun point à revoir : dossier juste, arrhes encaissées et commentaire « arrivée tardive » ajouté."]
+  ];
   function renderExoDem(){
-    var host = $("exoDem"); if (!host) return;
-    var Ds = exoDemDates(), forma = estFormatrice(), shown = app.exoDemShown || {};
-    host.innerHTML = "<p class='exo-group'>Prise de réservation · 3 demandes clients · débutant, intermédiaire, avancé</p>" +
-      EXO_DEM.map(function(d, k){
-        var D = Ds[k], A = exoDemAttendu(d, D);
-        D.arrL = exoLong(D.arr); D.depL = exoLong(D.dep); D.optL = D.opt != null ? exoLong(D.opt) : "";
-        var res = "";
-        if (shown[k]){ var ch = exoDemCheck(d, D), ko = ch.lines.filter(function(l){ return l[0] === "ko"; }).length;
-          res = "<div class='exo-res " + (ko ? "ko" : "ok") + "'><b>" + d.civ + " " + d.nom.toUpperCase() + "</b> : " + (ch.found ? (ko ? ko + " point" + (ko > 1 ? "s" : "") + " à corriger" : "réservation conforme, bravo") : "introuvable") + "</div>" +
-            "<ul class='exo-checklist'>" + ch.lines.map(function(l){ return "<li class='" + l[0] + "'>" + (l[0] === "ok" ? "✓ " : "✗ ") + clEsc(l[1]) + "</li>"; }).join("") + "</ul>"; }
-        var cls = d.niv === "Débutant" ? "lvl-deb" : (d.niv === "Intermédiaire" ? "lvl-int" : "lvl-av");
-        return "<article class='exo'>" +
-          "<div class='exo-head'><h3>Demande " + (k + 1) + " · " + d.titre + "</h3><div class='exo-tags'><span class='exo-tag " + cls + "'>" + d.niv + "</span><span class='exo-tag neutral'>" + d.canal + "</span><span class='exo-tag neutral'>" + (k === 0 ? "≈ 15 min" : (k === 1 ? "≈ 25 min" : "≈ 40 min")) + "</span></div></div>" +
-          "<div class='exo-demande'>" + d.texte(D) + "</div>" +
-          "<div class='exo-step'><h4>Consigne</h4><ol>" +
-            "<li>Lisez la demande et relevez sur papier : client, dates, nombre de nuits, personnes, catégorie, prestations jour par jour, type de dossier, garantie" + (d.arrhesPct ? ", arrhes, consigne pour l'équipe" : "") + ".</li>" +
-            "<li>Vérifiez la disponibilité (planning ou Tarifs &amp; disponibilité), puis créez la réservation avec « Nouvelle réservation ».</li>" +
-            (d.arrhesPct ? "<li>Dans le dossier : encaissez les arrhes (onglet Règlement) et ajoutez le commentaire pour l'arrivée tardive (bouton Commentaires).</li>" : "") +
-            "<li>Cliquez sur « Vérifier ma réservation ».</li></ol>" +
-            "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-exodem='" + k + "'>Vérifier ma réservation</button></div></div>" +
-          "<div class='exo-results'>" + res + "</div>" +
-          (forma ? "<details class='exo-trainer'><summary>Corrigé formatrice</summary><div>" +
-            "<p><b>Dossier attendu :</b> " + d.civ + " " + d.prenom + " " + d.nom.toUpperCase() + (d.societe ? " (" + d.societe + ")" : "") + " · " + d.seg + " · " + d.cat + " · " + d.adults + " adulte(s)" + (d.kids ? " + " + d.kids + " enfant(s)" : "") +
-              " · du " + CONFIG.dateLabels[D.arr] + " au " + CONFIG.dateLabels[D.dep] + " (" + A.n + " nuits) · " + (d.type === "option" ? "option jusqu'au " + CONFIG.dateLabels[D.opt] : "réservation ferme") + " · garantie " + d.carte.type + " ····" + d.carte.last4 + ".</p>" +
-            "<p><b>Calcul :</b> hébergement " + A.n + " × " + eur(CONFIG.rates[d.cat]) + " = " + eur(A.heb) + " · petit-déjeuner " + sumArr(d.pdjDays) + " × " + eur(CONFIG.petitDej) + " = " + eur(A.pdj) +
-              (A.park ? " · parking " + sumArr(d.parkDays) + " × " + eur(CONFIG.parking) + " = " + eur(A.park) : "") + " · taxe de séjour " + d.adults + " adulte(s) × " + A.n + " nuits × " + eur(CONFIG.taxeSejour) + " = " + eur(A.taxe) + " · <b>total " + eur(A.tot) + "</b>" +
-              (d.arrhesPct ? " · arrhes 30 % = <b>" + eur(A.arrhes) + "</b>, en Carte manuelle" : "") + ".</p>" +
-            "<p><b>Points à observer :</b></p><ul>" + d.points.map(function(p){ return "<li>" + p + "</li>"; }).join("") + "</ul>" +
-            "<p><b>Questions de débriefing :</b> " + (k === 0 ? "Qu'avez-vous reformulé au client avant de raccrocher ? Pourquoi demander la carte même pour un week-end ?" :
-              (k === 1 ? "Qui est le client : Mme Lenoir ou M. Duval ? Que se passe-t-il si la confirmation n'arrive pas à la date limite ? Comment relancer ?" :
-              "Pourquoi pas deux chambres communicantes ? Qui doit savoir que la famille arrive à 23 h, et comment le transmettre ? Pourquoi des arrhes et non un acompte ?")) + "</p>" +
-          "</div></details>" : "<p class='hint' style='margin:8px 0 0;'>Le corrigé est visible uniquement par la formatrice.</p>") +
-        "</article>";
-      }).join("");
-    Array.prototype.forEach.call(host.querySelectorAll("[data-exodem]"), function(b){ b.onclick = function(){ app.exoDemShown = app.exoDemShown || {}; app.exoDemShown[b.getAttribute("data-exodem")] = true; renderExoDem(); }; });
+    if (!$("exo-s1")) return;
+    var Ds = exoDemDates(), forma = estFormatrice();
+    EXO_DEM.forEach(function(d, k){
+      var host = $("exo-s" + EXO_DEM_SLOT[k]); if (!host) return;
+      var D = Ds[k], A = exoDemAttendu(d, D), cle = "dem" + k, niveau = exoTryGet(cle);
+      D.arrL = exoLong(D.arr); D.depL = exoLong(D.dep); D.optL = D.opt != null ? exoLong(D.opt) : "";
+      var res = "";
+      if (niveau){ var ch = exoDemCheck(d, D), ko = exoNbKo(ch.lines);
+        res = "<div class='exo-res " + (ko ? "ko" : "ok") + "'><b>" + d.civ + " " + d.nom.toUpperCase() + "</b> : " + (ch.found ? (ko ? ko + " point" + (ko > 1 ? "s" : "") + " à revoir" : "réservation conforme, bravo") : "introuvable") + "</div>" +
+          exoResHtml(ch.lines, niveau); }
+      host.innerHTML = "<article class='exo'>" +
+        exoHead(EXO_DEM_SLOT[k], d.titre, d.niv, [d.canal, EXO_DEM_DUREE[k]], "Prise de réservation · demande " + (k + 1) + " sur 3") +
+        exoObj(EXO_DEM_OBJ[k][0], EXO_DEM_OBJ[k][1]) +
+        "<div class='exo-demande'>" + d.texte(D) + "</div>" +
+        "<div class='exo-step'><h4>Consigne</h4><ol>" +
+          "<li>Lisez la demande et relevez sur papier : client, dates, nombre de nuits, personnes, catégorie, prestations jour par jour, type de dossier, garantie" + (d.arrhesPct ? ", arrhes, consigne pour l'équipe" : "") + ".</li>" +
+          "<li>Vérifiez la disponibilité (planning ou Tarifs &amp; disponibilité), puis créez la réservation avec « Nouvelle réservation ».</li>" +
+          (d.arrhesPct ? "<li>Dans le dossier : encaissez les arrhes (onglet Règlement) et ajoutez le commentaire pour l'arrivée tardive (bouton Commentaires).</li>" : "") +
+          "<li>Cliquez sur « Vérifier ma réservation ».</li></ol>" +
+          "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-exodem='" + k + "'>" + exoBtnLbl(cle, "Vérifier ma réservation") + "</button></div></div>" +
+        "<div class='exo-results' aria-live='polite'>" + res + "</div>" +
+        (forma ? "<details class='exo-trainer'><summary>Corrigé formatrice</summary><div>" +
+          "<p><b>Dossier attendu :</b> " + d.civ + " " + d.prenom + " " + d.nom.toUpperCase() + (d.societe ? " (" + d.societe + ")" : "") + " · " + d.seg + " · " + d.cat + " · " + d.adults + " adulte(s)" + (d.kids ? " + " + d.kids + " enfant(s)" : "") +
+            " · du " + CONFIG.dateLabels[D.arr] + " au " + CONFIG.dateLabels[D.dep] + " (" + A.n + " nuits) · " + (d.type === "option" ? "option jusqu'au " + CONFIG.dateLabels[D.opt] : "réservation ferme") + " · garantie " + d.carte.type + " ····" + d.carte.last4 + ".</p>" +
+          "<p><b>Calcul :</b> hébergement " + A.n + " × " + eur(CONFIG.rates[d.cat]) + " = " + eur(A.heb) + " · petit-déjeuner " + sumArr(d.pdjDays) + " × " + eur(CONFIG.petitDej) + " = " + eur(A.pdj) +
+            (A.park ? " · parking " + sumArr(d.parkDays) + " × " + eur(CONFIG.parking) + " = " + eur(A.park) : "") + " · taxe de séjour " + d.adults + " adulte(s) × " + A.n + " nuits × " + eur(CONFIG.taxeSejour) + " = " + eur(A.taxe) + " · <b>total " + eur(A.tot) + "</b>" +
+            (d.arrhesPct ? " · arrhes 30 % = <b>" + eur(A.arrhes) + "</b>, en Carte manuelle" : "") + ".</p>" +
+          "<p><b>Points à observer :</b></p><ul>" + d.points.map(function(p){ return "<li>" + p + "</li>"; }).join("") + "</ul>" +
+          "<p><b>Questions de débriefing :</b> " + (k === 0 ? "Qu'avez-vous reformulé au client avant de raccrocher ? Pourquoi demander la carte même pour un week-end ?" :
+            (k === 1 ? "Qui est le client : Mme Lenoir ou M. Duval ? Que se passe-t-il si la confirmation n'arrive pas à la date limite ? Comment relancer ?" :
+            "Pourquoi pas deux chambres communicantes ? Qui doit savoir que la famille arrive à 23 h, et comment le transmettre ? Pourquoi des arrhes et non un acompte ?")) + "</p>" +
+        "</div></details>" : "<p class='hint' style='margin:8px 0 0;'>Le corrigé est visible uniquement par la formatrice.</p>") +
+      "</article>";
+      var b = host.querySelector("[data-exodem]");
+      if (b) b.onclick = function(){ exoTryInc(cle); renderExoDem(); renderExoSommaire(); var nb = $("exo-s" + EXO_DEM_SLOT[k]).querySelector("[data-exodem]"); if (nb) nb.focus(); };
+    });
   }
 
   function renderExoPlus(){
-    var host = $("exoPlus"); if (!host) return;
+    if (!$("exo-s2")) return;
     var e = etabCur();
     var guide = [
       ["🛎️ Check-in", "Les clients attendus aujourd’hui. Ouvrir un dossier pour vérifier la fiche et enregistrer l’arrivée : le client passe alors « In house »."],
@@ -4690,28 +4860,74 @@
       ["👤 Fichier clients", "L’historique des clients ; la recherche rapide en haut retrouve un dossier par nom ou chambre."],
       ["👥 Groupes & 📄 Devis express", "Les demandes de groupe et de séminaire, le chiffrage et la facture pro forma."]
     ];
-    var res = app.exoSaisieShown ? EXO_FICHES.map(function(f, k){
+    var niveau = exoTryGet("papier");
+    var res = niveau ? EXO_FICHES.map(function(f, k){
       var ch = exoCheckFiche(f);
-      var nbKo = ch.lines.filter(function(l){ return l[0] === "ko"; }).length;
+      var nbKo = exoNbKo(ch.lines);
       return "<div class='exo-res " + (nbKo ? "ko" : "ok") + "'><b>Fiche n° " + (k + 1) + " · " + f.civ + " " + f.nom.toUpperCase() + "</b> : " +
-        (ch.found ? (nbKo ? nbKo + " point" + (nbKo > 1 ? "s" : "") + " à corriger" : "saisie conforme") : "introuvable") + "</div>" +
-        "<ul class='exo-checklist'>" + ch.lines.map(function(l){ return "<li class='" + l[0] + "'>" + (l[0] === "ok" ? "✓ " : "✗ ") + clEsc(l[1]) + "</li>"; }).join("") + "</ul>";
+        (ch.found ? (nbKo ? nbKo + " point" + (nbKo > 1 ? "s" : "") + " à revoir" : "saisie conforme") : "introuvable") + "</div>" +
+        exoResHtml(ch.lines, niveau);
     }).join("") : "";
 
-    host.innerHTML =
-      "<p class='exo-group'>Guide pédagogique « Les logiciels informatiques » · 3 exercices</p>" +
-
-      /* ---------- Exercice 1 ---------- */
+    /* ---------- Exercice 2 (ex. 3 du guide) : saisie de deux fiches papier ---------- */
+    $("exo-s2").innerHTML =
       "<article class='exo'>" +
-        "<div class='exo-head'><h3>Exercice 1 · Demande de groupe « Thistle Buses », en anglais</h3>" +
-          "<div class='exo-tags'><span class='exo-tag neutral'>1 h 40, correction incluse</span><span class='exo-tag neutral'>Word + Excel</span></div></div>" +
-        "<p style='margin:0;'>Un autocariste écossais demande un hébergement de groupe. Les stagiaires produisent une lettre de réponse en anglais (Word, 40 min) et une facture pro forma au nom de l’Hôtel Europa, avec logo (Excel, 1 h), puis les envoient par e-mail à l’adresse de la formatrice.</p>" +
-        "<div class='exo-step'><h4>Dans le PMS (pour préparer ou corriger la pro forma)</h4><ol>" +
-          "<li>Renseigner ci-dessous l’identité de l’Hôtel Europa et importer le logo réalisé sur Canva.</li>" +
-          "<li>Onglet « Devis express » : saisir la demande du sujet (dates, participants, chambres, parking autocar, repas).</li>" +
-          "<li>Appliquer les tarifs de groupe du book Hôtel Europa 2024 (tarif personnalisé par catégorie, prix des options).</li>" +
-          "<li>Onglet « Adresse de facturation » : choisir la langue <b>English</b>, puis calculer et télécharger le PDF.</li></ol>" +
-          "<p class='hint' style='margin:6px 0 0;'>Le book Hôtel Europa 2024 et le sujet Thistle Buses viennent du package de la formation : leurs tarifs ne sont pas intégrés au PMS.</p></div>" +
+        exoHead(2, "Saisir deux réservations papier", "Débutant", ["≈ 1 h 30 · en binôme", "Atelier sur le PMS"], "Guide pédagogique « Les logiciels informatiques » · exercice 3") +
+        exoObj("recopier fidèlement deux fiches de réservation papier dans le PMS, dont une option.",
+               "« Vérifier ma saisie » indique « saisie conforme » pour les deux fiches.") +
+        "<details class='exo-guide'><summary>Guide utilitaire du front office</summary><div><table>" +
+          guide.map(function(g){ return "<tr><th>" + g[0] + "</th><td>" + g[1] + "</td></tr>"; }).join("") + "</table></div></details>" +
+        "<div class='exo-fiches'>" + EXO_FICHES.map(function(f, k){ return exoFicheHtml(f, k + 1); }).join("") + "</div>" +
+        "<div class='exo-step'><h4>Consigne</h4><ol>" +
+          "<li>Pour chaque fiche, créez la réservation : bouton « Nouvelle réservation » ou clic sur le planning.</li>" +
+          "<li>Respectez exactement la fiche : orthographe, dates, catégorie, personnes, prestations, type de dossier, garantie.</li>" +
+          "<li>Cliquez sur « Vérifier ma saisie » : le PMS compare chaque dossier à sa fiche.</li></ol>" +
+          "<p class='hint' style='margin:6px 0 0;'>S’il vous reste du temps : faites le check-in des arrivées du jour, puis le check-out des chambres 001 et 106 avec facture et règlement.</p>" +
+          "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='exo-saisieCheck'>" + exoBtnLbl("papier", "Vérifier ma saisie") + "</button></div></div>" +
+        "<div class='exo-results' aria-live='polite'>" + res + "</div>" +
+        "<details class='exo-trainer'><summary>Note formateur</summary><div>" +
+          "<p>Commencer en présentiel par l’interface du front office (guide utilitaire ci-dessus), à l’écran, en nommant chaque zone. Puis les binômes saisissent les fiches : l’un lit la fiche, l’autre saisit, et on échange pour la seconde.</p>" +
+          "<p>Points de vigilance : la fiche n° 2 est une option, avec une date limite ; la société Renault Occitanie se coche dans la fiche client ; le petit-déjeuner et le parking se règlent jour par jour à l’étape 3. Les numéros de carte sont des numéros de test.</p>" +
+        "</div></details>" +
+      "</article>";
+
+    /* ---------- Exercice 3 (ex. 2 du guide) : la caisse ---------- */
+    $("exo-s3").innerHTML =
+      "<article class='exo'>" +
+        exoHead(3, "La caisse : débit ou crédit ?", "Intermédiaire", ["≈ 45 min", "Excel"], "Guide pédagogique « Les logiciels informatiques » · exercice 2") +
+        exoObj("classer chaque mouvement de la journée au débit ou au crédit, et calculer le solde avec des formules.",
+               "votre tableau Excel donne les mêmes totaux que la main courante du PMS, et report + débit − crédit = solde à reporter.") +
+        "<p style='margin:0;'>Vous placez chaque mouvement de la journée dans la bonne colonne de la main courante, puis vous calculez tous les totaux avec des formules. Attention : le tableau peut contenir des erreurs, à vous de les trouver et de les corriger. À l’examen, vous n’aurez que 15 minutes pour ce travail.</p>" +
+        "<div class='exo-step'><h4>Vocabulaire</h4><ul>" +
+          "<li><b>Débit</b> : ce que le client consomme et doit (nuitée, petit-déjeuner, parking, taxe de séjour).</li>" +
+          "<li><b>Crédit</b> : ce que le client règle (espèces, carte, virement) ou ce qui est transféré à un débiteur.</li>" +
+          "<li><b>Report</b> : le solde de la veille. <b>Solde à reporter</b> = report + débit − crédit.</li></ul></div>" +
+        "<div class='exo-step'><h4>Dans le PMS</h4><ol>" +
+          "<li>Faites quelques mouvements : check-in, encaissements, check-out, transfert en débiteur.</li>" +
+          "<li>Téléchargez la liste des mouvements à classer et ouvrez-la dans Excel.</li>" +
+          "<li>Classez chaque montant au débit ou au crédit, faites les sommes avec des formules (=SOMME), puis vérifiez que report + débit − crédit = solde.</li>" +
+          "<li>Comparez avec l’onglet « Main courante » du PMS : c’est votre corrigé.</li></ol>" +
+          "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='exo-mcListe'>⬇️ Mouvements à classer (CSV)</button>" +
+          "<button type='button' class='btn btn-ghost btn-sm' id='exo-mcOpen'>Ouvrir la main courante</button>" + exoFaitBtn("caisse") + "</div></div>" +
+        "<details class='exo-trainer'><summary>Note formateur</summary><div>" +
+          "<p>Durée : 45 minutes de travail des stagiaires, 1 h 30 avec la correction collective. À l’examen, le temps imparti n’est que de 15 minutes : le dire dès le départ.</p>" +
+          "<p>Le fichier de mouvements peut contenir des erreurs volontaires (montant mal placé, total faux) : les stagiaires doivent les repérer. La main courante du PMS sert de corrigé.</p>" +
+        "</div></details>" +
+      "</article>";
+
+    /* ---------- Exercice 6 (ex. 1 du guide) : groupe Thistle Buses ---------- */
+    $("exo-s6").innerHTML =
+      "<article class='exo'>" +
+        exoHead(6, "Demande de groupe « Thistle Buses », en anglais", "Avancé", ["≈ 1 h 40", "Word + Excel"], "Guide pédagogique « Les logiciels informatiques » · exercice 1") +
+        exoObj("répondre en anglais à une demande de groupe et chiffrer une facture pro forma.",
+               "votre lettre et votre pro forma sont envoyées par e-mail à votre formatrice, et les montants de la pro forma correspondent à ceux du PMS (HT, TVA, taxe de séjour, acompte).") +
+        "<p style='margin:0;'>Un autocariste écossais vous demande un hébergement pour un groupe. Vous rédigez une lettre de réponse en anglais (Word, 40 min) et une facture pro forma au nom de l’Hôtel Europa, avec son logo (Excel, 1 h). Ensuite, vous envoyez les deux documents par e-mail à votre formatrice.</p>" +
+        "<div class='exo-step'><h4>Dans le PMS (pour préparer ou vérifier votre pro forma)</h4><ol>" +
+          "<li>Renseignez ci-dessous l’identité de l’Hôtel Europa et importez le logo que vous avez réalisé sur Canva.</li>" +
+          "<li>Onglet « Devis express » : saisissez la demande du sujet (dates, participants, chambres, parking autocar, repas).</li>" +
+          "<li>Appliquez les tarifs de groupe du book Hôtel Europa 2024 (tarif personnalisé par catégorie, prix des options).</li>" +
+          "<li>Onglet « Adresse de facturation » : choisissez la langue <b>English</b>, puis calculez et téléchargez le PDF.</li></ol>" +
+          "<p class='hint' style='margin:6px 0 0;'>Votre formatrice vous remet le book Hôtel Europa 2024 et le sujet Thistle Buses : leurs tarifs ne sont pas dans le PMS.</p></div>" +
         "<div class='exo-step'><h4>Identité de l’établissement</h4>" +
           "<div class='grid'>" +
             "<div class='field'><label for='et-hotel'>Nom de l’hôtel</label><input id='et-hotel' type='text' value='" + clEsc(e.hotel) + "'></div>" +
@@ -4725,47 +4941,11 @@
           "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='et-save'>Appliquer</button>" +
           "<button type='button' class='btn btn-ghost btn-sm' id='et-europa'>Pré-remplir « Hôtel Europa »</button>" +
           "<button type='button' class='btn btn-ghost btn-sm' id='et-reset'>Revenir au New Hôtel Europa</button></div></div>" +
+        "<div class='actions'>" + exoFaitBtn("thistle") + "</div>" +
         "<details class='exo-trainer'><summary>Note formateur</summary><div>" +
+          "<p>Durée : 1 h 40, correction incluse. Les stagiaires envoient la lettre et la pro forma à l’adresse e-mail de la formatrice.</p>" +
           "<p>Présenter d’abord les principes de la tarification groupe à partir du book de l’hôtel Europa 2024 : tarif par chambre ou par personne, gratuité éventuelle pour le chauffeur ou l’accompagnateur, suppléments, conditions d’acompte et d’annulation.</p>" +
           "<p>Une correction de la pro forma et du mail est fournie dans le package ; pas de correction type pour la lettre, les attendus sont dans le sujet. La pro forma du PMS sert de modèle de mise en page et de vérification des calculs (HT, TVA à 10 % et 20 %, taxe de séjour hors TVA, acompte).</p>" +
-        "</div></details>" +
-      "</article>" +
-
-      /* ---------- Exercice 2 ---------- */
-      "<article class='exo'>" +
-        "<div class='exo-head'><h3>Exercice 2 · La caisse : débit ou crédit ?</h3>" +
-          "<div class='exo-tags'><span class='exo-tag neutral'>45 min stagiaires · 1 h 30 avec correction</span><span class='exo-tag neutral'>Excel</span></div></div>" +
-        "<p style='margin:0;'>Les stagiaires placent chaque mouvement de la journée dans la bonne colonne de la main courante, puis calculent tous les totaux avec des formules. Le tableau peut contenir des erreurs : à eux de les corriger. À l’examen, le temps imparti n’est que de 15 minutes.</p>" +
-        "<div class='exo-step'><h4>Vocabulaire</h4><ul>" +
-          "<li><b>Débit</b> : ce que le client consomme et doit (nuitée, petit-déjeuner, parking, taxe de séjour).</li>" +
-          "<li><b>Crédit</b> : ce que le client règle (espèces, carte, virement) ou ce qui est transféré à un débiteur.</li>" +
-          "<li><b>Report</b> : le solde de la veille. <b>Solde à reporter</b> = report + débit − crédit.</li></ul></div>" +
-        "<div class='exo-step'><h4>Dans le PMS</h4><ol>" +
-          "<li>Faire quelques mouvements : check-in, encaissements, check-out, transfert en débiteur.</li>" +
-          "<li>Télécharger la liste des mouvements à classer et l’ouvrir dans Excel.</li>" +
-          "<li>Classer chaque montant au débit ou au crédit, sommes en formules (=SOMME), vérifier que report + débit − crédit = solde.</li>" +
-          "<li>Comparer avec l’onglet « Main courante » du PMS, qui sert de corrigé.</li></ol>" +
-          "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='exo-mcListe'>⬇️ Mouvements à classer (CSV)</button>" +
-          "<button type='button' class='btn btn-ghost btn-sm' id='exo-mcOpen'>Ouvrir la main courante</button></div></div>" +
-      "</article>" +
-
-      /* ---------- Exercice 3 ---------- */
-      "<article class='exo'>" +
-        "<div class='exo-head'><h3>Exercice 3 · Saisir deux réservations papier</h3>" +
-          "<div class='exo-tags'><span class='exo-tag neutral'>1 h 30 · en binôme</span><span class='exo-tag neutral'>Atelier sur le PMS</span></div></div>" +
-        "<details class='exo-guide'><summary>Guide utilitaire du front office</summary><div><table>" +
-          guide.map(function(g){ return "<tr><th>" + g[0] + "</th><td>" + g[1] + "</td></tr>"; }).join("") + "</table></div></details>" +
-        "<div class='exo-fiches'>" + EXO_FICHES.map(function(f, k){ return exoFicheHtml(f, k + 1); }).join("") + "</div>" +
-        "<div class='exo-step'><h4>Consigne</h4><ol>" +
-          "<li>Pour chaque fiche, créer la réservation : bouton « Nouvelle réservation » ou clic sur le planning.</li>" +
-          "<li>Respecter exactement la fiche : orthographe, dates, catégorie, personnes, prestations, type de dossier, garantie.</li>" +
-          "<li>Cliquer sur « Vérifier ma saisie » : le PMS compare chaque dossier à sa fiche.</li></ol>" +
-          "<p class='hint' style='margin:6px 0 0;'>S’il reste du temps : faire le check-in des arrivées du jour, puis le check-out des chambres 001 et 106 avec facture et règlement.</p>" +
-          "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='exo-saisieCheck'>Vérifier ma saisie</button></div></div>" +
-        "<div class='exo-results'>" + res + "</div>" +
-        "<details class='exo-trainer'><summary>Note formateur</summary><div>" +
-          "<p>Commencer en présentiel par l’interface du front office (guide utilitaire ci-dessus), à l’écran, en nommant chaque zone. Puis les binômes saisissent les fiches : l’un lit la fiche, l’autre saisit, et on échange pour la seconde.</p>" +
-          "<p>Points de vigilance : la fiche n° 2 est une option, avec une date limite ; la société Renault Occitanie se coche dans la fiche client ; le petit-déjeuner et le parking se règlent jour par jour à l’étape 3. Les numéros de carte sont des numéros de test.</p>" +
         "</div></details>" +
       "</article>";
 
@@ -4783,7 +4963,11 @@
     if ($("et-logoDel")) $("et-logoDel").onclick = function(){ etabSet({logo:null, logoW:0, logoH:0}); };
     $("exo-mcListe").onclick = function(){ mcDownload("liste"); };
     $("exo-mcOpen").onclick = function(){ showMainTab("mc"); };
-    $("exo-saisieCheck").onclick = function(){ app.exoSaisieShown = true; renderExoPlus(); };
+    $("exo-saisieCheck").onclick = function(){ exoTryInc("papier"); renderExoPlus(); renderExoSommaire(); if ($("exo-saisieCheck")) $("exo-saisieCheck").focus(); };
+    ["exo-s3", "exo-s6"].forEach(function(id){
+      var b = $(id).querySelector("[data-exofait]");
+      if (b) b.onclick = function(){ var k = b.getAttribute("data-exofait"); exoFaitToggle(k); renderExoPlus(); renderExoSommaire(); var nb = $(id).querySelector("[data-exofait]"); if (nb) nb.focus(); };
+    });
   }
 
   /* ================= SALLE DE SÉMINAIRE =================
@@ -8046,7 +8230,7 @@
     renderInHouse();
     renderGuests();
     renderGuestSheet();
-    if (app.view==="exercices") paintExoResults();
+    if (app.view==="exercices"){ paintExoResults(); renderExoSommaire(); }
     if (app.view==="cloture") renderCloture();
     if (app.view==="mc") renderMainCourante();
     if (app.view==="bar") renderBar();
@@ -12852,7 +13036,7 @@
       app.reservations = buildAllReservations(); app.nextInvoiceSeq = 1; app.nextDevisSeq = 1; app.activeResId = null;
       clearPlSel(); app.journal = []; app.ventes = []; app.devisList = []; app.dayPickerOpen = {}; app.hk = buildHkState();
       app.guests = buildGuests(); app.activeGuestId = null; app.pendingGuestId = null; renderKnownBox(null);
-      app.groupes = buildSeedGroups(); app.activeGroupId = null; app.mailsTraites = []; app.demMiss = null; app.exoDem = null; app.exoDemShown = null; app._actSilent = true; try { actPush([{a:"🔄 Réinitialisation de la simulation"}]); } catch(e){} app.rateGrid = buildRateGrid();
+      app.groupes = buildSeedGroups(); app.activeGroupId = null; app.mailsTraites = []; app.demMiss = null; app.exoDem = null; app.exoTry = {}; app._actSilent = true; try { actPush([{a:"🔄 Réinitialisation de la simulation"}]); } catch(e){} app.rateGrid = buildRateGrid();
       app.clotures = []; app.clotureFond = 150; app.clOpen = null; clViderSaisie(); app.salleResas = null; app.salleSeq = 1; app.deb = null; app.cperm = null; app.hs = {}; app.mm = {}; app.plTool = null; app.chan = null;
       app.plStart = Math.max(0, CONFIG.today - 1); app.rtStart = Math.max(0, CONFIG.today - 1);
       try { sdGuestsSync(); } catch(e){ console.error(e); }
