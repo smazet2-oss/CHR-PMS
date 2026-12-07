@@ -561,7 +561,7 @@
   .flow-btn.on{ background:var(--accent); color:var(--accent-ink); }
   .flow-btn:focus-visible{ outline:3px solid var(--focus); outline-offset:-3px; }
   .flow-ico{ grid-area:ico; font-size:22px; } .flow-lbl{ grid-area:lbl; font-weight:700; font-size:15px; }
-  .flow-sub{ grid-area:sub; font-size:12px; opacity:.85; } .flow-n{ grid-area:n; font-size:22px; font-weight:700; font-family:'IBM Plex Mono',monospace; }
+  .flow-sub{ grid-area:sub; font-size:12px; opacity:1; } .flow-n{ grid-area:n; font-size:22px; font-weight:700; font-family:'IBM Plex Mono',monospace; }
   .flow-title{ font-size:16px; margin-top:0; }
   #resTableBody td:last-child .btn{ white-space:nowrap; }
   @media (max-width:640px){ .flow-btn{ grid-template-columns:1fr; grid-template-areas:"ico" "lbl" "n" "sub"; text-align:center; padding:8px 4px; } }
@@ -1324,8 +1324,12 @@
   .toast-stack{ position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px)); z-index:200; display:flex; flex-direction:column; gap:8px; }
   .toast{
     background:var(--ink); color:var(--bg); border-radius:11px; padding:10px 15px;
-    font-size:13px; box-shadow:var(--shadow-md); max-width:330px; animation:toastIn .18s ease;
+    font-size:13.5px; line-height:1.4; box-shadow:var(--shadow-md); max-width:360px; animation:toastIn .18s ease;
+    display:flex; align-items:flex-start; gap:10px;
   }
+  .toast-x{ flex:none; background:transparent; border:0; color:inherit; opacity:.75; font-size:18px; line-height:1; padding:0 2px; cursor:pointer; margin-top:-1px; }
+  .toast-x:hover, .toast-x:focus-visible{ opacity:1; }
+  .hint-etapes p{ margin:0 0 6px; } .hint-etapes ol{ margin:0 0 6px; padding-left:22px; } .hint-etapes li{ margin:2px 0; }
   @keyframes toastIn{ from{ opacity:0; transform:translateY(8px);} to{ opacity:1; transform:none;} }
 
   @media (max-width:760px){
@@ -1406,7 +1410,7 @@
     </div>
     <div class="topbar-actions">
       <button type="button" class="id-chip" id="idChip" hidden></button>
-      <span class="sync-badge sync-off" id="syncBadge" title="État de la session : partagée entre tous les postes connectés, ou locale à ce navigateur.">● Session locale</span>
+      <span class="sync-badge sync-off" id="syncBadge" title="État de la séance : partagée entre tous les postes connectés, ou locale à ce navigateur.">● Séance locale</span>
       <button type="button" class="btn btn-ghost btn-sm dash-toggle" id="dashToggle" aria-expanded="false" aria-controls="dashBoard">📊 Chiffres du jour <span aria-hidden="true">▾</span></button>
       <div class="quick-search" id="quickSearchBox">
         <input type="search" id="quickSearchInput" placeholder="🔎 Rechercher : nom, chambre, n° dossier…" autocomplete="off">
@@ -1430,7 +1434,7 @@
   <div class="topbar-mini" id="topbarMini" hidden>
     <span class="mini-brand"><b class="mini-chr">CHR PMS</b> · New Hôtel Europa</span>
     <span class="mini-stat" id="miniStat">–</span>
-    <span class="sync-badge sync-off" id="syncBadgeMini">● Session locale</span>
+    <span class="sync-badge sync-off" id="syncBadgeMini">● Séance locale</span>
     <button class="btn btn-primary btn-sm" id="miniNewRes" type="button">+ Réservation</button>
     <button class="collapse-btn" id="topbarExpand" type="button" title="Déplier l'en-tête" aria-expanded="false">▼</button>
   </div>
@@ -1751,7 +1755,7 @@
       <details class="exo-trainer">
         <summary>Note formateur : scénario guidé de clôture (≈ 25 min)</summary>
         <div>
-          <p><strong>Préparation (après « Réinitialiser la simulation »)</strong></p>
+          <p><strong>Préparation (une fois la simulation réinitialisée par la formatrice)</strong></p>
           <ol>
             <li>Onglet Check-out : check-out rapide des chambres 001 et 106.</li>
             <li>Check-in de 003, 008, 102, 103, 205 et 207. Mme Dumas (103) règle tout son séjour en espèces : 115,20 €.</li>
@@ -1780,7 +1784,7 @@
   <div id="view-exercices" hidden>
     <section class="panel panel-accent">
       <h2>Exercices</h2>
-      <p class="hint" style="max-width:760px;">Mises en situation à faire directement dans ce PMS. Chaque exercice part de l'état de démonstration : cliquez d'abord sur « Réinitialiser la simulation ». Le bouton « Vérifier mon travail » contrôle ce que vous avez fait dans le PMS ; la note formateur reste fermée tant que la formatrice ne l'ouvre pas.</p>
+      <p class="hint" style="max-width:760px;">Mises en situation à faire directement dans ce PMS. Chaque exercice part de l'état de démonstration : la formatrice réinitialise la simulation avant de commencer. Le bouton « Vérifier mon travail » contrôle ce que vous avez fait dans le PMS ; la note formateur reste fermée tant que la formatrice ne l'ouvre pas.</p>
       <div id="exoDem"></div>
       <div id="exoPlus"></div>
       <div id="exoList"></div>
@@ -1867,7 +1871,11 @@
 
     <section class="panel panel-info">
       <h2>📥 Demandes reçues <span class="count num">(<span id="mailCount">10</span> à envoyer)</span></h2>
-      <p class="hint">Dix demandes de groupe, de la plus simple à la plus piégeuse, plus celles que la formatrice crée avec « Nouvelle demande groupe ». Ouvrez une demande puis « Envoyer cette demande » : un courriel type prêt à copier transmet la demande aux apprenants, qui vérifient la disponibilité, préparent la pro forma (Devis express) et la réponse au client ; le courriel aux apprenants s’adapte au niveau de la demande. Le corrigé (réservation attendue, pro forma, piège à repérer) n’est visible que par la formatrice, propriétaire du PMS.</p>
+      <div class="hint hint-etapes"><p>Dix demandes de groupe, de la plus simple à la plus piégeuse, plus celles que la formatrice crée avec « Nouvelle demande groupe ».</p>
+<ol><li>La formatrice ouvre une demande, puis « Envoyer cette demande » : un courriel type, prêt à copier, l'envoie aux apprenants (il s'adapte au niveau de la demande).</li>
+<li>Les apprenants vérifient la disponibilité.</li>
+<li>Ils préparent la pro forma (Devis express) et la réponse au client.</li></ol>
+<p>Le corrigé (réservation attendue, pro forma, piège à repérer) n'est visible que par la formatrice.</p></div>
       <div class="cli-toolbar">
         <div class="field"><label for="mail-niveau">Niveau</label><select id="mail-niveau"><option value="">Tous</option><option>Débutant</option><option>Intermédiaire</option><option>Avancé</option></select></div>
         <div class="field"><label for="mail-seg">Segmentation</label><select id="mail-seg"><option value="">Toutes</option><option>Séminaire résidentiel</option><option>Journée d'étude</option><option>Groupe loisirs</option><option>Groupe sportif</option></select></div>
@@ -1884,7 +1892,7 @@
       <div class="flow-switch" data-flow-cur="inhouse" role="tablist" aria-label="Arrivées, clients en séjour et départs"></div>
       <h2 class="flow-title">Clients en séjour (in house)</h2>
       <div class="list-search"><input type="search" id="ls-inhouse" data-ls="ihTableBody" placeholder="🔎 Rechercher dans les clients en séjour : nom, chambre, dossier…" aria-label="Rechercher dans les clients en séjour" autocomplete="off"><span class="ls-count" id="ls-inhouse-n"></span></div>
-      <p class="hint">Liste des clients physiquement présents dans l'établissement à cette date : arrivés, pas encore partis. C'est la vue de référence de la réception — elle sert à renseigner un appel pour un client, à préparer les départs du lendemain, à suivre les soldes en cours et, en cas d'évacuation, à savoir <strong>qui est dans l'hôtel</strong>. Le bouton « Rapport d'occupation » imprime la liste nominative à tenir à disposition des secours.</p>
+      <p class="hint">Liste des clients physiquement présents dans l'établissement à cette date : arrivés, pas encore partis. C'est la vue de référence de la réception. Elle sert à renseigner un appel pour un client, à préparer les départs du lendemain et à suivre les soldes en cours. En cas d'évacuation, elle dit <strong>qui est dans l'hôtel</strong>. Le bouton « Rapport d'occupation » imprime la liste nominative à tenir à disposition des secours.</p>
       <div class="ih-bar" id="ihBar"></div>
       <div class="tablewrap">
         <table id="ihTable">
@@ -1924,7 +1932,12 @@
   <div id="view-planning">
     <section class="panel">
       <h2>Planning d'occupation</h2>
-      <p class="hint">Chaque séjour de plusieurs nuits forme un seul bloc coloré selon son état. Cliquez sur un bloc pour ouvrir le dossier. Pour une nouvelle réservation, <strong>cochez la date d'arrivée</strong> et <strong>la date de départ</strong> (cases au-dessus des dates), puis <strong>cochez un type de chambre</strong> (case devant Double, Twin ou Suite) et/ou <strong>une chambre précise</strong> (case à côté du numéro, ou clic sur une case libre de sa ligne) : les nuits du séjour s'affichent en couleur sur la chambre choisie. Les dates et les disponibilités restent figées en haut quand on fait défiler les chambres.</p>
+      <div class="hint hint-etapes"><p>Chaque séjour est un bloc de couleur (la couleur indique son état) : <strong>cliquez sur un bloc pour ouvrir le dossier</strong>.</p>
+<p><strong>Pour créer une réservation :</strong></p>
+<ol><li>Cochez <strong>la date d'arrivée</strong>, puis <strong>la date de départ</strong> (cases au-dessus des dates).</li>
+<li>Cochez <strong>un type de chambre</strong> (case devant Double, Twin ou Suite) ou <strong>une chambre précise</strong> (case à côté du numéro, ou clic sur une case libre de sa ligne).</li>
+<li>Les nuits du séjour s'affichent en couleur sur la chambre choisie : vérifiez, puis continuez.</li></ol>
+<p>Les dates et les disponibilités restent visibles en haut quand vous faites défiler les chambres.</p></div>
       <div class="fols-bar">
         <div class="fols-tools" role="toolbar" aria-label="Statut des chambres">
           <button type="button" class="fols-tool" data-tool="propre" title="Outil : cliquez ensuite sur une chambre pour la passer en libre propre"><span class="ft-ico ft-propre"></span>Libre propre</button>
@@ -1990,7 +2003,10 @@
       <div class="flow-switch" data-flow-cur="list" role="tablist" aria-label="Arrivées, clients en séjour et départs"></div>
       <h2 class="flow-title">Check-in — arrivées du jour</h2>
       <div class="list-search"><input type="search" id="ls-list" data-ls="resTableBody" placeholder="🔎 Rechercher dans les arrivées du jour : nom, chambre, dossier…" aria-label="Rechercher dans les arrivées du jour" autocomplete="off"><span class="ls-count" id="ls-list-n"></span></div>
-      <p class="hint">Réservations dont l'arrivée est prévue le jour hôtelier en cours, indiqué ci-dessous — au lancement de l'atelier, c'est la date réelle ; il avance d'un jour à chaque clôture journalière. Horaire standard d'arrivée : chambres disponibles à partir de <strong>15h00</strong>. Le bouton « Voir le calendrier » affiche la semaine à titre de repère (lecture seule). Le bouton « Check-in » enregistre l’arrivée en un clic (la chambre passe en « In house ») ; cliquez sur le n° de dossier pour ouvrir le dossier complet (identité, garantie, encaissement, facture).</p>
+      <div class="hint hint-etapes"><p>Les clients qui arrivent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres disponibles à partir de <strong>15h00</strong>.</p>
+<ol><li><strong>Check-in</strong> : enregistre l'arrivée en un clic ; la chambre passe en « In house ».</li>
+<li><strong>N° de dossier</strong> : ouvre le dossier complet (identité, garantie, encaissement, facture).</li>
+<li><strong>Voir le calendrier</strong> : affiche la semaine, pour se repérer (consultation seulement).</li></ol></div>
       <div class="day-selector" id="checkinDaySel"></div>
       <div class="twrap">
         <table id="resTable">
@@ -2008,7 +2024,11 @@
       <div class="flow-switch" data-flow-cur="checkout" role="tablist" aria-label="Arrivées, clients en séjour et départs"></div>
       <h2 class="flow-title">Check-out — départs du jour</h2>
       <div class="list-search"><input type="search" id="ls-checkout" data-ls="coTableBody" placeholder="🔎 Rechercher dans les départs du jour : nom, chambre, dossier…" aria-label="Rechercher dans les départs du jour" autocomplete="off"><span class="ls-count" id="ls-checkout-n"></span></div>
-      <p class="hint">Clients en séjour dont le départ est prévu le jour hôtelier en cours, indiqué ci-dessous — au lancement de l'atelier, c'est la date réelle ; il avance d'un jour à chaque clôture journalière. Horaire standard de départ : chambres à libérer avant <strong>11h00</strong>. Le bouton « Voir le calendrier » affiche la semaine à titre de repère (lecture seule). Le check-out n'est possible qu'une fois la facture définitive (numérotée) générée : la colonne « Statut règlement » indique en un coup d'œil les chambres prêtes à partir (vert) et celles encore à régulariser (rouge).</p>
+      <div class="hint hint-etapes"><p>Les clients qui partent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres à libérer avant <strong>11h00</strong>.</p>
+<ol><li>Regardez la colonne <strong>« Statut règlement »</strong> : <span style="color:var(--good)">vert</span> = prêt à partir, <span style="color:var(--bad)">rouge</span> = à régulariser.</li>
+<li>Encaissez le solde et éditez la <strong>facture définitive</strong> (numérotée).</li>
+<li>Faites ensuite le <strong>check-out</strong> : il n'est possible qu'après la facture définitive.</li></ol>
+<p>« Voir le calendrier » affiche la semaine, pour se repérer (consultation seulement).</p></div>
       <div class="day-selector" id="checkoutDaySel"></div>
       <div class="twrap">
         <table id="coTable">
@@ -2158,7 +2178,7 @@
   <div id="view-devis" hidden>
     <section class="panel panel-info">
       <h2>Devis express — groupe et séminaire</h2>
-      <p class="hint">Chiffrage rapide d'une demande, avec contrôle de disponibilité en direct, prestations de séminaire et facture pro-forma détaillée. Les trois onglets ci-dessous composent un seul devis : demande, options, facturation.</p>
+      <p class="hint">Chiffrage rapide d'une demande, avec contrôle de disponibilité en direct, prestations de séminaire et facture pro forma détaillée. Les trois onglets ci-dessous composent un seul devis : demande, options, facturation.</p>
 
       <ul class="dtabs dv-tabs" id="dvTabs">
         <li class="dtab active" data-dvtab="demande">📝 Demande</li>
@@ -2192,7 +2212,7 @@
           </div>
           <div class="field" id="dv-echeanceField"><label for="dv-echeance">Date limite (option / validité du devis)</label>
             <input type="date" id="dv-echeance">
-            <span class="opt-note">Figure sur la pro-forma. Au-delà, les chambres repartent à la vente.</span>
+            <span class="opt-note">Figure sur la pro forma. Au-delà, les chambres repartent à la vente.</span>
           </div>
         </div>
 
@@ -2218,7 +2238,7 @@
 
       <!-- ---------- Onglet FACTURATION ---------- -->
       <div id="dvTab-factu" hidden>
-        <p class="hint">Coordonnées qui figureront sur la facture pro-forma. Par défaut, celles du contact ; modifiez-les si la facture part au service comptable ou à une autre entité.</p>
+        <p class="hint">Coordonnées qui figureront sur la facture pro forma. Par défaut, celles du contact ; modifiez-les si la facture part au service comptable ou à une autre entité.</p>
         <div class="grid">
           <div class="field"><label for="dvf-raison">Raison sociale / nom facturé</label><input id="dvf-raison" type="text" placeholder="Dupont SARL"></div>
           <div class="field"><label for="dvf-contact">À l'attention de</label><input id="dvf-contact" type="text" placeholder="Service comptabilité"></div>
@@ -2232,7 +2252,7 @@
           <div class="field"><label for="dvf-tva">N° TVA intracommunautaire</label><input id="dvf-tva" type="text" placeholder="FR00 000000000"></div>
           <div class="field"><label for="dvf-ref">Référence / bon de commande</label><input id="dvf-ref" type="text" placeholder="BC-2026-00123"></div>
           <div class="field"><label for="dvf-acompte">Acompte demandé (%)</label><input id="dvf-acompte" type="number" min="0" max="100" step="5" value="30"></div>
-          <div class="field"><label for="dv-lang">Langue de la pro-forma</label><select id="dv-lang"><option value="fr">Français</option><option value="en">English</option></select></div>
+          <div class="field"><label for="dv-lang">Langue de la pro forma</label><select id="dv-lang"><option value="fr">Français</option><option value="en">English</option></select></div>
         </div>
         <div class="actions">
           <button type="button" class="btn btn-ghost btn-sm" id="dvfCopy">Reprendre les coordonnées du contact</button>
@@ -2241,7 +2261,7 @@
 
       <div class="actions" style="margin-top:16px;">
         <button class="btn btn-primary" id="dv-calcBtn" type="button">Calculer le devis</button>
-        <button class="btn btn-ghost" id="dv-saveBtn" type="button" hidden>💾 Enregistrer la pro-forma</button>
+        <button class="btn btn-ghost" id="dv-saveBtn" type="button" hidden>💾 Enregistrer la pro forma</button>
         <button class="btn btn-ghost" id="dv-printBtn" type="button" hidden>⬇️ Télécharger le PDF</button>
       </div>
       <div id="dv-box" hidden style="margin-top:16px;"></div>
@@ -2612,7 +2632,7 @@
           <li class="dtab" data-dtab="dossier">🗂️ Dossier</li>
           <li class="dtab" data-dtab="carte">💳 Carte bancaire<span class="dtab-badge" id="dTabCardBadge" hidden>!</span></li>
           <li class="dtab" data-dtab="reglement">🧾 Règlement</li>
-          <li class="dtab" data-dtab="roomlist" hidden>👥 Room list</li>
+          <li class="dtab" data-dtab="roomlist" hidden>👥 Rooming list</li>
         </ul>
       </div>
 
@@ -2838,7 +2858,7 @@
     reservations: [],           // fiches clients : dossiers existants (seed) + créés pendant la séance
     nextInvoiceSeq: 1,
     nextDevisSeq: 1,
-    currentDevis: null,          // pro-forma calculée mais pas encore enregistrée
+    currentDevis: null,          // pro forma calculée mais pas encore enregistrée
     activeResId: null,
     plSel: {room:null, cat:null, type:null, arr:null, dep:null}, // sélection par cases à cocher sur le planning (chambre + nuits)
     ventes: [],                  // ventes au comptoir (bar, snacking, boutique) des clients de passage
@@ -3726,7 +3746,7 @@
     var ids = exoFaureIds(), a = exoRes(ids["010"]), b = exoRes(ids["009"]);
     var out = [];
     if (!a || !b){
-      out.push(["info","Dossiers de Mme Faure introuvables. Cliquez sur « Réinitialiser la simulation » pour repartir de l'état de départ."]);
+      out.push(["info","Dossiers de Mme Faure introuvables. Demandez à la formatrice de réinitialiser la simulation pour repartir de l'état de départ."]);
       return out;
     }
     var aLive = exoLive(a), bLive = exoLive(b);
@@ -3750,7 +3770,7 @@
     } else if (overlap.length > 1){
       out.push(["ko","Les deux suites se chevauchent maintenant sur "+overlap.length+" nuits ("+overlap.map(exoLbl).join(", ")+"). Une prolongation se fait en modifiant le dossier existant, sans garder un deuxième dossier sur les mêmes nuits."]);
     } else if (!aLive){
-      out.push(["ko","Le dossier 010 n'est plus actif : la famille est en séjour, il ne doit être ni annulé ni passé en no-show. Réinitialisez et recommencez."]);
+      out.push(["ko","Le dossier 010 n'est plus actif : la famille est en séjour, il ne doit être ni annulé ni passé en no-show. Demandez à la formatrice de réinitialiser, puis recommencez."]);
     } else {
       out.push(["info","La situation a été modifiée d'une autre façon. Vérifiez qu'elle correspond exactement à ce que la cliente a demandé au téléphone."]);
     }
@@ -3919,7 +3939,7 @@
     if (c.z===null || isNaN(c.z) || c.z<0) out.push("Montant du ticket Z du terminal carte manquant.");
     var ecart = (c.ecart!==null && Math.abs(c.ecart)>=0.005) || (c.ecartCB!==null && Math.abs(c.ecartCB)>=0.005);
     if (ecart && !(($("cl-justif")||{}).value||"").trim()) out.push("Il y a un écart de caisse : écrivez sa justification (ou la piste suivie).");
-    if (CONFIG.today >= CONFIG.horizon-2) out.push("Fin de l'horizon du planning atteinte : réinitialisez la simulation.");
+    if (CONFIG.today >= CONFIG.horizon-2) out.push("Fin de l'horizon du planning atteinte : demandez à la formatrice de réinitialiser la simulation.");
     return out;
   }
   function clBlockingCount(){ return clPendingArrivals().length + clPendingDepartures().length; }
@@ -4209,7 +4229,7 @@
 
   /* ================= IDENTITÉ DE L'ÉTABLISSEMENT =================
      Permet de jouer un exercice au nom d'un autre hôtel (ex. « Hôtel Europa ») avec son logo :
-     le nom, l'adresse et le logo sont repris sur les pro-forma, les factures et les mails. */
+     le nom, l'adresse et le logo sont repris sur les pro forma, les factures et les mails. */
   var ETAB_DEFAUT = {hotel:CONFIG.hotel, adresse1:CONFIG.adresse1, adresse2:CONFIG.adresse2, tel:CONFIG.tel, email:CONFIG.email, logo:null, logoW:0, logoH:0};
   app.etab = app.etab || null;
   function etabCur(){ return app.etab || ETAB_DEFAUT; }
@@ -4248,7 +4268,7 @@
         try { cv.getContext("2d").drawImage(img, 0, 0, w, h); url = cv.toDataURL("image/png"); }
         catch(e){ toast("Image illisible : essayez un fichier PNG ou JPG."); return; }
         etabSet({logo:url, logoW:w, logoH:h});
-        toast("Logo enregistré : il apparaît sur les pro-forma et les factures.");
+        toast("Logo enregistré : il apparaît sur les pro forma et les factures.");
       };
       img.onerror = function(){ toast("Image illisible : essayez un fichier PNG ou JPG."); };
       img.src = fr.result;
@@ -4429,7 +4449,7 @@
   function mcCsvNum(v){ return (Math.round(v*100)/100).toFixed(2).replace(".", ","); }
   function mcCsvCell(s){ s = String(s == null ? "" : s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   async function mcDownload(kind){
-    if (!DL){ toast("Téléchargement de fichiers indisponible dans cette session."); return; }
+    if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
     var auj = hotelISO(), Dp = app.mcDate && app.mcDate < auj ? app.mcDate : null;
     var rows = Dp ? mcRowsPast(Dp) : mcRows(), t = CONFIG.today, L = [], date = Dp ? frOf(Dp) : CONFIG.dateLabels[t];
     if (kind === "liste"){
@@ -4467,7 +4487,7 @@
     var csv = "﻿" + L.map(function(r){ return r.map(mcCsvCell).join(";"); }).join("\r\n");
     var nom = (kind === "liste" ? "Mouvements-a-classer-" : "Main-courante-") + date.replace(/[^0-9A-Za-z]+/g, "-") + ".csv";
     try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom + " (s’ouvre dans Excel)."); }
-    catch(e){ toast("Téléchargement annulé ou refusé."); }
+    catch(e){ toast("Téléchargement annulé : le fichier n'a pas été enregistré."); }
   }
   (function(){
     var a = $("mcDlListe"), b = $("mcDlFull");
@@ -4668,7 +4688,7 @@
       ["📇 Débiteurs", "Les comptes des clients qui paient sur facture : transferts à facturer, factures débiteurs, règlements et lettrage, balance âgée."],
       ["🔎 Recherche", "Retrouver un dossier depuis le 1er janvier : par date, nom, prénom, n° de dossier, n° de client, segmentation, facture, règlement."],
       ["👤 Fichier clients", "L’historique des clients ; la recherche rapide en haut retrouve un dossier par nom ou chambre."],
-      ["👥 Groupes & 📄 Devis express", "Les demandes de groupe et de séminaire, le chiffrage et la facture pro-forma."]
+      ["👥 Groupes & 📄 Devis express", "Les demandes de groupe et de séminaire, le chiffrage et la facture pro forma."]
     ];
     var res = app.exoSaisieShown ? EXO_FICHES.map(function(f, k){
       var ch = exoCheckFiche(f);
@@ -4685,8 +4705,8 @@
       "<article class='exo'>" +
         "<div class='exo-head'><h3>Exercice 1 · Demande de groupe « Thistle Buses », en anglais</h3>" +
           "<div class='exo-tags'><span class='exo-tag neutral'>1 h 40, correction incluse</span><span class='exo-tag neutral'>Word + Excel</span></div></div>" +
-        "<p style='margin:0;'>Un autocariste écossais demande un hébergement de groupe. Les stagiaires produisent une lettre de réponse en anglais (Word, 40 min) et une facture pro-forma au nom de l’Hôtel Europa, avec logo (Excel, 1 h), puis les envoient par e-mail à l’adresse de la formatrice.</p>" +
-        "<div class='exo-step'><h4>Dans le PMS (pour préparer ou corriger la pro-forma)</h4><ol>" +
+        "<p style='margin:0;'>Un autocariste écossais demande un hébergement de groupe. Les stagiaires produisent une lettre de réponse en anglais (Word, 40 min) et une facture pro forma au nom de l’Hôtel Europa, avec logo (Excel, 1 h), puis les envoient par e-mail à l’adresse de la formatrice.</p>" +
+        "<div class='exo-step'><h4>Dans le PMS (pour préparer ou corriger la pro forma)</h4><ol>" +
           "<li>Renseigner ci-dessous l’identité de l’Hôtel Europa et importer le logo réalisé sur Canva.</li>" +
           "<li>Onglet « Devis express » : saisir la demande du sujet (dates, participants, chambres, parking autocar, repas).</li>" +
           "<li>Appliquer les tarifs de groupe du book Hôtel Europa 2024 (tarif personnalisé par catégorie, prix des options).</li>" +
@@ -4707,7 +4727,7 @@
           "<button type='button' class='btn btn-ghost btn-sm' id='et-reset'>Revenir au New Hôtel Europa</button></div></div>" +
         "<details class='exo-trainer'><summary>Note formateur</summary><div>" +
           "<p>Présenter d’abord les principes de la tarification groupe à partir du book de l’hôtel Europa 2024 : tarif par chambre ou par personne, gratuité éventuelle pour le chauffeur ou l’accompagnateur, suppléments, conditions d’acompte et d’annulation.</p>" +
-          "<p>Une correction de la pro-forma et du mail est fournie dans le package ; pas de correction type pour la lettre, les attendus sont dans le sujet. La pro-forma du PMS sert de modèle de mise en page et de vérification des calculs (HT, TVA à 10 % et 20 %, taxe de séjour hors TVA, acompte).</p>" +
+          "<p>Une correction de la pro forma et du mail est fournie dans le package ; pas de correction type pour la lettre, les attendus sont dans le sujet. La pro forma du PMS sert de modèle de mise en page et de vérification des calculs (HT, TVA à 10 % et 20 %, taxe de séjour hors TVA, acompte).</p>" +
         "</div></details>" +
       "</article>" +
 
@@ -5802,12 +5822,12 @@
     if ($("rsCsv")) $("rsCsv").onclick = lgExportCsv;
   }
   async function lgExportCsv(){
-    if (!DL){ toast("Téléchargement de fichiers indisponible dans cette session."); return; }
+    if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
     var L = [["N° dossier", "N° client", "Civilité", "Prénom", "Nom", "Société", "Segment", "Tarif", "Canal", "Chambre", "Catégorie", "Adultes", "Arrivée", "Départ", "Nuits", "Statut", "Montant (€)", "Facture", "Règlement", "Compte débiteur"]];
     (app.rsLast || []).forEach(function(r){ L.push([r.id, r.cli, r.civ, r.prenom, r.nom, r.societe, r.seg, ratePlan(r.plan).nom, r.canal, r.room, r.cat, r.adults, frOf(r.arr), frOf(r.dep), r.n, r.statut, mcCsvNum(r.montant), r.facture, r.moyen, r.compte]); });
     var csv = "﻿" + L.map(function(r){ return r.map(mcCsvCell).join(";"); }).join("\r\n"), nom = "Recherche-reservations-" + hotelISO() + ".csv";
     try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom + " (s’ouvre dans Excel)."); }
-    catch(e){ toast("Téléchargement annulé ou refusé."); }
+    catch(e){ toast("Téléchargement annulé : le fichier n'a pas été enregistré."); }
   }
   function lgOpenAny(id){
     var r = app.reservations.filter(function(x){ return x.id === id; })[0];
@@ -6455,10 +6475,10 @@
   }
   async function edCsv(r, c){
     r = r || edBuild(app.edSel, c = c || edCrit());
-    if (!DL){ toast("Téléchargement de fichiers indisponible dans cette session."); return; }
+    if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
     var csv = "﻿" + [[CONFIG.hotel + " — " + r.titre + " — " + frOf(c.date)], []].concat(r.rows).map(function(x){ return x.map(mcCsvCell).join(";"); }).join("\r\n");
     var nom = r.titre.replace(/[^0-9A-Za-zÀ-ÿ]+/g, "-") + "-" + c.date + ".csv";
-    try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom + " (s’ouvre dans Excel)."); } catch(e){ toast("Téléchargement annulé ou refusé."); }
+    try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom + " (s’ouvre dans Excel)."); } catch(e){ toast("Téléchargement annulé : le fichier n'a pas été enregistré."); }
   }
   function edPdf(r, c){
     r = r || edBuild(app.edSel, c = c || edCrit());
@@ -6568,7 +6588,7 @@
                  societe:d.societe, civ:d.civ, prenom:d.prenom, nomc:d.nomc, email:d.email, mobile:d.mobile, nuits:d.nuits, arrISO:d.arrISO}, gen:d};
   }
   function openGrpGenerator(d){
-    if (!estFormatrice()){ toast("Réservé à la formatrice."); return; }
+    if (!estFormatrice()){ toast("Cette action est réservée à la formatrice."); return; }
     d = d || genRandom("Débutant");
     var box = $("invoiceModalBox"), txt = genMailClient(d);
     var dayOpts = ""; for (var i = CONFIG.today + 1; i < CONFIG.horizon - 6; i++) dayOpts += "<option value='" + dayISO(i) + "'" + (dayISO(i) === d.arrISO ? " selected" : "") + ">" + CONFIG.dateLabels[i] + "</option>";
@@ -7054,7 +7074,7 @@
   }
 
   /* =====================================================================================================
-     RÉSERVATIONS DE GROUPE : un dossier groupe unique qui réunit toutes ses chambres, avec Room list
+     RÉSERVATIONS DE GROUPE : un dossier groupe unique qui réunit toutes ses chambres, avec Rooming list
      nominative modifiable (nom du résident par chambre, chambre, occupants).
      ===================================================================================================== */
   function grKey(r){ return r ? (r.masterId || r.groupeId || r.groupeSalleId || null) : null; }
@@ -7079,7 +7099,7 @@
     r.tarif.taxe = Math.round(CONFIG.taxeSejour * r.adults * n * 100) / 100;
     r.tarif.total = Math.round((r.tarif.heberg + r.tarif.pdjTotal + r.tarif.parkTotal + r.tarif.taxe) * 100) / 100;
   }
-  /* Deux groupes de démonstration : l'un avec room list complète (GDS / centrale), l'autre à nommer. */
+  /* Deux groupes de démonstration : l'un avec rooming list complète (GDS / centrale), l'autre à nommer. */
   function grSeed(pris){
     var out = [], t = CONFIG.today;
     var isFree = function(room, a, d){ for (var n = a; n < d; n++){ if (pris[room + "|" + n]) return false; } return true; };
@@ -7096,7 +7116,7 @@
         masterId:info.id, masterInfo:info, canal:info.canal, plan:"groupe", otaRef:info.ref, commentaires:[],
         carteCredit:{titulaire:info.societe, last4:"····", expiry:"—", type:"Contrat groupe (" + info.reservataire + ")"}};
     };
-    /* 1 · séminaire NGE, réservé par une centrale (GDS), room list complète */
+    /* 1 · séminaire NGE, réservé par une centrale (GDS), rooming list complète */
     var A = t + 1, D = t + 3, nge = {id:"G-0001", resaNo:"5100001", nom:"NGE Infrastructures — séminaire régional", societe:"NGE Infrastructures (exemple)", reservataire:"CDS Groupe (centrale de réservation)",
       priseEnCharge:"Partielle par chambre : hébergement et petit-déjeuner au compte de la société, extras à régler par chaque résident", contact:"M. Jean-François Guitard",
       email:"seminaires@nge-exemple.fr", tel:"04 73 90 40 10", ville:"Clermont-Ferrand", canal:"GDS Amadeus", ref:"PNR QVCDJF"};
@@ -7128,7 +7148,7 @@
       if (i === 0) rr.commentaires.push({ts:dayISO(Math.max(0, t - 12)) + " 18:59", user:"CS", txt:"Prix 63 € la chambre validé par la direction (Ok Direction). Chauffeur à 53 €. Autocar garé sur le parking arrière."});
       out.push(rr);
     });
-    /* 2 · voyage d'étude d'un lycée hôtelier, room list à recevoir (chambres sans nom) */
+    /* 2 · voyage d'étude d'un lycée hôtelier, rooming list à recevoir (chambres sans nom) */
     var A2 = t + 30, D2 = t + 32, lyc = {id:"G-0002", resaNo:"5100002", nom:"Lycée hôtelier de Chamalières — voyage d'étude", societe:"Lycée hôtelier de Chamalières (exemple)", reservataire:"Lycée hôtelier de Chamalières (exemple)",
       priseEnCharge:"Totale : hébergement, petit-déjeuner et dîner au compte de l'établissement", contact:"Mme Hélène Pradel (professeure)", email:"voyages@lycee-chamalieres-exemple.fr", tel:"04 73 19 55 00", ville:"Chamalières", canal:"E-mail", ref:null};
     ["Twin", "Twin", "Twin", "Twin", "Double", "Double"].forEach(function(cat){
@@ -7138,7 +7158,7 @@
     return out;
   }
 
-  /* ---------- page de séjour : bandeau groupe, liste des séjours, onglet Room list ---------- */
+  /* ---------- page de séjour : bandeau groupe, liste des séjours, onglet Rooming list ---------- */
   function grSjNo(r){ var m = grMembersAll(r); for (var i = 0; i < m.length; i++) if (m[i].id === r.id) return i + 1; return 1; }
   function grMembersAll(r){ var k = grKey(r); if (!k) return []; return app.reservations.filter(function(x){ return grKey(x) === k; }).sort(function(a, b){ return (a.sjNo || 0) - (b.sjNo || 0) || String(a.id).localeCompare(String(b.id)); }); }
   function grResaNo(r){ var i = grInfo(r); if (i.resaNo) return i.resaNo; var m = String(r.id).match(/^(\d+)-\d+$/); return m ? m[1] : grsResaNo(i.id); }
@@ -7164,7 +7184,7 @@
         "<div class='grp-kpi'><b>" + act.length + "</b> séjour" + (act.length > 1 ? "s" : "") + " · <b>" + pers + "</b> occupants<br>" + CONFIG.dateLabels[act[0].arr] + " → " + CONFIG.dateLabels[act[0].dep] +
         "<br>Total groupe <b>" + eur(tot) + "</b>" + (arrh ? "<br>Arrhes " + eur(arrh) : "") + "<br>Restant <b>" + eur(reste) + "</b>" +
         (sansNom ? "<br><span class='chip chip-bad'>" + sansNom + " séjour" + (sansNom > 1 ? "s" : "") + " sans occupant</span>" : "<br><span class='chip chip-good'>occupants complets</span>") + "</div></div>" +
-      "<div class='grp-list-h'><b>Liste des séjours (" + mem.length + ")</b><span><button type='button' class='btn btn-ghost btn-sm' id='grp-prix'>Détail prix</button> <button type='button' class='btn btn-ghost btn-sm' id='grp-goRL'>👥 Occupants (room list)</button></span></div>" +
+      "<div class='grp-list-h'><b>Liste des séjours (" + mem.length + ")</b><span><button type='button' class='btn btn-ghost btn-sm' id='grp-prix'>Détail prix</button> <button type='button' class='btn btn-ghost btn-sm' id='grp-goRL'>👥 Occupants (rooming list)</button></span></div>" +
       "<div class='twrap grp-scroll'><table class='grp-list'><thead><tr><th></th><th>Nom du client</th><th class='num'>N° SJ</th><th class='num'>Qté</th><th>Arrivée</th><th>Départ</th><th class='num'>Occ.</th><th class='num'>Prix U.</th><th class='num'>PDJ</th><th class='num'>N° ch.</th><th>REV</th><th>Type</th><th class='num'>Restant</th><th>Statut</th></tr></thead><tbody>" +
         mem.map(function(x){ var meta = STATUS_KIND_META[statusKind(x)], b = balanceOf(x), pdj = (x.pdjDays && x.pdjDays[0]) || 0;
           return "<tr class='" + (x.id === r.id ? "on" : "") + (x.status === "annulee" ? " grp-annul" : "") + "' data-grm='" + x.id + "' tabindex='0'><td><input type='radio' name='grp-sel' value='" + x.id + "'" + (x.id === sel ? " checked" : "") + " aria-label='Sélectionner le séjour " + grSjNo(x) + "'></td>" +
@@ -7189,8 +7209,8 @@
       var a = b.getAttribute("data-ga"), x = get(selId()); if (!x) return;
       if (a === "detail"){ openDetail(x.id); return; }
       if (a === "checkin"){ if (!isPendingArrival(x)){ toast("Séjour " + grSjNo(x) + " : pas en arrivée du jour."); return; } if (grCheckinBlock(x)) return; x.status = "encours"; x.checkinJour = CONFIG.today; refreshAll(); renderDetail(); toast("Check-in du séjour " + grSjNo(x) + " (chambre " + x.room + ")."); return; }
-      if (a === "annulci"){ if (x.status !== "encours" || x.checkinJour !== CONFIG.today){ toast("Seul un check-in fait aujourd'hui peut être annulé."); return; } x.status = "confirmee"; delete x.checkinJour; refreshAll(); renderDetail(); toast("Check-in annulé (séjour " + grSjNo(x) + ")."); return; }
-      if (a === "annuler"){ if (x.status !== "confirmee"){ toast("Seul un séjour non arrivé peut être annulé."); return; } x.status = "annulee"; x.annulMotif = "Annulation d'une chambre du groupe";
+      if (a === "annulci"){ if (x.status !== "encours" || x.checkinJour !== CONFIG.today){ toast("Ce check-in n'a pas été fait aujourd'hui : il ne peut plus être annulé."); return; } x.status = "confirmee"; delete x.checkinJour; refreshAll(); renderDetail(); toast("Check-in annulé (séjour " + grSjNo(x) + ")."); return; }
+      if (a === "annuler"){ if (x.status !== "confirmee"){ toast("Ce client est déjà arrivé : la réservation ne peut plus être annulée. Pour un départ avant la date prévue, utilisez le départ anticipé."); return; } x.status = "annulee"; x.annulMotif = "Annulation d'une chambre du groupe";
         x.commentaires = (x.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Séjour " + grSjNo(x) + " annulé dans le dossier groupe."}]); refreshAll(); renderDetail(); toast("Séjour " + grSjNo(x) + " annulé : la chambre " + x.room + " redevient vendable."); return; }
       if (a === "facturer"){ openDetail(x.id); showDTab("reglement"); return; }
       if (a === "depart"){ if (x.status !== "encours" || x.dep !== CONFIG.today){ toast("Départ rapide : seulement pour un séjour en cours qui part aujourd'hui."); return; } quickCheckout(x.id); renderDetail(); return; }
@@ -7258,7 +7278,7 @@
       closeInvoiceModal(); refreshAll(); renderDetail(); toast("Prix du groupe mis à jour.");
     };
   }
-  /* Occupants (room list) */
+  /* Occupants (rooming list) */
   function renderRoomList(){
     var r = currentRes(), box = $("dTab-roomlist"); if (!box || !r) return;
     var mem = grMembersAll(r).filter(function(x){ return x.status !== "annulee"; }); if (!mem.length){ box.innerHTML = ""; return; }
@@ -7288,7 +7308,7 @@
             "<td><input class='rl-pdj' type='checkbox'" + (x.pdj ? " checked" : "") + " aria-label='Petit-déjeuner'" + dis + "></td></tr>"; }).join("") +
       "</tbody></table></div>" +
       "<div id='rl-err'></div><div class='grp-actions'><button type='button' class='btn btn-primary btn-sm' id='rl-save'>Valider</button><button type='button' class='btn btn-ghost btn-sm' id='rl-import'>Import</button>" +
-        "<button type='button' class='btn btn-ghost btn-sm' id='rl-export'>Export</button><button type='button' class='btn btn-ghost btn-sm' id='rl-print'>Imprimer la room list</button><button type='button' class='btn btn-ghost btn-sm' id='rl-reg'>Imprimer les fiches de police</button></div>" +
+        "<button type='button' class='btn btn-ghost btn-sm' id='rl-export'>Export</button><button type='button' class='btn btn-ghost btn-sm' id='rl-print'>Imprimer la rooming list</button><button type='button' class='btn btn-ghost btn-sm' id='rl-reg'>Imprimer les fiches de police</button></div>" +
       "<p class='hint'>Changer de chambre : seules les chambres libres sur tout le séjour sont proposées. Un occupant déjà enregistré (in house) ne change plus de chambre ici : passez par le délogement.</p>";
     var refil = function(){ app.rlF = {sj:$("rlf-sj").value, ch:$("rlf-ch").value, nom:$("rlf-nom").value, type:$("rlf-type").value};
       Array.prototype.forEach.call(box.querySelectorAll("tr[data-rl]"), function(tr){ var x = app.reservations.filter(function(o){ return o.id === tr.getAttribute("data-rl"); })[0], g = app.rlF;
@@ -7314,21 +7334,21 @@
       });
       if (errs.length){ $("rl-err").innerHTML = "<div class='cl-missing'><ul>" + errs.map(function(e){ return "<li>" + e + "</li>"; }).join("") + "</ul></div>"; return; }
       var reste = grMembers(r).filter(grUnnamed).length;
-      r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Occupants du groupe mis à jour" + (ch ? " (" + ch + " changement(s) de chambre)" : "") + (reste ? " — " + reste + " séjour(s) encore sans nom." : " — room list complète.")}]);
+      r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Occupants du groupe mis à jour" + (ch ? " (" + ch + " changement(s) de chambre)" : "") + (reste ? " — " + reste + " séjour(s) encore sans nom." : " — rooming list complète.")}]);
       refreshAll(); renderDetail(); showDTab("roomlist"); renderRoomList();
-      toast(reste ? "Occupants validés : " + reste + " séjour(s) encore sans nom." : "Room list complète et validée.");
+      toast(reste ? "Occupants validés : " + reste + " séjour(s) encore sans nom." : "Rooming list complète et validée.");
     };
     $("rl-export").onclick = async function(){
-      if (!DL){ toast("Téléchargement indisponible dans cette session."); return; }
+      if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
       var L = [["Séjour", "Chambre", "Type", "Adultes", "Enfants", "Arrivée", "Départ", "Civilité", "Nom", "Prénom", "PDJ"]];
       mem.forEach(function(x){ L.push([grSjNo(x), x.room, x.cat, x.adults, x.kids || 0, CONFIG.dateLabels[x.arr], CONFIG.dateLabels[x.dep], x.client.civ, grUnnamed(x) ? "" : x.client.nom, grUnnamed(x) ? "" : x.client.prenom, x.pdj ? "oui" : "non"]); });
       var csv = "﻿" + L.map(function(l){ return l.map(mcCsvCell).join(";"); }).join("\r\n"), nom = "Room-list-" + String(info.id) + ".csv";
-      try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom); } catch(e){ toast("Téléchargement annulé ou refusé."); }
+      try { await DL.save({filename:nom, data:new TextEncoder().encode(csv).buffer}); toast("Fichier prêt : " + nom); } catch(e){ toast("Téléchargement annulé : le fichier n'a pas été enregistré."); }
     };
     var printDoc = function(html){ var b = $("invoiceModalBox"); b.innerHTML = "<div class='invoice'>" + html + "</div><div class='modal-actions'><button type='button' class='btn btn-ghost btn-sm' id='rlp-print'>Imprimer</button><button type='button' class='btn btn-primary btn-sm' id='rlp-close'>Fermer</button></div>";
       $("invoiceModalOverlay").hidden = false; $("rlp-print").onclick = function(){ window.print(); }; $("rlp-close").onclick = closeInvoiceModal; };
     $("rl-print").onclick = function(){
-      printDoc("<h3 style='margin:0;'>Room list — " + lgEsc(info.nom) + "</h3><p class='hint'>" + CONFIG.hotel + " · N° Résa " + lgEsc(grResaNo(r)) + " · " + CONFIG.dateLabels[mem[0].arr] + " → " + CONFIG.dateLabels[mem[0].dep] + " · réservataire : " + lgEsc(info.reservataire || "") + "</p>" +
+      printDoc("<h3 style='margin:0;'>Rooming list — " + lgEsc(info.nom) + "</h3><p class='hint'>" + CONFIG.hotel + " · N° Résa " + lgEsc(grResaNo(r)) + " · " + CONFIG.dateLabels[mem[0].arr] + " → " + CONFIG.dateLabels[mem[0].dep] + " · réservataire : " + lgEsc(info.reservataire || "") + "</p>" +
         "<table class='ed-tab'><thead><tr><th>SJ</th><th>Ch.</th><th>Type</th><th>Occupant</th><th class='num'>Pers.</th><th>PDJ</th><th>Signature / clé remise</th></tr></thead><tbody>" +
         mem.map(function(x){ return "<tr><td>" + grSjNo(x) + "</td><td>" + x.room + "</td><td>" + x.cat + "</td><td>" + lgEsc(grUnnamed(x) ? "…………………………" : (x.client.civ + " " + grResident(x))) + "</td><td class='num'>" + (x.adults + (x.kids || 0)) + "</td><td>" + (x.pdj ? "oui" : "non") + "</td><td></td></tr>"; }).join("") + "</tbody></table>");
     };
@@ -7361,7 +7381,7 @@
   /* Check-in : un résident sans nom ne peut pas être enregistré */
   function grCheckinBlock(r){
     if (r.status === "confirmee" && (r.dossierType === "option" || r.dossierType === "devis")){ toast("Réservation non confirmée (" + (r.dossierType === "option" ? "option" : "en attente de confirmation") + ") : confirmez le dossier avant le check-in."); return true; }
-    if (grKey(r) && grUnnamed(r)){ toast("Room list incomplète : saisissez le nom du résident de la chambre " + r.room + " avant le check-in."); openDetail(r.id); showDTab("roomlist"); renderRoomList(); return true; }
+    if (grKey(r) && grUnnamed(r)){ toast("Rooming list incomplète : saisissez le nom du résident de la chambre " + r.room + " avant le check-in."); openDetail(r.id); showDTab("roomlist"); renderRoomList(); return true; }
     return false;
   }
   /* Liste des arrivées : les chambres d'un même groupe sont regroupées sous une ligne de dossier */
@@ -7376,11 +7396,11 @@
       var mem = app.reservations.filter(function(x){ return grKey(x) === k && isPendingArrival(x); }), info = grInfo(r), miss = mem.filter(grUnnamed).length;
       var h = document.createElement("tr"); h.className = "grp-head";
       h.innerHTML = "<td class='num'>" + lgEsc(info.id) + "</td><td colspan='5'><b>👥 " + lgEsc(info.nom) + "</b> · " + mem.length + " chambre" + (mem.length > 1 ? "s" : "") + " · " + lgEsc(info.reservataire || "") +
-        (miss ? " <span class='chip chip-bad'>" + miss + " sans nom</span>" : " <span class='chip chip-good'>room list complète</span>") + "</td><td></td><td class='nowrap'></td>";
+        (miss ? " <span class='chip chip-bad'>" + miss + " sans nom</span>" : " <span class='chip chip-good'>rooming list complète</span>") + "</td><td></td><td class='nowrap'></td>";
       var b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn btn-primary btn-sm"; b1.textContent = "Check-in du groupe";
       b1.onclick = function(){ var n = 0; mem.forEach(function(x){ if (!grUnnamed(x) && isPendingArrival(x)){ x.status = "encours"; x.checkinJour = CONFIG.today; n++; } });
-        refreshAll(); toast(n + " chambre(s) du groupe enregistrée(s)" + (miss ? " · " + miss + " chambre(s) sans nom non enregistrée(s) : complétez la room list." : ".")); };
-      var b2 = document.createElement("button"); b2.type = "button"; b2.className = "btn btn-ghost btn-sm"; b2.textContent = "Room list"; b2.style.marginLeft = "5px";
+        refreshAll(); toast(n + " chambre(s) du groupe enregistrée(s)" + (miss ? " · " + miss + " chambre(s) sans nom non enregistrée(s) : complétez la rooming list." : ".")); };
+      var b2 = document.createElement("button"); b2.type = "button"; b2.className = "btn btn-ghost btn-sm"; b2.textContent = "Rooming list"; b2.style.marginLeft = "5px";
       b2.onclick = function(){ openDetail(r.id); showDTab("roomlist"); renderRoomList(); };
       h.lastChild.appendChild(b1); h.lastChild.appendChild(b2);
       body.insertBefore(h, tr);
@@ -8937,7 +8957,7 @@
   /* ======================================================================
      DEVIS EXPRESS — chiffrage d'une demande groupe ou séminaire
      Contrôle de disponibilité nuit par nuit, prestations séminaire,
-     adresse de facturation distincte et pro-forma détaillée HT / TVA / TTC.
+     adresse de facturation distincte et pro forma détaillée HT / TVA / TTC.
      ====================================================================== */
 
   var DV_STATUTS = {
@@ -9086,7 +9106,7 @@
     });
   }
   /* Toute modification (dates, quantités, options, remise) rafraîchit tarifs, disponibilité et,
-     si une pro-forma est affichée, le chiffrage lui-même : l'effet est visible immédiatement. */
+     si une pro forma est affichée, le chiffrage lui-même : l'effet est visible immédiatement. */
   function dvRefresh(){
     var a = parseInt($("dv-arr").value,10), d = parseInt($("dv-dep").value,10);
     if (!isNaN(a) && !isNaN(d) && d <= a){ $("dv-dep").value = Math.min(a+1, CONFIG.horizon-1); }
@@ -9210,13 +9230,13 @@
     };
   }
 
-  /* ---------- facture pro-forma détaillée ---------- */
+  /* ---------- facture pro forma détaillée ---------- */
   function renderDevisBox(d){
     var box = $("dv-box"); box.hidden = false;
     var st = dvStatut(d), L = function(fr, en){ return dvL(d, fr, en); }, M = function(v){ return dvMoney(d, v); };
     var pct = function(x){ return Math.round(x*100) + (dvEn(d) ? "%" : " %"); };
     var etat = d.enregistre
-      ? "<span class='chip chip-good'>Pro-forma enregistrée — "+d.numero+"</span>"
+      ? "<span class='chip chip-good'>Pro forma enregistrée — "+d.numero+"</span>"
       : "<span class='chip chip-warn'>Aperçu non enregistré</span>";
     var langChip = dvEn(d) ? " <span class='chip chip-info'>English</span>" : "";
 
@@ -9256,7 +9276,7 @@
       "<div class='invoice dv-proforma' style='border-left:5px solid "+st.couleur+";'>"+
         "<div class='invoice-head'>"+
           "<div>"+
-            "<h3>"+L("Facture pro-forma","Pro forma invoice")+"</h3>"+
+            "<h3>"+L("Facture pro forma","Pro forma invoice")+"</h3>"+
             "<div class='invoice-num'>"+(d.enregistre?d.numero:L("Numéro attribué à l'enregistrement","Number given when saved"))+"</div>"+
             "<div style='margin-top:6px;'><span class='chip "+st.chip+"'>"+st.label+"</span> "+etat+langChip+"</div>"+
           "</div>"+
@@ -9265,7 +9285,7 @@
           "</div>"+
         "</div>"+
 
-        "<p class='hint' style='color:var(--info); margin:0 0 12px;'>"+L("Document pro-forma sans valeur comptable : il vaut proposition commerciale et sera remplacé par une facture numérotée après réalisation du séjour.",
+        "<p class='hint' style='color:var(--info); margin:0 0 12px;'>"+L("Document pro forma sans valeur comptable : il vaut proposition commerciale et sera remplacé par une facture numérotée après réalisation du séjour.",
           "This pro forma invoice has no accounting value: it is a commercial proposal and will be replaced by a numbered invoice after the stay.")+"</p>"+
 
         "<div class='invoice-parties'>"+
@@ -9699,8 +9719,8 @@
   }
   async function enregistrerPdf(nom, texte){
     var b64 = pdfBase64(texte);
-    if (!b64){ toast("Génération PDF indisponible : la bibliothèque n'a pas chargé."); return; }
-    if (!DL){ toast("Téléchargement de fichiers indisponible dans cette session."); return; }
+    if (!b64){ toast("Le PDF n'a pas pu être créé. Rechargez la page, puis réessayez."); return; }
+    if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
     try { await DL.save({filename:nom, data:depuisBase64(b64)}); toast("PDF enregistré."); }
     catch(e){ toast(e && e.code==="declined" ? "Téléchargement annulé." : "Téléchargement impossible."); }
   }
@@ -9709,7 +9729,7 @@
     return i+","+p[1];
   }
   function montantPdf(v){ return montantNum(v)+" EUR"; }
-  /* Pro-forma en PDF, mise en page de facture : en-tête, parties, tableau des prestations, totaux, mentions, pied de page. */
+  /* Pro forma en PDF, mise en page de facture : en-tête, parties, tableau des prestations, totaux, mentions, pied de page. */
   function proformaBase64(d){
     var J = window.jspdf && window.jspdf.jsPDF; if (!J) return null;
     var doc = new J({unit:"mm", format:"a4"});
@@ -9756,7 +9776,7 @@
     }
     txt(CONFIG.hotel, hx, 16, 17, {gras:true, col:BLANC});
     blocs([CONFIG.adresse1, CONFIG.adresse2, CONFIG.tel, CONFIG.email], hx, 23, 9, {col:CLAIR}, 100 - (hx - M));
-    txt(L("FACTURE PRO-FORMA","PRO FORMA INVOICE"), R, 16, 15, {gras:true, col:BLANC, align:"right"});
+    txt(L("FACTURE PRO FORMA","PRO FORMA INVOICE"), R, 16, 15, {gras:true, col:BLANC, align:"right"});
     txt(d.enregistre ? L("N° ","No. ")+d.numero : L("Projet non enregistré","Draft, not saved"), R, 23, 10, {col:BLANC, align:"right"});
     txt(L("Émise le ","Issued on ")+dvDay(d, CONFIG.dateLabels.indexOf(d.date) >= 0 ? CONFIG.dateLabels.indexOf(d.date) : CONFIG.today), R, 29, 9, {col:CLAIR, align:"right"});
     y = 54;
@@ -9838,7 +9858,7 @@
     y = blocs(dvEn(d) ? ["This pro forma invoice has no accounting value: it is a commercial proposal and will be replaced by a numbered invoice after the stay.",
       "City tax is not subject to VAT.",
       "Cancellation according to the hotel's general terms and conditions."]
-      : ["Document pro-forma sans valeur comptable : il vaut proposition commerciale et sera remplacé par une facture numérotée après réalisation du séjour.",
+      : ["Document pro forma sans valeur comptable : il vaut proposition commerciale et sera remplacé par une facture numérotée après réalisation du séjour.",
       "La taxe de séjour n'est pas soumise à TVA.",
       "Conditions d'annulation : "+CONFIG.conditionsAnnulation], M, y, 8, {col:GRIS}, 180);
 
@@ -9846,15 +9866,15 @@
     var nb = doc.internal.getNumberOfPages();
     for (var i=1;i<=nb;i++){
       doc.setPage(i);
-      txt(CONFIG.hotel+" · "+L("Pro-forma ","Pro forma ")+(d.enregistre ? d.numero : L("(projet)","(draft)"))+" · page "+i+" / "+nb, 105, 287, 8, {col:GRIS, align:"center"});
+      txt(CONFIG.hotel+" · "+L("Pro forma ","Pro forma ")+(d.enregistre ? d.numero : L("(projet)","(draft)"))+" · page "+i+" / "+nb, 105, 287, 8, {col:GRIS, align:"center"});
     }
     return enBase64(doc.output("arraybuffer"));
   }
   async function telechargerDevis(){
     var d = app.currentDevis; if (!d) return;
-    if (!DL){ toast("Téléchargement de fichiers indisponible dans cette session."); return; }
+    if (!DL){ toast("Le téléchargement ne fonctionne pas sur ce poste. Rechargez la page, puis réessayez."); return; }
     var b64 = proformaBase64(d);
-    if (!b64){ toast("Génération PDF indisponible : la bibliothèque n'a pas chargé."); return; }
+    if (!b64){ toast("Le PDF n'a pas pu être créé. Rechargez la page, puis réessayez."); return; }
     var nom = d.enregistre ? "Proforma-"+d.numero+".pdf" : "Proforma-projet.pdf";
     try { await DL.save({filename:nom, data:depuisBase64(b64)}); toast("PDF enregistré."); }
     catch(e){ toast(e && e.code==="declined" ? "Téléchargement annulé." : "Téléchargement impossible."); }
@@ -11494,14 +11514,14 @@
                  (SYNC.estEditeur ? "éditeur" :
                  (SYNC.peutEcrire === false ? "lecture seule (Lecteur, Commentateur, ou arrivée par lien public)" : "indéterminé"));
     n.innerHTML =
-      "<strong>Ce poste suit la session en lecture seule.</strong> "+
+      "<strong>Ce poste suit la séance en lecture seule.</strong> "+
       "<span class='cli-id'>Niveau détecté : "+niveau+".</span><br>"+
       "Vous voyez le travail des autres en direct, mais vos actions ne sont pas enregistrées. "+
       "Le niveau <em>Lecteur</em> et le niveau <em>Commentateur</em> ne permettent pas d'écrire : il faut le niveau "+
       "<strong>Contributeur</strong>, à régler par la formatrice dans le menu Partager. "+
       "<br><strong>Attention :</strong> tant que la page est partagée par <em>lien public</em>, tout visiteur extérieur à l'organisation reste en lecture seule, même invité nominativement. "+
       "Il faut désactiver le lien public, puis inviter chaque personne par e-mail au niveau <strong>Éditeur</strong>. "+
-      "Une fois le niveau changé, rechargez cette page : une session ouverte avant le changement garde l'ancien niveau."+
+      "Une fois le niveau changé, rechargez cette page : une page ouverte avant le changement garde l'ancien niveau."+
       "<div class='actions' style='margin-top:9px;'><button type='button' class='btn btn-ghost btn-sm' id='syncReload'>↻ Recharger la page</button></div>";
     var b = $("syncReload");
     if (b) b.onclick = function(){ location.reload(); };
@@ -11840,7 +11860,7 @@
   function syncBadgeEtat(){
     syncNote();
     updateMiniBar();
-    if (!SYNC.actif){ syncBadge("● Session locale", "sync-off"); return; }
+    if (!SYNC.actif){ syncBadge("● Séance locale", "sync-off"); return; }
     var n = SYNC.peers;
     var qui = (n > 1) ? (n + " personnes connectées") : "1 personne connectée";
     var noms = idNomsConnectes(); if (noms.length) qui = noms.join(" · ");
@@ -11852,7 +11872,7 @@
       ". Les actions sont partagées avec tous les postes connectés jusqu'à la réinitialisation." + (noms.length ? "\nConnectées : " + noms.join(", ") : "");
     if (SYNC.vue){ syncBadge("● Copie d'examen (lecture)", "sync-ro"); return; }
     if (SYNC.enExamen){ syncBadge("● Examen · poste séparé", "sync-ro"); return; }
-    syncBadge((SYNC.lectureSeule ? "● Lecture seule · " : "● Session partagée · ") + qui,
+    syncBadge((SYNC.lectureSeule ? "● Lecture seule · " : "● Séance partagée · ") + qui,
               SYNC.lectureSeule ? "sync-ro" : "sync-on");
   }
 
@@ -11868,7 +11888,7 @@
       SYNC.db.doc(SYNC.prefixe + p.k).set({v: JSON.parse(val), maj: Date.now()}).catch(function(err){
         if (err && err.code === "invalid_argument"){
           SYNC.lectureSeule = true; syncBadgeEtat();
-          toast("Vous suivez la session en lecture seule : vos modifications ne sont pas partagées.");
+          toast("Ce poste est en lecture seule : vos modifications ne sont pas enregistrées. Prévenez la formatrice.");
         }
       });
     });
@@ -12343,7 +12363,7 @@
     epGrilleCharger(k, function(){ epResultatsAfficher(k); });
   }
   function epResultatsAfficher(k){
-    var R = epResultats(); if (!R){ toast("Pas de copie d'examen à corriger."); return; }
+    var R = epResultats(); if (!R){ toast("Cette participante n'a pas encore de copie d'examen à corriger."); return; }
     var g = epGrille[k] || {}, nom = ((SYNC.examens || {})[k] || {}).nom || (SYNC.moi && SYNC.moi.nom) || k || "la candidate";
     var ok = function(b){ return b ? "<span class='ep-ok'>✓</span>" : "<span class='ep-ko'>✗</span>"; };
     var nDep = R.dep.filter(function(x){ return x.ok; }).length, nArr = R.arr.filter(function(x){ return x.ok; }).length;
@@ -12384,7 +12404,7 @@
   document.addEventListener("click", function(e){
     var el = e.target.closest && e.target.closest("#epResFermer,#epResPrint,[data-epg]"); if (!el) return;
     if (el.id === "epResFermer"){ $("epRes").hidden = true; return; }
-    if (el.id === "epResPrint"){ var w = window.open("", "_blank"); if (!w){ toast("Autorisez les fenêtres pour imprimer."); return; }
+    if (el.id === "epResPrint"){ var w = window.open("", "_blank"); if (!w){ toast("Le navigateur a bloqué la fenêtre d'impression. Autorisez les fenêtres « pop-up » pour ce site, puis réessayez."); return; }
       w.document.write("<!DOCTYPE html><meta charset='utf-8'><title>Résultats</title><style>body{font:14px system-ui;margin:24px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}button{display:none}.ep-g.on{display:inline;border:0;background:none;font-weight:700}.ep-score{display:flex;gap:24px}.ep-score div{display:flex;flex-direction:column}</style>" + $("epRes").innerHTML);
       w.document.close(); w.focus(); w.print(); return; }
     if (el.dataset.epg){ if (!estFormatrice() && SYNC.actif) return; var kk = $("epRes").dataset.k, p = el.dataset.epg.split("|"), g = epGrille[kk] = epGrille[kk] || {};
@@ -12636,12 +12656,24 @@
   window.addEventListener("resize", function(){ dashSyncHeight(); });
 
   /* ================= NOTIFICATION DISCRÈTE ================= */
+  /* Message furtif : il reste assez longtemps pour être lu (5 à 12 s selon sa longueur), ne disparaît pas
+     tant que la souris ou le clavier est dessus, se ferme avec la croix, et est lu par les lecteurs d'écran. */
   function toast(msg){
     var stack = $("toastStack");
-    if (!stack){ stack = document.createElement("div"); stack.id = "toastStack"; stack.className = "toast-stack"; document.body.appendChild(stack); }
-    var t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
-    stack.appendChild(t);
-    setTimeout(function(){ if (t.parentNode) t.parentNode.removeChild(t); }, 3200);
+    if (!stack){ stack = document.createElement("div"); stack.id = "toastStack"; stack.className = "toast-stack";
+      stack.setAttribute("role", "status"); stack.setAttribute("aria-live", "polite"); document.body.appendChild(stack); }
+    var t = document.createElement("div"); t.className = "toast";
+    var txt = document.createElement("span"); txt.textContent = msg; t.appendChild(txt);
+    var x = document.createElement("button"); x.type = "button"; x.className = "toast-x"; x.textContent = "×"; x.setAttribute("aria-label", "Fermer le message");
+    t.appendChild(x);
+    var duree = Math.min(12000, Math.max(5000, 2500 + String(msg).length * 60)), timer = null;
+    function fermer(){ clearTimeout(timer); if (t.parentNode) t.parentNode.removeChild(t); }
+    function lancer(){ clearTimeout(timer); timer = setTimeout(fermer, duree); }
+    x.onclick = fermer;
+    t.addEventListener("mouseenter", function(){ clearTimeout(timer); }); t.addEventListener("mouseleave", lancer);
+    t.addEventListener("focusin", function(){ clearTimeout(timer); }); t.addEventListener("focusout", lancer);
+    stack.appendChild(t); lancer();
+    while (stack.children.length > 4) stack.removeChild(stack.firstChild);   // pas plus de 4 messages empilés
   }
 
 
@@ -12761,8 +12793,8 @@
 
     $("dv-saveBtn").addEventListener("click", function(){
       var d = app.currentDevis;
-      if (!d){ toast("Calculez d'abord le devis."); return; }
-      if (d.enregistre){ toast("Cette pro-forma est déjà enregistrée sous le n° "+d.numero+"."); return; }
+      if (!d){ toast("Cliquez d'abord sur « Calculer » pour établir le devis."); return; }
+      if (d.enregistre){ toast("Cette pro forma est déjà enregistrée sous le n° "+d.numero+"."); return; }
       d.numero = "DEV-2026-" + String(app.nextDevisSeq).padStart(4,"0");
       d.enregistre = true;
       d.pdf = proformaBase64(d);
@@ -12771,7 +12803,7 @@
       renderDevisBox(d);
       renderDevis();
       updateTabCounts();
-      toast("Pro-forma "+d.numero+" enregistrée. Elle figure dans la liste des devis de la séance.");
+      toast("Pro forma "+d.numero+" enregistrée. Elle figure dans la liste des devis de la séance.");
     });
     $("dv-printBtn").addEventListener("click", telechargerDevis);
 
@@ -12883,7 +12915,7 @@
       if (moyen === "Débiteur"){
         var compte = $("d-p-compte").value;
         if (!compte){ toast("Choisissez le compte débiteur qui recevra le transfert."); $("d-p-compte").focus(); return; }
-        if (montant < 0){ toast("Un transfert en débiteur est toujours positif."); return; }
+        if (montant < 0){ toast("Saisissez un montant positif : un transfert en débiteur ne peut pas être négatif."); return; }
         r.paiements.push({montant:montant, moyen:moyen, compte:compte});
         debTransfer(r, montant, compte);
         logCaisse(r, montant, moyen, "encaissement");
@@ -12947,7 +12979,7 @@
       var r = currentRes(); if (!r) return;
       var g = findGuestByName(r.client.prenom, r.client.nom);
       if (g){ openGuest(g.id); }
-      else { toast("Ce client n'a pas encore de fiche au fichier clients."); }
+      else { toast("Ce client n'a pas encore de fiche : créez-la depuis le Fichier clients."); }
     });
     $("d-editClientBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r) return;
