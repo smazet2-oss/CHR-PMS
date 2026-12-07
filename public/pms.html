@@ -3224,6 +3224,8 @@
     var reserve = {};
     try { buildSeedGroups().forEach(function(g){ if (g.statut === "perdu" || !(g.dep > g.arr)) return; var q = (g.chambres || []).reduce(function(x, c){ return x + c.qte; }, 0);
       for (var n = g.arr; n < g.dep; n++) reserve[n] = (reserve[n] || 0) + Math.min(q, 14); }); } catch(e){}
+    /* Chambre 002 libre du 02 au 05/12 pour l'exercice E9 : le générateur ne la remplit pas. */
+    pris["002|4"] = pris["002|5"] = pris["002|6"] = true;
     longs = longs.concat(buildLongStayReservations(pris, reserve));
     spPostSeed(base.concat(longs));
     chAssignAll(base.concat(longs));
@@ -9989,7 +9991,7 @@
      history:[]},
     {id:"CL-0008", civ:"M.", prenom:"Antoine", nom:"Fournier", seg:"Affaires individuel", email:"antoine.fournier@orange.fr", mobile:"06 52 17 83 94", adresse:"9 avenue Charras", cp:"63200", ville:"Riom", pays:"France", langue:"Français", societe:"Fournier Distribution", fidelite:"Argent", vip:false, canal:"Compte société", rgpd:true, depuis:"2024",
      prefs:["Parking véhicule utilitaire","Sans petit-déjeuner"], allergies:"", notes:"Arrive avec un utilitaire : réserver une place large sur le parking.",
-     history:[{date:"08/04/2025", nuits:3, chambre:"006", cat:"Double", montant:367.30, canal:"Compte société"}]},
+     history:[{date:"08/04/2025", nuits:3, chambre:"006", cat:"Double", montant:367.30, canal:"Compte société"},{date:"27/11/2026", nuits:3, chambre:"006", cat:"Triple", montant:420.00, canal:"Site officiel"}]},
     {id:"CL-0009", civ:"Mme", prenom:"Camille", nom:"Morel", seg:"Loisirs individuel", email:"camille.morel@laposte.net", mobile:"06 39 64 20 58", adresse:"2 rue du Port", cp:"63800", ville:"Cournon-d'Auvergne", pays:"France", langue:"Français", societe:"", fidelite:"Aucun", vip:false, canal:"Site officiel", rgpd:true, depuis:"2025",
      prefs:["Chambre lumineuse"], allergies:"", notes:"",
      history:[{date:"02/08/2025", nuits:2, chambre:"105", cat:"Double", montant:242.20, canal:"Site officiel"}]},
