@@ -430,6 +430,7 @@
   .exo-demande{ background:#fffdf5; border:1px solid #e9dcb0; border-left:4px solid var(--gold); border-radius:8px; padding:12px 14px; margin:10px 0; font-size:13.5px; line-height:1.55; color:var(--ink); }
   .exo-tag.lvl-deb{ background:#e3f4e8; color:#1d6b37; } .exo-tag.lvl-int{ background:#fff1d6; color:#8a5a00; } .exo-tag.lvl-av{ background:#fde2e2; color:#9b1c1c; }
   .jr-filtres{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+  .jr-filtres button[data-js], .jr-filtres button[data-jall]{ font:inherit; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px; padding:4px 12px; cursor:pointer; }
   .jr-filtres button[data-jf]{ font:inherit; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:4px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
   .jr-filtres button[data-jf] i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
   .jr-filtres button.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -437,6 +438,8 @@
   .jr-carte{ display:flex; flex-direction:column; gap:2px; text-align:left; font-family:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-left:5px solid; border-radius:10px; padding:8px 11px; cursor:pointer; }
   .jr-carte.on{ outline:2px solid var(--accent); }
   .jr-carte span{ font-size:13px; } .jr-carte small{ font-size:11.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jr-filtres select, .jr-filtres input[type=search]{ font:inherit; font-size:12.5px; border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:8px; padding:4px 8px; }
+  .jr-filtres input[type=search]{ min-width:300px; }
   .jr-tab td{ font-size:13px; vertical-align:top; } .jr-who{ font-weight:700; font-size:12px; border:1.5px solid; border-radius:999px; padding:1px 8px; white-space:nowrap; }
   .id-chip{ font:inherit; font-size:12px; font-weight:700; border:1px solid var(--gold); background:#fff8e6; color:var(--navy); border-radius:999px; padding:5px 12px; cursor:pointer; white-space:nowrap; }
   .id-choix{ display:flex; gap:10px; flex-wrap:wrap; } .id-choix .btn{ min-width:120px; }
@@ -11686,35 +11689,85 @@
   }
   var ACT_COUL = {formatrice:"#1f3a5f", floriane:"#b4467a", soukayna:"#1f8a55", yasmine:"#c06a00", inconnu:"#777"};
 
+  /* ---------- Journal des manipulations : filtres (participante, session, date, type, recherche) et export Excel ---------- */
+  var JR_TYPES = [
+    ["Création de réservation", /^➕/],
+    ["Check-in", /^🛎/],
+    ["Check-out", /^🧳/],
+    ["Annulation, no-show", /^(✖|🚫|↩)/],
+    ["Encaissement, caisse", /^💶|Règlement supprimé/],
+    ["Facture", /^🧾/],
+    ["Bar & boutique", /^🍹|Consommation retirée/],
+    ["Modification de dossier", /^(🔁|📅|✏|👥|📌|🧮|🗑)/],
+    ["Commentaire", /^💬/],
+    ["Ménage, chambres", /^(🧽|🧹|⛔|✅|🔧)/],
+    ["Clôture du jour", /^🌙/],
+    ["Réinitialisation", /^🔄/]
+  ];
+  function jrType(a){ a = String(a || ""); for (var i = 0; i < JR_TYPES.length; i++) if (JR_TYPES[i][1].test(a)) return JR_TYPES[i][0]; return "Autre"; }
+  function jrJour(t){ var d = new Date(t || 0); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function jrJourLib(k){ var p = k.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function jrSans(s){ return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+
+  /* Toutes les lignes du journal, triées de la plus récente à la plus ancienne, avec les filtres appliqués */
+  function jrLignes(){
+    var all = [];
+    ACT_KEYS.forEach(function(k){ (app.actAll[k] || []).forEach(function(e){ all.push({k:k, e:e, type:jrType(e.a), jour:jrJour(e.t)}); }); });
+    all.sort(function(a, b){ return b.e.t - a.e.t; });
+    var f = app.actF || "", fs = app.actFs || "", fd = app.actFd || "", ft = app.actFt || "", q = jrSans(app.actQ || "").trim();
+    var rows = all.filter(function(x){
+      return (!f || x.k === f) && (!fs || (x.e.s || "Séance commune") === fs) && (!fd || x.jour === fd) && (!ft || x.type === ft) &&
+        (!q || jrSans(x.e.a + " " + (x.e.id || "") + " " + actNom(x.k)).indexOf(q) >= 0);
+    });
+    return {all:all, rows:rows};
+  }
+
   function renderJournal(){
     var host = $("journalBox"); if (!host) return;
     actMajCles();
     if (!estFormatrice()){ host.innerHTML = "<p class='hint'>Le journal des manipulations est réservé à la formatrice.</p>"; return; }
-    var f = app.actF || "", fs = app.actFs || "", all = [];
-    ACT_KEYS.forEach(function(k){ (app.actAll[k] || []).forEach(function(e){ all.push({k:k, e:e}); }); });
-    all.sort(function(a, b){ return b.e.t - a.e.t; });
-    var cpt = {}, der = {}; all.forEach(function(x){ cpt[x.k] = (cpt[x.k] || 0) + 1; if (!der[x.k]) der[x.k] = x.e; });
-    var rows = all.filter(function(x){ return (!f || x.k === f) && (!fs || (x.e.s || "Séance commune") === fs); });
+    var focusQ = document.activeElement && document.activeElement.id === "jrQ";
+    var f = app.actF || "", fs = app.actFs || "", fd = app.actFd || "", ft = app.actFt || "", q = app.actQ || "";
+    var L = jrLignes(), all = L.all, rows = L.rows;
+    var cpt = {}, der = {}, jours = {}, types = {};
+    all.forEach(function(x){ cpt[x.k] = (cpt[x.k] || 0) + 1; if (!der[x.k]) der[x.k] = x.e; jours[x.jour] = (jours[x.jour] || 0) + 1; types[x.type] = (types[x.type] || 0) + 1; });
     var cles = ACT_KEYS.filter(function(k){ return k !== "inconnu" || cpt[k]; });
     var enEx = SYNC.examens || {};
+    var filtre = !!(f || fs || fd || ft || q);
     var cartes = "<div class='jr-cartes'>" + cles.map(function(k){
       var d = der[k], ex = k !== "formatrice" && enEx[examCle(actNom(k))];
       return "<button type='button' class='jr-carte" + (f === k ? " on" : "") + "' data-jf='" + (f === k ? "" : k) + "' style='border-left-color:" + ACT_COUL[k] + "'>" +
         "<b>" + clEsc(actNom(k)) + (ex ? " <span class='chip chip-warn'>en examen</span>" : "") + "</b>" +
         "<span>" + (cpt[k] || 0) + " manipulation" + ((cpt[k] || 0) > 1 ? "s" : "") + "</span>" +
-        "<small>" + (d ? "Dernière à " + d.h + " : " + clEsc(String(d.a).slice(0, 60)) : "Aucune manipulation") + "</small></button>"; }).join("") + "</div>";
+        "<small>" + (d ? "Dernière le " + jrJourLib(jrJour(d.t)) + " à " + d.h + " : " + clEsc(String(d.a).slice(0, 60)) : "Aucune manipulation") + "</small></button>"; }).join("") + "</div>";
+    var opt = function(v, lib, sel){ return "<option value='" + clEsc(v) + "'" + (v === sel ? " selected" : "") + ">" + clEsc(lib) + "</option>"; };
+    var selJour = "<select id='jrJour' aria-label='Filtrer par date'>" + opt("", "Toutes les dates", fd) +
+      Object.keys(jours).sort().reverse().map(function(k){ return opt(k, jrJourLib(k) + (k === jrJour(Date.now()) ? " (aujourd'hui)" : "") + " — " + jours[k], fd); }).join("") + "</select>";
+    var selType = "<select id='jrType' aria-label='Filtrer par type de manipulation'>" + opt("", "Tous les types", ft) +
+      JR_TYPES.map(function(t){ return t[0]; }).concat(["Autre"]).filter(function(t){ return types[t]; }).map(function(t){ return opt(t, t + " — " + types[t], ft); }).join("") + "</select>";
     host.innerHTML = cartes +
-      "<div class='jr-filtres'><button type='button' class='" + (!f && !fs ? "on" : "") + "' data-jall='1'>Tout afficher (" + all.length + ")</button>" +
+      "<div class='jr-filtres'><button type='button' class='" + (!filtre ? "on" : "") + "' data-jall='1'>Tout afficher (" + all.length + ")</button>" +
       ["Séance commune", "Examen"].map(function(x){ return "<button type='button' class='" + (fs === x ? "on" : "") + "' data-js='" + (fs === x ? "" : x) + "'>" + x + "</button>"; }).join("") +
-      "<span style='flex:1'></span>" + (estAdmin() ? "<button type='button' class='btn btn-ghost btn-sm' id='jrClear'>Effacer le journal</button>" : "") + "</div>" +
-      (rows.length ? "<div class='twrap'><table class='jr-tab'><thead><tr><th>Heure</th><th>Jour PMS</th><th>Session</th><th>Participante</th><th>Manipulation</th></tr></thead><tbody>" +
-        rows.slice(0, 500).map(function(x){ return "<tr><td class='num'>" + x.e.h + "</td><td>" + clEsc(x.e.j || "") + "</td><td>" + clEsc(x.e.s || "Séance commune") + "</td><td><span class='jr-who' style='border-color:" + ACT_COUL[x.k] + ";color:" + ACT_COUL[x.k] + "'>" + clEsc(actNom(x.k)) + "</span></td><td>" +
+      selJour + selType +
+      "<input id='jrQ' type='search' placeholder='Rechercher : nom, n° de dossier, chambre…' aria-label='Rechercher dans le journal' value='" + clEsc(q) + "'>" +
+      "<span style='flex:1'></span><button type='button' class='btn btn-ghost btn-sm' id='jrXlsx'" + (rows.length ? "" : " disabled") + ">⬇️ Exporter en Excel (" + rows.length + ")</button>" +
+      (estAdmin() ? "<button type='button' class='btn btn-ghost btn-sm' id='jrClear'>Effacer le journal</button>" : "") + "</div>" +
+      (filtre ? "<p class='hint' style='margin:0 0 8px'>" + rows.length + " manipulation" + (rows.length > 1 ? "s" : "") + " sur " + all.length + " correspondent aux filtres.</p>" : "") +
+      (rows.length ? "<div class='twrap'><table class='jr-tab'><thead><tr><th>Date</th><th>Heure</th><th>Jour PMS</th><th>Session</th><th>Participante</th><th>Type</th><th>Manipulation</th></tr></thead><tbody>" +
+        rows.slice(0, 500).map(function(x){ return "<tr><td class='num'>" + jrJourLib(x.jour) + "</td><td class='num'>" + x.e.h + "</td><td>" + clEsc(x.e.j || "") + "</td><td>" + clEsc(x.e.s || "Séance commune") + "</td><td><span class='jr-who' style='border-color:" + ACT_COUL[x.k] + ";color:" + ACT_COUL[x.k] + "'>" + clEsc(actNom(x.k)) + "</span></td><td>" + clEsc(x.type) + "</td><td>" +
           (x.e.id && app.reservations.some(function(r){ return r.id === x.e.id; }) ? "<span class='namelink' data-jid='" + clEsc(x.e.id) + "'>" + clEsc(x.e.a) + "</span>" : clEsc(x.e.a)) + "</td></tr>"; }).join("") +
-        "</tbody></table></div>" : "<p class='hint'>Aucune manipulation enregistrée" + (f ? " pour " + clEsc(actNom(f)) : "") + (fs ? " en " + fs.toLowerCase() : "") + ".</p>");
+        "</tbody></table></div>" + (rows.length > 500 ? "<p class='hint'>Seules les 500 plus récentes sont affichées : l'export Excel contient les " + rows.length + ".</p>" : "")
+        : "<p class='hint'>Aucune manipulation ne correspond" + (filtre ? " à ces filtres." : " : rien n'a encore été enregistré.") + "</p>");
     Array.prototype.forEach.call(host.querySelectorAll("[data-jf]"), function(b){ b.onclick = function(){ app.actF = b.getAttribute("data-jf"); renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-js]"), function(b){ b.onclick = function(){ app.actFs = b.getAttribute("data-js"); renderJournal(); }; });
-    Array.prototype.forEach.call(host.querySelectorAll("[data-jall]"), function(b){ b.onclick = function(){ app.actF = ""; app.actFs = ""; renderJournal(); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-jall]"), function(b){ b.onclick = function(){ app.actF = ""; app.actFs = ""; app.actFd = ""; app.actFt = ""; app.actQ = ""; renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-jid]"), function(s){ s.onclick = function(){ openDetail(s.getAttribute("data-jid")); }; });
+    $("jrJour").onchange = function(){ app.actFd = this.value; renderJournal(); };
+    $("jrType").onchange = function(){ app.actFt = this.value; renderJournal(); };
+    var tq = null;
+    $("jrQ").oninput = function(){ var v = this.value; clearTimeout(tq); tq = setTimeout(function(){ app.actQ = v; renderJournal(); }, 250); };
+    if (focusQ){ var i = $("jrQ"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    $("jrXlsx").onclick = function(){ jrExporter(jrLignes().rows); };
     if ($("jrClear")) $("jrClear").onclick = function(){
       if (!SYNC.actif || !SYNC.db){ actEffacer(); renderJournal(); return; }   // poste seul
       var rep = window.prompt("Effacer le journal des manipulations de TOUTES les participantes ?\nUne sauvegarde est faite juste avant.\n\nPour confirmer, tapez : EFFACER");
@@ -11724,6 +11777,63 @@
         .then(function(r){ if (!r.ok) throw new Error("sauvegarde"); actEffacer(); renderJournal(); toast("Journal sauvegardé puis effacé pour tous les postes."); })
         .catch(function(){ toast("Sauvegarde impossible : le journal n'a PAS été effacé."); });
     };
+  }
+
+  /* Export Excel (.xlsx) fabriqué dans le navigateur, sans bibliothèque : un classeur d'une feuille,
+     en-tête en gras, figé, avec filtres automatiques et colonnes dimensionnées. */
+  function jrExporter(rows){
+    if (!rows.length){ toast("Rien à exporter avec ces filtres."); return; }
+    var entete = ["Date", "Heure", "Jour PMS", "Session", "Participante", "Type", "Manipulation", "N° dossier"];
+    var data = rows.map(function(x){ return [jrJourLib(x.jour), x.e.h || "", x.e.j || "", x.e.s || "Séance commune", actNom(x.k), x.type, String(x.e.a || ""), x.e.id || ""]; });
+    var largeurs = [12, 10, 14, 16, 16, 24, 80, 12];
+    var maintenant = new Date(), nom = "journal-manipulations-" + jrJour(maintenant.getTime()) + "-" + String(maintenant.getHours()).padStart(2, "0") + "h" + String(maintenant.getMinutes()).padStart(2, "0") + ".xlsx";
+    var octets = xlsxClasseur("Journal", entete, data, largeurs);
+    var blob = new Blob([octets], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Export Excel : " + rows.length + " manipulation" + (rows.length > 1 ? "s" : "") + " (" + nom + ").");
+  }
+  function xlsxEsc(s){ return String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function xlsxCol(i){ var s = ""; i++; while (i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function xlsxClasseur(titre, entete, data, largeurs){
+    var lignes = [entete].concat(data), dern = xlsxCol(entete.length - 1) + lignes.length;
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + largeurs.map(function(w, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("") + '</cols><sheetData>' +
+      lignes.map(function(l, r){ return '<row r="' + (r + 1) + '">' + l.map(function(v, c){ return '<c r="' + xlsxCol(c) + (r + 1) + '" t="inlineStr"' + (r === 0 ? ' s="1"' : '') + '><is><t xml:space="preserve">' + xlsxEsc(v) + '</t></is></c>'; }).join("") + '</row>'; }).join("") +
+      '</sheetData><autoFilter ref="A1:' + dern + '"/></worksheet>';
+    var fichiers = {
+      "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+      "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + xlsxEsc(titre) + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">' + xlsxEsc(titre) + '!$A$1:$' + xlsxCol(entete.length - 1) + '$' + lignes.length + '</definedName></definedNames></workbook>',
+      "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      "xl/styles.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F2742"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+      "xl/worksheets/sheet1.xml": sheet
+    };
+    return zipStocke(fichiers);
+  }
+  /* Archive ZIP sans compression (méthode « stockée ») : suffisant pour un fichier Excel et sans dépendance. */
+  var CRC_T = null;
+  function crc32(o){
+    if (!CRC_T){ CRC_T = []; for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+    var x = 0xFFFFFFFF; for (var i = 0; i < o.length; i++) x = CRC_T[(x ^ o[i]) & 0xFF] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStocke(fichiers){
+    var enc = new TextEncoder(), parts = [], central = [], pos = 0;
+    var u16 = function(v){ return [v & 0xFF, (v >>> 8) & 0xFF]; }, u32 = function(v){ return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; };
+    Object.keys(fichiers).forEach(function(nom){
+      var n = enc.encode(nom), d = enc.encode(fichiers[nom]), crc = crc32(d);
+      var commun = [].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(d.length), u32(d.length), u16(n.length), u16(0));
+      var tete = new Uint8Array([].concat(u32(0x04034b50), commun));
+      parts.push(tete, n, d);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), commun, u16(0), u16(0), u16(0), u32(0), u32(pos))), n);
+      pos += tete.length + n.length + d.length;
+    });
+    var tailleC = central.reduce(function(s, p){ return s + p.length; }, 0), nb = Object.keys(fichiers).length;
+    var fin = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(nb), u16(nb), u32(tailleC), u32(pos), u16(0)));
+    var tout = parts.concat(central, [fin]), total = tout.reduce(function(s, p){ return s + p.length; }, 0), out = new Uint8Array(total), o = 0;
+    tout.forEach(function(p){ out.set(p, o); o += p.length; });
+    return out;
   }
   function syncBadgeEtat(){
     syncNote();

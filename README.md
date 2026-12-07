@@ -30,6 +30,8 @@ Connectée avec `stephanie` (ou `admin`), cliquez sur **⚙️ Administration** 
 
 - **Réinitialiser la simulation** et **Effacer le journal** : réservés à la formatrice (pas aux gestionnaires). Il faut taper « RÉINITIALISER » ou « EFFACER » pour confirmer, et une sauvegarde est faite juste avant. Le serveur refuse aussi toute écriture qui ferait disparaître 3 réservations ou plus de la séance commune sans cette confirmation (par exemple un poste resté ouvert avec un état périmé).
 
+- **Journal des manipulations** (onglet du PMS, formatrice et gestionnaires) : filtres par participante, séance commune / examen, date et type d'action (création, check-in, encaissement, réinitialisation…), recherche par nom ou n° de dossier, et bouton « Exporter en Excel » (.xlsx) qui reprend exactement les lignes filtrées.
+
 Les comptes sont enregistrés (mots de passe chiffrés) dans `/var/data/comptes.json`. `PASS_STEPHANIE` reste un accès de secours pour la formatrice.
 
 ## En local
