@@ -26,6 +26,8 @@ Connectée avec `stephanie` (ou `admin`), cliquez sur **⚙️ Administration** 
 - **Créer un accès** : prénom, identifiant, mot de passe (bouton 🎲 pour en proposer un).
 - **Comptes et accès** : voir qui est en ligne et la dernière activité ; nouveau mot de passe ; renommer ; déconnecter ; désactiver / réactiver ; supprimer.
 
+- **Sauvegardes** : bouton « Télécharger une sauvegarde maintenant » (toutes les données de la formation + liste des comptes, **sans mots de passe**) et liste des sauvegardes automatiques, téléchargeables. Le site en fait une chaque jour, avant chaque « Réinitialiser la simulation » (la réinitialisation est annulée si la sauvegarde échoue) et dès que des réservations disparaissent de la séance commune. Les 30 plus récentes sont gardées dans `/var/data/sauvegardes` (compressées).
+
 Les comptes sont enregistrés (mots de passe chiffrés) dans `/var/data/comptes.json`. `PASS_STEPHANIE` reste un accès de secours pour la formatrice.
 
 ## En local

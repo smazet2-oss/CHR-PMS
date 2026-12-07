@@ -28,6 +28,8 @@
   .msg{ border-radius:8px; padding:9px 12px; font-size:13.5px; margin-top:12px; } .msg.ok{ background:#e3f4e8; color:var(--ok); } .msg.ko{ background:#fde2e2; color:var(--ko); }
   .pass{ font-family:ui-monospace,Consolas,monospace; background:#fff8e6; border:1px dashed var(--gold); padding:2px 8px; border-radius:6px; }
   .muted{ color:var(--soft); font-size:12.5px; }
+  a.btn-dl{ display:inline-block; font-weight:700; border-radius:8px; padding:9px 16px; background:var(--navy); color:#fff; text-decoration:none; }
+  a.lien{ color:var(--navy); font-weight:600; font-size:13px; }
   @media (max-width:760px){ form.creer{ grid-template-columns:1fr; } td.act{ white-space:normal; } th:nth-child(5), td:nth-child(5){ display:none; } }
 </style>
 </head>
@@ -51,6 +53,13 @@
     <p class="hint">« En ligne » = PMS ouvert en ce moment. Désactiver un compte ferme immédiatement ses connexions et bloque l'accès ; réactiver le rend possible à nouveau, avec le même mot de passe.</p>
     <div style="overflow:auto;"><table><thead><tr><th>Prénom</th><th>Identifiant</th><th>Rôle</th><th>État</th><th>Dernière activité</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
     <div id="mListe"></div>
+  </section>
+  <section>
+    <h2>Sauvegardes</h2>
+    <p class="hint">Une sauvegarde contient <b>toutes les données de la formation</b> (séance commune, copies d'examen, journaux des manipulations) et la <b>liste des comptes, sans aucun mot de passe</b>. Le site en fait une automatiquement chaque jour, avant chaque réinitialisation de la simulation et dès que des réservations disparaissent de la séance commune. Les 30 plus récentes sont gardées sur le serveur.</p>
+    <a class="btn-dl" href="/api/admin/sauvegarde" download>⬇️ Télécharger une sauvegarde maintenant</a>
+    <div style="overflow:auto;margin-top:14px;"><table><thead><tr><th>Date</th><th>Pourquoi</th><th>Par</th><th>Taille</th><th></th></tr></thead><tbody id="tbSauv"></tbody></table></div>
+    <div id="mSauv"></div>
   </section>
 </main>
 <script>
@@ -109,7 +118,16 @@
     if (a === 'del'){ if (!confirm('Supprimer définitivement le compte de ' + b.dataset.n + ' ? Son historique dans le journal reste visible.')) return; p = api('DELETE', '/api/admin/comptes/' + l).then(function(){ msg('mListe', true, 'Compte supprimé.'); }); }
     if (p) p.then(charger).catch(function(e2){ msg('mListe', false, esc(e2.message)); });
   };
-  charger(); setInterval(charger, 15000);
+  function taille(o){ return o < 1024 * 1024 ? Math.max(1, Math.round(o / 1024)) + ' Ko' : (o / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
+  function chargerSauv(){
+    api('GET', '/api/admin/sauvegardes').then(function(d){
+      $('tbSauv').innerHTML = d.sauvegardes.length ? d.sauvegardes.map(function(x){
+        return '<tr><td>' + quand(x.date) + '</td><td>' + esc(x.explication) + '</td><td>' + (x.par ? '<code>' + esc(x.par) + '</code>' : '<span class="muted">automatique</span>') + '</td><td>' + taille(x.taille) + '</td>' +
+          '<td class="act"><a class="lien" href="/api/admin/sauvegardes/' + encodeURIComponent(x.fichier) + '" download>Télécharger</a></td></tr>';
+      }).join('') : '<tr><td colspan="5" class="muted">Aucune sauvegarde automatique pour l\'instant : la première sera faite dans quelques minutes.</td></tr>';
+    }).catch(function(e){ msg('mSauv', false, esc(e.message)); });
+  }
+  charger(); chargerSauv(); setInterval(charger, 15000); setInterval(chargerSauv, 60000);
 })();
 </script>
 </body>

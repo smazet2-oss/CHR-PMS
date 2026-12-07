@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { creer: creerComptes } = require('./comptes');
+const { creer: creerSauvegardes } = require('./sauvegardes');
 
 const PORT = Number(process.env.PORT) || 3000;
 /* Dossier des données (comptes, sessions, état partagé). Sur Render, le disque permanent est monté sur /var/data :
@@ -73,6 +74,21 @@ function sauverDocs() {
   }, 400);
 }
 const CHEMIN_OK = /^[a-z0-9_-]{1,40}\/[a-z0-9_.-]{1,60}$/i;
+
+/* ---------- sauvegardes (toutes les données + comptes sans mots de passe) ---------- */
+const sauvegardes = creerSauvegardes(DATA_DIR, () => docs, () => comptes.tous());
+/* Filet de sécurité : si une écriture fait disparaître des réservations de la séance commune
+   (réinitialisation, poste qui renvoie un état périmé…), on photographie d'abord l'état actuel. */
+function idsReservations(doc) { const v = doc && doc.v; return Array.isArray(v) ? v.map((r) => r && r.id).filter(Boolean) : []; }
+function avantEcriture(chemin, nouveau, qui) {
+  if (chemin !== 'session/reservations' || !docs[chemin]) return;
+  const garde = new Set(idsReservations(nouveau));
+  const perdues = idsReservations(docs[chemin]).filter((id) => !garde.has(id));
+  if (perdues.length) {
+    console.log(`[chr-pms] ${perdues.length} réservation(s) retirée(s) de la séance commune par ${qui.login} : ${perdues.slice(0, 10).join(', ')}`);
+    sauvegardes.enregistrerSiBesoin('ecrasement', qui.login, 60 * 1000);
+  }
+}
 
 /* ---------- examens individuels ----------
    « session/… » = la séance commune, partagée par tous les postes.
@@ -162,6 +178,22 @@ async function routeAdmin(req, res, url, moi) {
   const p = url.pathname;
   try {
     if (p === '/api/admin/comptes' && req.method === 'GET') return json(res, 200, { comptes: etatConnexions(), permanent: PERMANENT });
+    /* Sauvegardes : télécharger l'état actuel, voir et télécharger les sauvegardes automatiques */
+    if (p === '/api/admin/sauvegarde' && req.method === 'GET') {
+      const c = sauvegardes.contenu('manuelle', moi.login);
+      console.log(`[chr-pms] sauvegarde téléchargée par ${moi.login}`);
+      return repondre(res, 200, 'application/json; charset=utf-8', JSON.stringify(c, null, 1),
+        { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${sauvegardes.nomTelechargement(c.date)}"` });
+    }
+    if (p === '/api/admin/sauvegardes' && req.method === 'GET') return json(res, 200, { sauvegardes: sauvegardes.liste(), permanent: PERMANENT });
+    const ms = p.match(/^\/api\/admin\/sauvegardes\/([0-9A-Za-z_.-]{1,120}\.json\.gz)$/);
+    if (ms && req.method === 'GET') {
+      const b = sauvegardes.lire(ms[1]);
+      if (!b) return json(res, 404, { erreur: 'Sauvegarde introuvable.' });
+      const info = sauvegardes.liste().find((x) => x.fichier === ms[1]);
+      return repondre(res, 200, 'application/json; charset=utf-8', b,
+        { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${sauvegardes.nomTelechargement(info && info.date).replace('.json', '-' + (info ? info.raison : 'auto') + '.json')}"` });
+    }
     if (p === '/api/admin/comptes' && req.method === 'POST') {
       const b = JSON.parse(await corps(req, 4096));
       const login = comptes.ajouter(b);
@@ -229,6 +261,13 @@ const serveur = http.createServer(async (req, res) => {
       return repondre(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(PUBLIC, 'admin.html')), { 'Cache-Control': 'no-store' });
     }
     if (p.startsWith('/api/admin/')) return routeAdmin(req, res, url, moi);
+    /* Avant une réinitialisation, le PMS demande une sauvegarde (formatrice ou gestionnaire) */
+    if (p === '/api/sauvegarde' && req.method === 'POST') {
+      if (!moi.proprio) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
+      if (req.headers['x-chr'] !== '1') return json(res, 403, { erreur: 'requête refusée' });
+      try { return json(res, 200, { ok: true, fichier: sauvegardes.enregistrer('reinitialisation', moi.login) }); }
+      catch (e) { console.error(e); return json(res, 500, { erreur: 'Sauvegarde impossible.' }); }
+    }
     if (p === '/api/me') {
       return json(res, 200, { id: 'u_' + moi.login, login: moi.login, nom: moi.nom, proprio: moi.proprio, admin: moi.admin,
         comptes: comptes.tous().filter((c) => c.actif || c.proprio).map((c) => ({ login: c.login, nom: c.nom, proprio: c.proprio, role: c.role })) });
@@ -242,6 +281,7 @@ const serveur = http.createServer(async (req, res) => {
       if (req.method === 'PUT') {
         if (!peutEcrire(chemin, moi)) return json(res, 403, { erreur: 'examen' });
         let v; try { v = JSON.parse(await corps(req, 8 * 1024 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
+        avantEcriture(chemin, v, moi);
         docs[chemin] = v; sauverDocs();
         diffuser('doc', { path: chemin, data: v }, url.searchParams.get('peer'));
         return json(res, 200, { ok: true });

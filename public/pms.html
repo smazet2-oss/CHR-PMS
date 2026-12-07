@@ -12668,8 +12668,14 @@
       if (!confirm2("Réinitialiser effacera les réservations, la caisse et les devis créés pendant la séance, et restaurera les dossiers de démonstration. Continuer ?")) return;
       if (SYNC.actif && !estFormatrice()){ toast("Seule la formatrice peut réinitialiser la séance."); return; }
       if (SYNC.vue){ toast("Vous regardez une copie d'examen : revenez d'abord à la séance commune."); return; }
-      resetSimulation("normal");
-      toast("Séance commune réinitialisée pour tous les postes.");
+      if (!SYNC.actif){ resetSimulation("normal"); return; }   // poste seul, sans serveur
+      /* Site en ligne : on sauvegarde d'abord toute la séance sur le serveur ; sans sauvegarde, pas de réinitialisation. */
+      var btn = this; btn.disabled = true;
+      fetch("/api/sauvegarde", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1"}})
+        .then(function(r){ if (!r.ok) throw new Error("sauvegarde"); return r.json(); })
+        .then(function(){ resetSimulation("normal"); toast("Séance sauvegardée puis réinitialisée pour tous les postes."); })
+        .catch(function(){ toast("Sauvegarde impossible : la séance n'a PAS été réinitialisée. Réessayez dans un instant."); })
+        .then(function(){ btn.disabled = false; });
     });
     $("examBtn").addEventListener("click", function(){
       if (!estFormatrice()) return;

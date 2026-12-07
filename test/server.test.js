@@ -122,3 +122,33 @@ test('gestionnaire : droits de formatrice dans le PMS, sans administration', asy
   const me2 = await (await fetch(base + '/api/me', { headers: { cookie: g2.cookie } })).json();
   assert.strictEqual(me2.proprio, false);
 });
+test('sauvegardes : téléchargement sans mots de passe, réservées à la formatrice, automatiques avant réinitialisation et écrasement', async () => {
+  const s = await login('stephanie', 'a', '10.8.8.1'), f = await login('floriane', 'b', '10.8.8.2');
+  const put = (c, p, v) => fetch(base + '/api/doc?path=' + encodeURIComponent(p), { method: 'PUT', headers: { cookie: c.cookie, 'content-type': 'application/json' }, body: JSON.stringify(v) });
+  assert.strictEqual((await put(f, 'session/reservations', { v: [{ id: 'R1' }, { id: 'R2' }] })).status, 200);
+  // téléchargement manuel
+  const r = await fetch(base + '/api/admin/sauvegarde', { headers: { cookie: s.cookie } });
+  assert.strictEqual(r.status, 200);
+  assert.match(r.headers.get('content-disposition'), /attachment; filename="sauvegarde-chr-pms-\d{4}-\d\d-\d\d-\d\dh\d\d\.json"/);
+  const txt = await r.text(), sv = JSON.parse(txt);
+  assert.deepStrictEqual(sv.documents['session/reservations'].v.map((x) => x.id), ['R1', 'R2']);
+  assert.ok(sv.comptes.some((c) => c.login === 'floriane'));
+  assert.ok(!/"(hash|sel|pass)"/.test(txt), 'aucun mot de passe dans la sauvegarde');
+  // interdit aux apprenties
+  assert.strictEqual((await fetch(base + '/api/admin/sauvegarde', { headers: { cookie: f.cookie } })).status, 403);
+  assert.strictEqual((await fetch(base + '/api/admin/sauvegardes', { headers: { cookie: f.cookie } })).status, 403);
+  assert.strictEqual((await fetch(base + '/api/sauvegarde', { method: 'POST', headers: { cookie: f.cookie, 'x-chr': '1' } })).status, 403);
+  // une réservation disparaît : sauvegarde automatique de l'état d'avant
+  assert.strictEqual((await put(f, 'session/reservations', { v: [{ id: 'R1' }] })).status, 200);
+  // avant réinitialisation (formatrice)
+  const rr = await fetch(base + '/api/sauvegarde', { method: 'POST', headers: { cookie: s.cookie, 'x-chr': '1' } });
+  assert.strictEqual(rr.status, 200);
+  const l = (await (await fetch(base + '/api/admin/sauvegardes', { headers: { cookie: s.cookie } })).json()).sauvegardes;
+  const ecr = l.find((x) => x.raison === 'ecrasement'), rei = l.find((x) => x.raison === 'reinitialisation');
+  assert.ok(rei && rei.par === 'stephanie'); assert.ok(ecr && ecr.par === 'floriane');
+  const d = await fetch(base + '/api/admin/sauvegardes/' + encodeURIComponent(ecr.fichier), { headers: { cookie: s.cookie } });
+  assert.strictEqual(d.status, 200);
+  assert.deepStrictEqual((await d.json()).documents['session/reservations'].v.map((x) => x.id), ['R1', 'R2']);
+  assert.strictEqual(l.filter((x) => x.raison === 'ecrasement').length, 1);
+  assert.strictEqual((await fetch(base + '/api/admin/sauvegardes/..%2Fcomptes.json', { headers: { cookie: s.cookie } })).status, 404);
+});
