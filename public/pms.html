@@ -3910,6 +3910,7 @@
         exoObj("repérer une réservation en double, appeler la cliente sans mettre personne en cause, corriger les dossiers et transmettre l'information.",
                "« Vérifier » confirme la correction qui correspond à la réponse de la cliente, et votre transmission est rédigée.")+
         "<p style='margin:0;'>Vous préparez les arrivées des jours à venir. Avant de valider le planning, la direction vous demande de contrôler qu'aucune réservation n'est en double.</p>"+
+        "<p class='hint' style='margin:0;'>En séance commune, les dossiers de Mme Faure sont les mêmes pour tout le monde : une seule personne les modifie (les autres observent ou travaillent à l'écrit), puis la formatrice réinitialise avant le passage suivant.</p>"+
         "<div class='exo-step'><h4>1 · Repérer</h4><ol>"+
           "<li>Planning des chambres, affichage 7 jours : regardez les suites (009, 010, 109, 110, 209, 210).</li>"+
           "<li>Fichier clients : cherchez « Faure ».</li>"+
@@ -4687,9 +4688,28 @@
       "<table>" + rows.map(function(r){ return "<tr><th>" + r[0] + "</th><td>" + clEsc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
       "<p class='exo-fiche-note'>« " + clEsc(f.note) + " »</p></div>";
   }
+  /* Dossiers à corriger : seulement ceux créés pendant la séance (pas les clients de démonstration),
+     et, en séance commune, seulement ceux créés par l'apprentie de ce poste. La formatrice voit ceux de tout le monde. */
+  function exoMoi(){ return (SYNC.moi && SYNC.moi.nom) || ""; }
+  function exoCands(nom){
+    var moi = exoMoi(), forma = estFormatrice();
+    var tous = app.reservations.filter(function(r){ return r.status !== "annulee" && r.origin === "session" && exoNorm(r.client && r.client.nom) === exoNorm(nom); });
+    var miens = (!moi || forma) ? tous : tous.filter(function(r){ return r.creePar === moi; });
+    return {miens:miens, autres:tous.filter(function(r){ return miens.indexOf(r) < 0; })};
+  }
+  function exoParQui(ch){ return (estFormatrice() && ch.found && ch.r) ? " (dossier créé par " + clEsc(ch.r.creePar || "un poste non identifié") + ")" : ""; }
+  function exoIntrouvable(nom, autres, civ, prenom, indice){
+    var NOM = nom.toUpperCase();
+    if (autres.length){
+      var qui = autres.map(function(r){ return r.creePar || "un autre poste"; }).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(", ");
+      return {found:false, lines:[{st:"ko", txt:"Aucun dossier « " + NOM + " » créé par vous. Il en existe un créé par " + qui + " : chacune crée le sien.",
+        ind:"Créez votre propre réservation depuis votre poste, avec votre nom affiché en haut de l'écran.", rep:"Créez la réservation au nom de " + civ + " " + prenom + " " + NOM + "."}]};
+    }
+    return {found:false, lines:[{st:"ko", txt:"Dossier « " + NOM + " » introuvable.", ind:indice, rep:"Créez la réservation au nom de " + civ + " " + prenom + " " + NOM + "."}]};
+  }
   function exoCheckFiche(f){
-    var cands = app.reservations.filter(function(r){ return r.status !== "annulee" && exoNorm(r.client && r.client.nom) === exoNorm(f.nom); });
-    if (!cands.length) return {found:false, lines:[{st:"ko", txt:"Dossier « " + f.nom.toUpperCase() + " » introuvable.", ind:"La réservation est-elle créée ? Vérifiez l’orthographe du nom dans le Fichier clients.", rep:"Créez la réservation au nom de " + f.civ + " " + f.prenom + " " + f.nom.toUpperCase() + "."}]};
+    var cc = exoCands(f.nom), cands = cc.miens;
+    if (!cands.length) return exoIntrouvable(f.nom, cc.autres, f.civ, f.prenom, "La réservation est-elle créée ? Vérifiez l’orthographe du nom dans le Fichier clients.");
     var r = cands[cands.length - 1], c = r.client, out = [];
     function chk(label, ok, saisi, attendu){ out.push(exoPoint(label, ok, saisi, attendu)); }
     var n = f.dep - f.arr;
@@ -4739,14 +4759,23 @@
      points:["4 personnes dans une seule chambre : seule la Suite les accueille (vérifier la capacité de chaque catégorie).", "Petit-déjeuner : 4 les deux premiers matins, 0 le dernier.", "Arrivée tardive : la noter en commentaire pour l'équipe de nuit (« 23 h »).", "Arrhes de 30 % du total à encaisser sur le dossier, en Carte manuelle (client absent)."]}
   ];
   function exoLong(i){ var d = CONFIG.dateObjs[i]; return d ? d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}) : exoLbl(i); }
+  /* Les dates des demandes ne dépendent que des dossiers de démonstration : tous les postes de la séance
+     voient les mêmes dates, même si une collègue a déjà réservé. */
+  function exoLibreDemo(room, arr, dep){
+    return !app.reservations.some(function(r){
+      if (r.origin !== "seed" || r.status === "annulee" || r.status === "noshow") return false;
+      for (var nt = arr; nt < dep; nt++) if (nt >= r.arr && nt < r.dep && roomOfNight(r, nt) === room) return true;
+      return false;
+    });
+  }
   function exoDemDates(){
     if (app.exoDem && app.exoDem.length === EXO_DEM.length) return app.exoDem;
     var pris = {};
     app.exoDem = EXO_DEM.map(function(d){
       for (var a = d.base; a < CONFIG.horizon - d.n - 1; a++){
         if (!CONFIG.dateObjs[a] || CONFIG.dateObjs[a].getDay() !== d.dow) continue;
-        var libres = CONFIG.rooms.filter(function(x){ return x.cat === d.cat && !pris[x.n + "@" + a] && roomFreeRange(x.n, a, a + d.n, null); });
-        if (libres.length >= 2){ return {arr:a, dep:a + d.n, opt:d.optAvant ? Math.max(CONFIG.today + 1, a - d.optAvant) : null}; }
+        var libres = CONFIG.rooms.filter(function(x){ return x.cat === d.cat && !pris[x.n + "@" + a] && exoLibreDemo(x.n, a, a + d.n); });
+        if (libres.length >= 3){ return {arr:a, dep:a + d.n, opt:d.optAvant ? Math.max(CONFIG.today + 1, a - d.optAvant) : null}; }
       }
       return {arr:d.base, dep:d.base + d.n, opt:d.optAvant ? d.base - d.optAvant : null};
     });
@@ -4758,10 +4787,10 @@
     return {n:n, heb:heb, pdj:pdj, park:park, taxe:Math.round(taxe * 100) / 100, tot:tot, arrhes:d.arrhesPct ? Math.round(tot * d.arrhesPct) / 100 : 0};
   }
   function exoDemCheck(d, D){
-    var cands = app.reservations.filter(function(r){ return r.status !== "annulee" && exoNorm(r.client && r.client.nom) === exoNorm(d.nom); });
+    var cc = exoCands(d.nom), cands = cc.miens;
     var exact = cands.filter(function(r){ return exoNorm(r.client.prenom) === exoNorm(d.prenom) || (r.arr === D.arr && r.dep === D.dep); });
     if (exact.length) cands = exact; else cands = cands.filter(function(r){ return r.arr >= CONFIG.today; });
-    if (!cands.length) return {found:false, lines:[{st:"ko", txt:"Dossier « " + d.nom.toUpperCase() + " » introuvable.", ind:"La réservation est-elle créée ? Elle se fait au nom du client qui séjourne, pas de la personne qui écrit. Vérifiez l'orthographe.", rep:"Créez la réservation au nom de " + d.civ + " " + d.prenom + " " + d.nom.toUpperCase() + "."}]};
+    if (!cands.length) return exoIntrouvable(d.nom, cc.autres, d.civ, d.prenom, "La réservation est-elle créée ? Elle se fait au nom du client qui séjourne, pas de la personne qui écrit. Vérifiez l'orthographe.");
     var r = cands[cands.length - 1], c = r.client, out = [], n = D.dep - D.arr, A = exoDemAttendu(d, D);
     function chk(label, ok, saisi, attendu){ out.push(exoPoint(label, ok, saisi, attendu)); }
     chk("Civilité", c.civ === d.civ, c.civ, d.civ);
@@ -4811,7 +4840,7 @@
       D.arrL = exoLong(D.arr); D.depL = exoLong(D.dep); D.optL = D.opt != null ? exoLong(D.opt) : "";
       var res = "";
       if (niveau){ var ch = exoDemCheck(d, D), ko = exoNbKo(ch.lines);
-        res = "<div class='exo-res " + (ko ? "ko" : "ok") + "'><b>" + d.civ + " " + d.nom.toUpperCase() + "</b> : " + (ch.found ? (ko ? ko + " point" + (ko > 1 ? "s" : "") + " à revoir" : "réservation conforme, bravo") : "introuvable") + "</div>" +
+        res = "<div class='exo-res " + (ko ? "ko" : "ok") + "'><b>" + d.civ + " " + d.nom.toUpperCase() + "</b>" + exoParQui(ch) + " : " + (ch.found ? (ko ? ko + " point" + (ko > 1 ? "s" : "") + " à revoir" : "réservation conforme, bravo") : "introuvable") + "</div>" +
           exoResHtml(ch.lines, niveau); }
       host.innerHTML = "<article class='exo'>" +
         exoHead(EXO_DEM_SLOT[k], d.titre, d.niv, [d.canal, EXO_DEM_DUREE[k]], "Prise de réservation · demande " + (k + 1) + " sur 3") +
@@ -4864,7 +4893,7 @@
     var res = niveau ? EXO_FICHES.map(function(f, k){
       var ch = exoCheckFiche(f);
       var nbKo = exoNbKo(ch.lines);
-      return "<div class='exo-res " + (nbKo ? "ko" : "ok") + "'><b>Fiche n° " + (k + 1) + " · " + f.civ + " " + f.nom.toUpperCase() + "</b> : " +
+      return "<div class='exo-res " + (nbKo ? "ko" : "ok") + "'><b>Fiche n° " + (k + 1) + " · " + f.civ + " " + f.nom.toUpperCase() + "</b>" + exoParQui(ch) + " : " +
         (ch.found ? (nbKo ? nbKo + " point" + (nbKo > 1 ? "s" : "") + " à revoir" : "saisie conforme") : "introuvable") + "</div>" +
         exoResHtml(ch.lines, niveau);
     }).join("") : "";
@@ -12969,7 +12998,8 @@
         tarif:resa.tarif, paiements:[], recouvrements:[], status:"confirmee", facture:null, origin:"session",
         dossierType: $("c-dossierType").value,
         optionDate: ($("c-dossierType").value!=="reservation") ? parseInt($("c-optionDate").value,10) : null,
-        carteCredit: carteCredit
+        carteCredit: carteCredit,
+        creePar: (SYNC.moi && SYNC.moi.nom) || ""
       };
       app.reservations.push(record);
       openDetail(id);
