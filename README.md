@@ -32,6 +32,8 @@ Connectée avec `stephanie` (ou `admin`), cliquez sur **⚙️ Administration** 
 
 - **Journal des manipulations** (onglet du PMS, formatrice et gestionnaires) : filtres par participante, séance commune / examen, date et type d'action (création, check-in, encaissement, réinitialisation…), recherche par nom ou n° de dossier, et bouton « Exporter en Excel » (.xlsx) qui reprend exactement les lignes filtrées.
 
+- **Accessibilité** : tout le PMS s'utilise au clavier (Tab pour avancer, Entrée ou Espace pour ouvrir, flèches dans le menu et dans le planning des chambres), page déclarée en français, textes de 12 px minimum (sauf les cases étroites du planning et les intitulés des compteurs). Audit axe (WCAG 2.2 AA) : 0 problème sur la connexion, le PMS et l'administration.
+
 Les comptes sont enregistrés (mots de passe chiffrés) dans `/var/data/comptes.json`. `PASS_STEPHANIE` reste un accès de secours pour la formatrice.
 
 ## En local
