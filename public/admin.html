@@ -38,7 +38,7 @@
 <main>
   <section>
     <h2>Créer un accès</h2>
-    <p class="hint">Un compte par personne. <b>Apprenti</b> : travaille dans le PMS, peut être mis en examen. <b>Gestionnaire</b> : les mêmes accès que vous dans le PMS (réinitialiser, mettre en examen, voir les copies et les résultats, pause stress, journal des manipulations), sans l'administration des comptes. Communiquez l'identifiant et le mot de passe en main propre ; l'apprenant·e apparaîtra sous son prénom dans le PMS et dans le Journal des manipulations.</p>
+    <p class="hint">Un compte par personne. <b>Apprenti</b> : travaille dans le PMS, peut être mis en examen. <b>Gestionnaire</b> : presque les mêmes accès que vous dans le PMS (mettre en examen, voir les copies et les résultats, pause stress, lire le journal des manipulations), mais <b>ni réinitialisation de la simulation, ni effacement du journal, ni administration des comptes</b> : cela reste réservé à vous. Communiquez l'identifiant et le mot de passe en main propre ; l'apprenant·e apparaîtra sous son prénom dans le PMS et dans le Journal des manipulations.</p>
     <form class="creer" id="fCreer">
       <label>Prénom<input name="nom" required maxlength="40" placeholder="ex. Inès"></label>
       <label>Identifiant<input name="login" required maxlength="30" placeholder="ex. ines" pattern="[A-Za-z0-9._ \-]{2,30}"></label>
@@ -112,7 +112,7 @@
     if (a === 'nom'){ var nn = prompt('Prénom affiché pour « ' + l + ' » :', b.dataset.n); if (!nn) return; p = api('PATCH', '/api/admin/comptes/' + l, { nom:nn }).then(function(){ msg('mListe', true, 'Prénom mis à jour.'); }); }
     if (a === 'off') p = api('PATCH', '/api/admin/comptes/' + l, { actif:false }).then(function(){ msg('mListe', true, 'Accès de <b>' + esc(l) + '</b> désactivé.'); });
     if (a === 'on') p = api('PATCH', '/api/admin/comptes/' + l, { actif:true }).then(function(){ msg('mListe', true, 'Accès de <b>' + esc(l) + '</b> réactivé.'); });
-    if (a === 'role'){ var nr = b.dataset.r; if (nr === 'gestionnaire' && !confirm('Donner à « ' + l + ' » les mêmes accès que vous dans le PMS (examens, journal, réinitialisation) ? L\'administration des comptes reste réservée à vous.')) return;
+    if (a === 'role'){ var nr = b.dataset.r; if (nr === 'gestionnaire' && !confirm('Donner à « ' + l + ' » presque les mêmes accès que vous dans le PMS (examens, copies, lecture du journal) ? La réinitialisation, l\'effacement du journal et l\'administration des comptes restent réservés à vous.')) return;
       p = api('PATCH', '/api/admin/comptes/' + l, { role:nr }).then(function(){ msg('mListe', true, '<b>' + esc(l) + '</b> est maintenant ' + (nr === 'gestionnaire' ? 'gestionnaire' : 'apprenti') + '. Ses connexions en cours ont été fermées : le nouveau rôle s\'applique à sa prochaine connexion.'); }); }
     if (a === 'deco') p = api('POST', '/api/admin/comptes/' + l + '/deconnecter').then(function(d){ msg('mListe', true, d.fermees + ' connexion(s) de <b>' + esc(l) + '</b> fermée(s).'); });
     if (a === 'del'){ if (!confirm('Supprimer définitivement le compte de ' + b.dataset.n + ' ? Son historique dans le journal reste visible.')) return; p = api('DELETE', '/api/admin/comptes/' + l).then(function(){ msg('mListe', true, 'Compte supprimé.'); }); }

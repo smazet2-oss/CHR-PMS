@@ -60,7 +60,7 @@ function creer(dataDir) {
     PROPRIO,
     normLogin,
     tous: () => liste.map(({ login, nom, actif, cree, origine, derniere, role }) => ({ login, nom, actif: actif !== false, cree, origine, derniere, proprio: login === PROPRIO, role: login === PROPRIO ? 'formatrice' : (role === 'gestionnaire' ? 'gestionnaire' : 'apprenti') })),
-    /* gestionnaire : mêmes droits que la formatrice dans le PMS (examens, journal, réinitialisation), sans l'administration */
+    /* gestionnaire : mêmes droits que la formatrice dans le PMS (examens, copies, lecture du journal), sans réinitialisation ni effacement du journal ni administration */
     estGestionnaire: (login) => { const c = api.trouver(login); return !!c && login !== PROPRIO && c.role === 'gestionnaire'; },
     trouver: (login) => liste.find((x) => x.login === login) || null,
     actif: (login) => { const c = api.trouver(login); return !!c && (c.actif !== false || login === PROPRIO); },

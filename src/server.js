@@ -80,14 +80,29 @@ const sauvegardes = creerSauvegardes(DATA_DIR, () => docs, () => comptes.tous())
 /* Filet de sécurité : si une écriture fait disparaître des réservations de la séance commune
    (réinitialisation, poste qui renvoie un état périmé…), on photographie d'abord l'état actuel. */
 function idsReservations(doc) { const v = doc && doc.v; return Array.isArray(v) ? v.map((r) => r && r.id).filter(Boolean) : []; }
-function avantEcriture(chemin, nouveau, qui) {
-  if (chemin !== 'session/reservations' || !docs[chemin]) return;
+/* Réinitialisation : réservée à la formatrice. Elle reçoit un jeton valable 2 minutes, après la sauvegarde. */
+const JETONS_RESET = new Map(); // jeton -> { login, exp }
+const SEUIL_EFFACEMENT = 3;     // au-delà, une écriture qui fait disparaître des réservations exige le jeton
+function jetonValide(j, qui) {
+  const x = j && JETONS_RESET.get(j);
+  if (!x) return false;
+  if (Date.now() > x.exp) { JETONS_RESET.delete(j); return false; }
+  return x.login === qui.login && !!qui.admin;
+}
+/* Renvoie un message d'erreur si l'écriture est refusée, sinon null. */
+function avantEcriture(chemin, nouveau, qui, jeton) {
+  if (chemin !== 'session/reservations' || !docs[chemin]) return null;
   const garde = new Set(idsReservations(nouveau));
   const perdues = idsReservations(docs[chemin]).filter((id) => !garde.has(id));
-  if (perdues.length) {
-    console.log(`[chr-pms] ${perdues.length} réservation(s) retirée(s) de la séance commune par ${qui.login} : ${perdues.slice(0, 10).join(', ')}`);
-    sauvegardes.enregistrerSiBesoin('ecrasement', qui.login, 60 * 1000);
+  if (!perdues.length) return null;
+  if (jetonValide(jeton, qui)) return null; // réinitialisation confirmée : déjà sauvegardée juste avant
+  if (perdues.length >= SEUIL_EFFACEMENT) {
+    console.warn(`[chr-pms] écriture REFUSÉE : ${qui.login} aurait retiré ${perdues.length} réservations de la séance commune (${perdues.slice(0, 10).join(', ')})`);
+    return 'Seule la formatrice peut réinitialiser la séance commune.';
   }
+  console.log(`[chr-pms] ${perdues.length} réservation(s) retirée(s) de la séance commune par ${qui.login} : ${perdues.join(', ')}`);
+  sauvegardes.enregistrerSiBesoin('ecrasement', qui.login, 60 * 1000);
+  return null;
 }
 
 /* ---------- examens individuels ----------
@@ -108,7 +123,8 @@ function peutLire(chemin, qui) {
 }
 function peutEcrire(chemin, qui) {
   if (chemin === 'session/examens') return !!qui.proprio;
-  if (chemin.startsWith('journal/')) return peutLire(chemin, qui);
+  /* Journal : chacune complète le sien ; seule la formatrice (admin) peut écrire celui des autres (l'effacer). */
+  if (chemin.startsWith('journal/')) return chemin.slice(8) === qui.login || !!qui.admin;
   if (chemin.startsWith('session/') && !qui.proprio && enExamen(qui.nom)) return false;
   return peutLire(chemin, qui);
 }
@@ -261,12 +277,22 @@ const serveur = http.createServer(async (req, res) => {
       return repondre(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(PUBLIC, 'admin.html')), { 'Cache-Control': 'no-store' });
     }
     if (p.startsWith('/api/admin/')) return routeAdmin(req, res, url, moi);
-    /* Avant une réinitialisation, le PMS demande une sauvegarde (formatrice ou gestionnaire) */
+    /* Avant une réinitialisation ou l'effacement du journal : sauvegarde. Réservé à la formatrice (pas aux gestionnaires). */
     if (p === '/api/sauvegarde' && req.method === 'POST') {
-      if (!moi.proprio) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
+      if (!moi.admin) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
       if (req.headers['x-chr'] !== '1') return json(res, 403, { erreur: 'requête refusée' });
-      try { return json(res, 200, { ok: true, fichier: sauvegardes.enregistrer('reinitialisation', moi.login) }); }
+      let b = {}; try { b = JSON.parse((await corps(req, 1024)) || '{}'); } catch { b = {}; }
+      const raison = b.raison === 'journal' ? 'journal' : 'reinitialisation';
+      let fichier;
+      try { fichier = sauvegardes.enregistrer(raison, moi.login); }
       catch (e) { console.error(e); return json(res, 500, { erreur: 'Sauvegarde impossible.' }); }
+      const r = { ok: true, fichier };
+      if (raison === 'reinitialisation') {
+        r.jeton = crypto.randomBytes(16).toString('hex');
+        JETONS_RESET.set(r.jeton, { login: moi.login, exp: Date.now() + 2 * 60 * 1000 });
+        console.log(`[chr-pms] réinitialisation de la séance commune par ${moi.login} (sauvegarde ${fichier})`);
+      }
+      return json(res, 200, r);
     }
     if (p === '/api/me') {
       return json(res, 200, { id: 'u_' + moi.login, login: moi.login, nom: moi.nom, proprio: moi.proprio, admin: moi.admin,
@@ -281,7 +307,8 @@ const serveur = http.createServer(async (req, res) => {
       if (req.method === 'PUT') {
         if (!peutEcrire(chemin, moi)) return json(res, 403, { erreur: 'examen' });
         let v; try { v = JSON.parse(await corps(req, 8 * 1024 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
-        avantEcriture(chemin, v, moi);
+        const refus = avantEcriture(chemin, v, moi, url.searchParams.get('reset'));
+        if (refus) return json(res, 409, { erreur: refus });
         docs[chemin] = v; sauverDocs();
         diffuser('doc', { path: chemin, data: v }, url.searchParams.get('peer'));
         return json(res, 200, { ok: true });

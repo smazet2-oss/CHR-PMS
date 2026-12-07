@@ -16,6 +16,7 @@ const RAISONS = {
   reinitialisation: 'Avant une réinitialisation de la simulation',
   ecrasement: 'Avant la disparition de réservations de la séance commune',
   quotidienne: 'Sauvegarde automatique du jour',
+  journal: 'Avant l’effacement du journal des manipulations',
 };
 
 /* Date et heure de Paris, pour les noms de fichiers et l'affichage */

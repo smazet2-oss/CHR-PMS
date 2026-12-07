@@ -152,3 +152,33 @@ test('sauvegardes : téléchargement sans mots de passe, réservées à la forma
   assert.strictEqual(l.filter((x) => x.raison === 'ecrasement').length, 1);
   assert.strictEqual((await fetch(base + '/api/admin/sauvegardes/..%2Fcomptes.json', { headers: { cookie: s.cookie } })).status, 404);
 });
+test('réinitialisation réservée à la formatrice : jeton exigé pour effacer plusieurs réservations', async () => {
+  const s = await login('stephanie', 'a', '10.7.7.1'), f = await login('floriane', 'b', '10.7.7.2');
+  const H = { cookie: s.cookie, 'content-type': 'application/json', 'x-chr': '1' };
+  await fetch(base + '/api/admin/comptes', { method: 'POST', headers: H, body: JSON.stringify({ login: 'romain2', nom: 'Romain', pass: 'secret1', role: 'gestionnaire' }) });
+  const g = await login('romain2', 'secret1', '10.7.7.3');
+  const put = (c, p, v, q) => fetch(base + '/api/doc?path=' + encodeURIComponent(p) + (q || ''), { method: 'PUT', headers: { cookie: c.cookie, 'content-type': 'application/json' }, body: JSON.stringify(v) });
+  const ids = async () => (await (await fetch(base + '/api/doc?path=session/reservations', { headers: { cookie: s.cookie } })).json()).data.v.map((x) => x.id);
+  assert.strictEqual((await put(f, 'session/reservations', { v: ['A', 'B', 'C', 'D', 'E'].map((id) => ({ id })) })).status, 200);
+  // une apprentie, la gestionnaire ou même la formatrice sans jeton : refusé, rien ne change
+  assert.strictEqual((await put(f, 'session/reservations', { v: [{ id: 'A' }] })).status, 409);
+  assert.strictEqual((await put(g, 'session/reservations', { v: [{ id: 'A' }] })).status, 409);
+  assert.strictEqual((await put(s, 'session/reservations', { v: [{ id: 'A' }] })).status, 409);
+  assert.deepStrictEqual(await ids(), ['A', 'B', 'C', 'D', 'E']);
+  // supprimer un seul dossier reste possible
+  assert.strictEqual((await put(f, 'session/reservations', { v: ['A', 'B', 'C', 'D'].map((id) => ({ id })) })).status, 200);
+  // la gestionnaire n'obtient pas de jeton
+  assert.strictEqual((await fetch(base + '/api/sauvegarde', { method: 'POST', headers: { cookie: g.cookie, 'x-chr': '1' } })).status, 403);
+  // la formatrice : sauvegarde + jeton, puis réinitialisation acceptée
+  const d = await (await fetch(base + '/api/sauvegarde', { method: 'POST', headers: H, body: JSON.stringify({ raison: 'reinitialisation' }) })).json();
+  assert.ok(d.jeton && d.fichier);
+  assert.strictEqual((await put(f, 'session/reservations', { v: [{ id: 'Z' }] }, '&reset=' + d.jeton)).status, 409, 'jeton personnel');
+  assert.strictEqual((await put(s, 'session/reservations', { v: [{ id: 'Z' }] }, '&reset=' + d.jeton)).status, 200);
+  assert.deepStrictEqual(await ids(), ['Z']);
+  // journal : la gestionnaire ne peut plus écrire (effacer) celui des autres, la formatrice oui
+  assert.strictEqual((await put(g, 'journal/floriane', { v: [] })).status, 403);
+  assert.strictEqual((await put(g, 'journal/romain2', { v: [] })).status, 200);
+  assert.strictEqual((await put(s, 'journal/floriane', { v: [] })).status, 200);
+  const j = await (await fetch(base + '/api/sauvegarde', { method: 'POST', headers: H, body: JSON.stringify({ raison: 'journal' }) })).json();
+  assert.ok(j.fichier.includes('_journal_') && !j.jeton);
+});

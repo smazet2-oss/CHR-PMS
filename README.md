@@ -28,6 +28,8 @@ Connectée avec `stephanie` (ou `admin`), cliquez sur **⚙️ Administration** 
 
 - **Sauvegardes** : bouton « Télécharger une sauvegarde maintenant » (toutes les données de la formation + liste des comptes, **sans mots de passe**) et liste des sauvegardes automatiques, téléchargeables. Le site en fait une chaque jour, avant chaque « Réinitialiser la simulation » (la réinitialisation est annulée si la sauvegarde échoue) et dès que des réservations disparaissent de la séance commune. Les 30 plus récentes sont gardées dans `/var/data/sauvegardes` (compressées).
 
+- **Réinitialiser la simulation** et **Effacer le journal** : réservés à la formatrice (pas aux gestionnaires). Il faut taper « RÉINITIALISER » ou « EFFACER » pour confirmer, et une sauvegarde est faite juste avant. Le serveur refuse aussi toute écriture qui ferait disparaître 3 réservations ou plus de la séance commune sans cette confirmation (par exemple un poste resté ouvert avec un état périmé).
+
 Les comptes sont enregistrés (mots de passe chiffrés) dans `/var/data/comptes.json`. `PASS_STEPHANIE` reste un accès de secours pour la formatrice.
 
 ## En local

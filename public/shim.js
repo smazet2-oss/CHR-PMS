@@ -6,7 +6,7 @@
   var peer = null, abonnes = {}, presents = [], ecoutePeers = [], pretPeer, attente = new Promise(function (ok) { pretPeer = ok; });
   var moi = null, moiP = fetch('/api/me', { credentials: 'same-origin' }).then(function (r) {
     if (r.status === 401) { location.href = '/login'; return null; } return r.json();
-  }).then(function (m) { moi = m; if (m) window.__CHR_COMPTES = m.comptes || []; return m; }).catch(function () { return null; });
+  }).then(function (m) { moi = m; if (m) { window.__CHR_COMPTES = m.comptes || []; window.__CHR_ADMIN = !!m.admin; } return m; }).catch(function () { return null; });
 
   function snap(e) { return { exists: !!e.exists, data: function () { return e.data; } }; }
   function relancer() {
@@ -28,13 +28,21 @@
     return attente.then(function (p) { return fetch('/api/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ peer: p, patch: moiPres }) }); });
   }
 
+  function recharger(chemin) {
+    fetch('/api/doc?path=' + encodeURIComponent(chemin), { credentials: 'same-origin' }).then(function (r) { return r.json(); })
+      .then(function (d) { (abonnes[chemin] || []).forEach(function (f) { try { f(snap(d)); } catch (x) { console.error(x); } }); }).catch(function () {});
+  }
   var db = {
     doc: function (chemin) {
       return {
         set: function (v) {
           return attente.then(function (p) {
-            return fetch('/api/doc?path=' + encodeURIComponent(chemin) + '&peer=' + p, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
-          }).then(function (r) { if (!r.ok) { var e = new Error('écriture refusée'); e.code = r.status === 401 ? 'not_granted' : 'upstream_error'; throw e; } });
+            var reset = window.__CHR_RESET ? '&reset=' + encodeURIComponent(window.__CHR_RESET) : '';
+            return fetch('/api/doc?path=' + encodeURIComponent(chemin) + '&peer=' + p + reset, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
+          }).then(function (r) {
+            if (r.status === 409) recharger(chemin); /* écriture refusée par le serveur : ce poste reprend l'état du serveur */
+            if (!r.ok) { var e = new Error('écriture refusée'); e.code = r.status === 401 ? 'not_granted' : 'upstream_error'; throw e; }
+          });
         },
         onSnapshot: function (f) {
           (abonnes[chemin] = abonnes[chemin] || []).push(f);

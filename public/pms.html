@@ -6635,7 +6635,7 @@
     var ex = app.mode === "examen", f = estFormatrice();
     var reseau = SYNC.actif && SYNC.db;
     var b = $("examBtn"); if (b){ b.hidden = !f; b.textContent = reseau ? "🎓 Examens" : (ex ? "↩️ Revenir à la journée de formation" : "🎓 Jour d'examen"); }
-    var rz = $("resetAllBtn"); if (rz) rz.hidden = (reseau && !f) || !!SYNC.vue;
+    var rz = $("resetAllBtn"); if (rz) rz.hidden = (reseau && !estAdmin()) || !!SYNC.vue;
     var ban = $("examBanner");
     if (!ban){ ban = document.createElement("div"); ban.id = "examBanner"; ban.className = "exam-banner"; document.body.insertBefore(ban, document.body.firstChild); }
     ban.hidden = !(ex || SYNC.vue) || (ex && !SYNC.vue && !!app.examen);
@@ -11045,6 +11045,10 @@
 
   /* La formatrice = propriétaire du PMS publié (les apprenants n'ont pas ce bouton). */
   function estFormatrice(){ return SYNC.estProprio === true; }
+  /* Formatrice seule (pas les gestionnaires) : réinitialiser la séance, effacer le journal. Poste seul, sans serveur : autorisé. */
+  function estAdmin(){ return !(SYNC.actif && SYNC.db) || window.__CHR_ADMIN === true; }
+  /* Mot de confirmation tapé au clavier : majuscules, accents et espaces ignorés */
+  function motConfirme(saisie, mot){ return String(saisie || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "").toUpperCase() === mot; }
 
   /* Courriel type, prêt à copier, pour transmettre la demande aux apprenants. */
   function grpMailType(m){
@@ -11702,7 +11706,7 @@
     host.innerHTML = cartes +
       "<div class='jr-filtres'><button type='button' class='" + (!f && !fs ? "on" : "") + "' data-jall='1'>Tout afficher (" + all.length + ")</button>" +
       ["Séance commune", "Examen"].map(function(x){ return "<button type='button' class='" + (fs === x ? "on" : "") + "' data-js='" + (fs === x ? "" : x) + "'>" + x + "</button>"; }).join("") +
-      "<span style='flex:1'></span><button type='button' class='btn btn-ghost btn-sm' id='jrClear'>Effacer le journal</button></div>" +
+      "<span style='flex:1'></span>" + (estAdmin() ? "<button type='button' class='btn btn-ghost btn-sm' id='jrClear'>Effacer le journal</button>" : "") + "</div>" +
       (rows.length ? "<div class='twrap'><table class='jr-tab'><thead><tr><th>Heure</th><th>Jour PMS</th><th>Session</th><th>Participante</th><th>Manipulation</th></tr></thead><tbody>" +
         rows.slice(0, 500).map(function(x){ return "<tr><td class='num'>" + x.e.h + "</td><td>" + clEsc(x.e.j || "") + "</td><td>" + clEsc(x.e.s || "Séance commune") + "</td><td><span class='jr-who' style='border-color:" + ACT_COUL[x.k] + ";color:" + ACT_COUL[x.k] + "'>" + clEsc(actNom(x.k)) + "</span></td><td>" +
           (x.e.id && app.reservations.some(function(r){ return r.id === x.e.id; }) ? "<span class='namelink' data-jid='" + clEsc(x.e.id) + "'>" + clEsc(x.e.a) + "</span>" : clEsc(x.e.a)) + "</td></tr>"; }).join("") +
@@ -11711,7 +11715,15 @@
     Array.prototype.forEach.call(host.querySelectorAll("[data-js]"), function(b){ b.onclick = function(){ app.actFs = b.getAttribute("data-js"); renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-jall]"), function(b){ b.onclick = function(){ app.actF = ""; app.actFs = ""; renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-jid]"), function(s){ s.onclick = function(){ openDetail(s.getAttribute("data-jid")); }; });
-    $("jrClear").onclick = function(){ actEffacer(); renderJournal(); toast("Journal effacé pour tous les postes."); };
+    if ($("jrClear")) $("jrClear").onclick = function(){
+      if (!SYNC.actif || !SYNC.db){ actEffacer(); renderJournal(); return; }   // poste seul
+      var rep = window.prompt("Effacer le journal des manipulations de TOUTES les participantes ?\nUne sauvegarde est faite juste avant.\n\nPour confirmer, tapez : EFFACER");
+      if (rep === null) return;
+      if (!motConfirme(rep, "EFFACER")){ toast("Mot de confirmation incorrect : le journal n'a pas été effacé."); return; }
+      fetch("/api/sauvegarde", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify({raison:"journal"})})
+        .then(function(r){ if (!r.ok) throw new Error("sauvegarde"); actEffacer(); renderJournal(); toast("Journal sauvegardé puis effacé pour tous les postes."); })
+        .catch(function(){ toast("Sauvegarde impossible : le journal n'a PAS été effacé."); });
+    };
   }
   function syncBadgeEtat(){
     syncNote();
@@ -11815,8 +11827,11 @@
   var amorce = false;
   function amorcerSiVide(n){
     if (amorce || SYNC.lectureSeule || n < 1 || SYNC.prefixe !== "session/") return;
-    // Si aucune partie n'a encore été reçue du serveur, c'est une séance neuve : on publie l'état local.
-    var vide = SYNC_PARTS.every(function(p){ return SYNC.dernier[p.k] === undefined; });
+    /* On ne publie l'état de départ que si le serveur a répondu pour TOUTES les parties et qu'aucune n'existe :
+       un poste lent (serveur qui se réveille) ne doit jamais écraser une séance en cours. */
+    var repondu = SYNC_PARTS.every(function(p){ return SYNC.existe["session/" + p.k] !== undefined; });
+    if (!repondu) return;   // pas encore toutes les réponses : on attendra la suivante
+    var vide = SYNC_PARTS.every(function(p){ return !SYNC.existe["session/" + p.k] && SYNC.dernier[p.k] === undefined; });
     if (!vide) { amorce = true; return; }
     amorce = true;
     syncPush(true);
@@ -12665,15 +12680,20 @@
     });
     $("newBack").addEventListener("click", function(){ showMainTab(app.lastTab||"planning"); });
     $("resetAllBtn").addEventListener("click", function(){
-      if (!confirm2("Réinitialiser effacera les réservations, la caisse et les devis créés pendant la séance, et restaurera les dossiers de démonstration. Continuer ?")) return;
-      if (SYNC.actif && !estFormatrice()){ toast("Seule la formatrice peut réinitialiser la séance."); return; }
       if (SYNC.vue){ toast("Vous regardez une copie d'examen : revenez d'abord à la séance commune."); return; }
-      if (!SYNC.actif){ resetSimulation("normal"); return; }   // poste seul, sans serveur
-      /* Site en ligne : on sauvegarde d'abord toute la séance sur le serveur ; sans sauvegarde, pas de réinitialisation. */
+      if (!SYNC.actif || !SYNC.db){ if (!confirm2("Réinitialiser la simulation ?")) return; resetSimulation("normal"); return; }   // poste seul, sans serveur
+      if (!estAdmin()){ toast("Seule la formatrice peut réinitialiser la séance."); return; }
+      var rep = window.prompt("Réinitialiser la séance commune ?\n\nCela efface, pour TOUS les postes, les réservations, la caisse et les devis créés pendant la séance, et remet les dossiers de démonstration. Une sauvegarde est faite juste avant.\n\nPour confirmer, tapez : RÉINITIALISER");
+      if (rep === null) return;
+      if (!motConfirme(rep, "REINITIALISER")){ toast("Mot de confirmation incorrect : rien n'a été réinitialisé."); return; }
+      /* On sauvegarde d'abord toute la séance sur le serveur ; sans sauvegarde, pas de réinitialisation. */
       var btn = this; btn.disabled = true;
-      fetch("/api/sauvegarde", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1"}})
+      fetch("/api/sauvegarde", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify({raison:"reinitialisation"})})
         .then(function(r){ if (!r.ok) throw new Error("sauvegarde"); return r.json(); })
-        .then(function(){ resetSimulation("normal"); toast("Séance sauvegardée puis réinitialisée pour tous les postes."); })
+        .then(function(d){
+          window.__CHR_RESET = d.jeton; setTimeout(function(){ window.__CHR_RESET = null; }, 90000);
+          resetSimulation("normal"); toast("Séance sauvegardée puis réinitialisée pour tous les postes.");
+        })
         .catch(function(){ toast("Sauvegarde impossible : la séance n'a PAS été réinitialisée. Réessayez dans un instant."); })
         .then(function(){ btn.disabled = false; });
     });
