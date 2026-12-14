@@ -195,3 +195,18 @@ test('journal des manipulations : rangé au nom du compte connecté, lu par la f
   assert.strictEqual((await rs.json()).cle, 'formatrice');
   assert.strictEqual((await fetch(base + '/api/doc?path=journal/formatrice', { headers: { cookie: f.cookie } })).status, 403);
 });
+test('terminal de paiement : demande de la réceptionniste, réponse de la formatrice seule', async () => {
+  const s = await login('stephanie', 'a', '10.5.5.1');
+  await fetch(base + '/api/admin/comptes', { method: 'POST', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-chr': '1' }, body: JSON.stringify({ nom: 'Maé', login: 'mae', pass: 'secret3' }) });
+  const a = await login('mae', 'secret3', '10.5.5.2');
+  const h = (c) => ({ cookie: c, 'content-type': 'application/json', 'x-chr': '1' });
+  let r = await fetch(base + '/api/tpe/demande', { method: 'POST', headers: h(a.cookie), body: JSON.stringify({ resId: '1', client: 'M. TEST', room: '101', montant: 30, moyen: 'Espèces' }) });
+  assert.strictEqual(r.status, 200); const d = (await r.json()).demande; assert.strictEqual(d.statut, 'attente');
+  r = await fetch(base + '/api/tpe/reponse', { method: 'POST', headers: h(a.cookie), body: JSON.stringify({ id: d.id, statut: 'remis', donne: 50 }) });
+  assert.strictEqual(r.status, 403);
+  r = await fetch(base + '/api/tpe/reponse', { method: 'POST', headers: h(s.cookie), body: JSON.stringify({ id: d.id, statut: 'remis', donne: 50 }) });
+  assert.strictEqual((await r.json()).demande.donne, 50);
+  r = await fetch(base + '/api/tpe/appliquer', { method: 'POST', headers: h(a.cookie), body: JSON.stringify({ id: d.id, rendu: 20 }) });
+  assert.strictEqual((await r.json()).demande.rendu, 20);
+  assert.strictEqual((await fetch(base + '/api/doc?path=tpe/demandes', { method: 'PUT', headers: h(a.cookie), body: '{"v":[]}' })).status, 403);
+});

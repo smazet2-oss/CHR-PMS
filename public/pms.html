@@ -725,6 +725,15 @@
   .folio-tab select{ font:inherit; font-size:13px; max-width:220px; }
   .folio-tab tr.trf-out td{ color:var(--ink-soft); font-style:italic; }
   .trf-panel{ border:1.5px solid var(--accent); border-radius:10px; padding:10px 12px; margin-top:8px; max-width:520px; }
+  .tpe-att{ background:var(--info-bg); border:1px solid var(--info-line); color:var(--info); border-radius:10px; padding:8px 12px; margin:0 0 10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .tpe-box{ position:fixed; left:16px; bottom:16px; z-index:9000; width:min(420px, calc(100vw - 32px)); max-height:70vh; overflow:auto; background:var(--surface); border:2px solid var(--accent); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); padding:10px 12px; }
+  .tpe-h{ display:flex; gap:8px; align-items:center; justify-content:space-between; margin:0 0 6px; }
+  .tpe-n{ font-size:12px; color:var(--ink-soft); margin-right:auto; }
+  .tpe-d{ border-top:1px solid var(--line); padding:8px 0; font-size:13px; display:flex; flex-direction:column; gap:6px; }
+  .tpe-m{ font-size:20px; font-weight:800; } .tpe-m span{ font-size:13px; font-weight:600; color:var(--ink-soft); }
+  .tpe-b{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .tpe-b input{ width:110px; font:inherit; padding:4px 6px; }
+  .tpe-rendu{ color:var(--good); flex-direction:row; justify-content:space-between; align-items:center; }
+  .tpe-modal h3{ margin:0 0 8px; } .tpe-modal p{ margin:6px 0; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
   .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
   .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
@@ -2658,6 +2667,7 @@
         <section class="panel">
           <h2>Règlement</h2>
           <div class="post-alerte" id="d-postAlerte" hidden></div>
+          <div id="d-tpe" hidden aria-live="polite"></div>
           <div class="regl-recap" id="d-reglRecap"></div>
           <div class="balance-row">
             <span class="chip" id="d-chipRegler"></span>
@@ -2671,7 +2681,7 @@
           <div class="paylist" id="d-payList"></div>
           <div class="grid">
             <div class="field"><label for="d-p-montant">Montant du règlement (€) <span class="opt-note">— pré-rempli avec le solde, modifiable</span></label><input id="d-p-montant" type="number" step="0.01" placeholder="0.00"></div>
-            <div class="field"><label for="d-p-moyen">Moyen de paiement</label><select id="d-p-moyen"><option>Carte bancaire</option><option value="Carte manuelle">Carte manuelle (vente à distance, n° saisis au TPE)</option><option>Espèces</option><option>Virement</option><option>Débiteur</option></select></div>
+            <div class="field"><label for="d-p-moyen">Moyen de paiement</label><select id="d-p-moyen"><option>Carte bancaire</option><option value="Carte manuelle">Carte manuelle (vente à distance, n° saisis au TPE)</option><option>Espèces</option><option value="ANCV">Chèques-vacances ANCV</option><option>Virement</option><option>Débiteur</option></select></div>
               <div class="field" hidden><label for="d-p-folio">Folio réglé</label><select id="d-p-folio"></select></div>
               <div class="field" id="d-p-compteField" hidden><label for="d-p-compte">Compte débiteur</label><select id="d-p-compte"></select><span class="opt-note">Pas de compte ? Onglet Débiteurs › Créer un compte.</span></div>
           </div>
@@ -4588,6 +4598,7 @@
         "<td class='num'>"+(typeof c.compte==="number"&&!isNaN(c.compte)?eur(c.compte):"à compter")+"</td><td class='num'>"+ec(c.ecart)+"</td></tr>"+
       "<tr><td>Carte bancaire<div class='cl-small'>"+c.nb["Carte bancaire"]+" mouvement"+(c.nb["Carte bancaire"]>1?"s":"")+" · à comparer au ticket Z</div></td>"+
         "<td class='num'>"+eur(c.by["Carte bancaire"])+"</td><td class='num'>"+(typeof c.z==="number"&&!isNaN(c.z)?eur(c.z):"ticket Z ?")+"</td><td class='num'>"+ec(c.ecartCB)+"</td></tr>"+
+      (c.by["ANCV"] ? "<tr><td>Chèques-vacances ANCV<div class='cl-small'>à compter avec les chèques, puis à remettre à l'ANCV</div></td><td class='num'>"+eur(c.by["ANCV"])+"</td><td class='num'>—</td><td class='num'>—</td></tr>" : "")+
       "<tr><td>Virement<div class='cl-small'>à rapprocher du relevé bancaire</div></td><td class='num'>"+eur(c.by["Virement"])+"</td><td class='num'>—</td><td class='num'>—</td></tr>"+
       "<tr><td>Transferts en débiteur<div class='cl-small'>pas de l'argent encaissé : hors caisse</div></td><td class='num'>"+eur(c.transf)+"</td><td class='num'>—</td><td class='num'>—</td></tr>"+
       "</tbody></table>"+
@@ -4846,7 +4857,7 @@
      Journal du jour, client par client : report de la veille, prestations de la nuit au DÉBIT, règlements au
      CRÉDIT, solde à reporter. Les encaissements sur comptes débiteurs (recouvrements) n'y figurent pas :
      ils concernent des clients déjà partis et se suivent dans l'onglet Débiteurs. */
-  var MC_CREDITS = ["Espèces", "Carte bancaire", "Virement", "Débiteur"];
+  var MC_CREDITS = ["Espèces", "Carte bancaire", "ANCV", "Virement", "Débiteur"];
   function mcR(v){ return Math.round(v*100)/100; }
   function mcNight(r, night){
     var i = night - r.arr;
@@ -4965,9 +4976,9 @@
     box.innerHTML =
       "<div class='twrap'><table class='mc-table'><thead>"+
         "<tr><th rowspan='2' class='num'>Ch.</th><th rowspan='2'>Client</th><th rowspan='2' class='num'>Report<br>de la veille</th>"+
-        "<th colspan='8' class='mc-hd'>DÉBIT · ce que le client consomme</th><th colspan='5' class='mc-hc'>CRÉDIT · ce que le client règle</th><th rowspan='2' class='num'>Solde<br>à reporter</th></tr>"+
+        "<th colspan='8' class='mc-hd'>DÉBIT · ce que le client consomme</th><th colspan='6' class='mc-hc'>CRÉDIT · ce que le client règle</th><th rowspan='2' class='num'>Solde<br>à reporter</th></tr>"+
         "<tr><th class='num mc-hd2'>Héberg.</th><th class='num mc-hd2'>Petit-déj.</th><th class='num mc-hd2'>Garage</th><th class='num mc-hd2'>Taxe séjour</th><th class='num mc-hd2'>Bar</th><th class='num mc-hd2'>Snacking</th><th class='num mc-hd2'>Boutique</th><th class='num mc-hd2'>Total débit</th>"+
-        "<th class='num mc-hc2'>Espèces</th><th class='num mc-hc2'>Carte</th><th class='num mc-hc2'>Virement</th><th class='num mc-hc2'>Débiteur</th><th class='num mc-hc2'>Total crédit</th></tr>"+
+        "<th class='num mc-hc2'>Espèces</th><th class='num mc-hc2'>Carte</th><th class='num mc-hc2'>ANCV</th><th class='num mc-hc2'>Virement</th><th class='num mc-hc2'>Débiteur</th><th class='num mc-hc2'>Total crédit</th></tr>"+
       "</thead><tbody>"+body+"</tbody><tfoot>"+foot+"</tfoot></table></div>"+
       "<div class='mc-checks'>"+
         "<span class='chip "+(equilibre?"chip-good":"chip-bad")+"'>Report + débit − crédit = solde : "+(equilibre?"équilibré":"déséquilibré")+"</span> "+
@@ -5004,7 +5015,7 @@
       var T = mcTotals(rows);
       L.push(["Main courante du " + date + " — " + CONFIG.hotel]);
       L.push([]);
-      L.push(["Chambre", "Client", "Report", "Hébergement", "Petit-déjeuner", "Garage", "Taxe de séjour", "Bar", "Snacking", "Boutique", "Total débit", "Espèces", "Carte bancaire", "Virement", "Débiteur", "Total crédit", "Solde à reporter"]);
+      L.push(["Chambre", "Client", "Report", "Hébergement", "Petit-déjeuner", "Garage", "Taxe de séjour", "Bar", "Snacking", "Boutique", "Total débit", "Espèces", "Carte bancaire", "ANCV", "Virement", "Débiteur", "Total crédit", "Solde à reporter"]);
       rows.forEach(function(x){
         L.push([x.r.room, x.r.client.civ + " " + x.r.client.nom, mcCsvNum(x.report), mcCsvNum(x.deb.heb), mcCsvNum(x.deb.pdj), mcCsvNum(x.deb.park), mcCsvNum(x.deb.taxe), mcCsvNum(x.deb.bar || 0), mcCsvNum(x.deb.snack || 0), mcCsvNum(x.deb.boutique || 0), mcCsvNum(x.totDeb)]
           .concat(MC_CREDITS.map(function(k){ return mcCsvNum(x.cr[k]); })).concat([mcCsvNum(x.totCr), mcCsvNum(x.solde)]));
@@ -12610,6 +12621,7 @@
     try { grpMajBoutonFormatrice(); } catch(e){}
     try { await idInit(); } catch(e){ console.error(e); }
     try { actEcouter(); } catch(e){ console.error(e); }
+    try { tpeEcouter(); } catch(e){ console.error(e); }
     syncBadgeEtat();
 
     exSubscribe("session/");
@@ -13599,6 +13611,12 @@
         return;
       }
       if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting) avant le règlement."); showDTab("posting"); return; }
+      var folioSel = ($("d-p-folio") && $("d-p-folio").value) || "1";
+      /* séance commune : carte, espèces et ANCV passent par le terminal de la formatrice */
+      if (tpeEnLigne() && !estFormatrice() && TPE_MOYENS.indexOf(moyen) >= 0 && montant > 0){
+        if (tpeAttente(r).length){ toast("Une demande de paiement est déjà en attente pour ce dossier."); return; }
+        tpeDemander(r, montant, moyen, folioSel); return;
+      }
       var pay = {montant:montant, moyen:moyen};
       if ($("d-p-folio") && $("d-p-folio").value && $("d-p-folio").value !== "1") pay.folio = $("d-p-folio").value;
       /* versé avant l'arrivée du client : ce sont des arrhes, déduites du total au règlement */
@@ -14032,6 +14050,161 @@
     });
   }
 
+  /* ================= TERMINAL DE PAIEMENT SIMULÉ =================
+     En séance commune, quand une réceptionniste encaisse par carte bancaire, en espèces ou en chèques-vacances ANCV,
+     le PMS envoie une demande à la formatrice. Carte : la formatrice accepte, refuse ou signale une carte muette ;
+     le règlement n'est enregistré qu'une fois accepté. Espèces et ANCV : la formatrice indique le montant remis ;
+     la réceptionniste rend la monnaie (et la note) s'il y a trop, ou demande le reste s'il manque. */
+  var TPE_MOYENS = ["Carte bancaire", "Espèces", "ANCV"];
+  app.tpe = app.tpe || [];
+  var TPE = {vus:{}, encours:{}, rendusVus:{}, reduit:false};
+  function tpeEnLigne(){ return !!(SYNC.actif && SYNC.db && window.__CHR_COMPTES && !SYNC.vue); }
+  function tpeMoi(){ return (SYNC.moi && SYNC.moi.login) || ""; }
+  function tpeMoyenLib(m){ return m === "ANCV" ? "chèques-vacances ANCV" : (m === "Espèces" ? "espèces" : "carte bancaire"); }
+  function tpePost(action, corps){
+    return fetch("/api/tpe/" + action, {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify(corps)})
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erreur || ("erreur " + r.status)); return j; }); });
+  }
+  function tpeDemander(r, montant, moyen, folio){
+    var c = r.client || {};
+    tpePost("demande", {resId:r.id, client:(c.civ + " " + c.prenom + " " + c.nom).trim(), room:r.room, montant:montant, moyen:moyen, folio:folio || "1"})
+      .then(function(){ toast("Demande de paiement de " + eur(montant) + " (" + tpeMoyenLib(moyen) + ") envoyée à la formatrice. Attendez sa réponse."); })
+      .catch(function(e){ toast("La demande de paiement n'est pas partie : " + e.message + "."); });
+  }
+  function tpeEcouter(){
+    if (!SYNC.db || TPE.ecoute) return; TPE.ecoute = true;
+    SYNC.db.doc("tpe/demandes").onSnapshot(function(snap){
+      var d = snap.exists ? (snap.data() || {}) : {};
+      app.tpe = Array.isArray(d.v) ? d.v : [];
+      try { tpeRenderFormatrice(); } catch(e){ console.error(e); }
+      try { tpeTraiter(); } catch(e){ console.error(e); }
+      try { var r = currentRes(); if (app.view === "detail" && r) tpeRenderDossier(r); } catch(e){}
+    });
+  }
+  /* ---------- côté réceptionniste ---------- */
+  function tpeAttente(r){ return (app.tpe || []).filter(function(d){ return d.resId === r.id && d.login === tpeMoi() && d.statut === "attente"; }); }
+  function tpeRenderDossier(r){
+    var host = $("d-tpe"); if (!host) return;
+    var L = tpeEnLigne() ? tpeAttente(r) : [];
+    host.hidden = !L.length;
+    host.innerHTML = L.map(function(d){ return "<div class='tpe-att'>⏳ Demande de <b>" + eur(d.montant) + "</b> en " + tpeMoyenLib(d.moyen) + " envoyée à " + new Date(d.t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) +
+      " : en attente de la formatrice. <button type='button' class='btn btn-ghost btn-sm' data-tpeannul='" + d.id + "'>Annuler la demande</button></div>"; }).join("");
+    Array.prototype.forEach.call(host.querySelectorAll("[data-tpeannul]"), function(b){ b.onclick = function(){ tpePost("annuler", {id:b.getAttribute("data-tpeannul")}).catch(function(e){ toast(e.message); }); }; });
+    if ($("d-encaisserBtn")) $("d-encaisserBtn").disabled = L.length > 0 || r.status === "annulee" || r.status === "noshow" || postRequis(r).length > 0;
+  }
+  function tpeEnregistrer(r, d, montant, moyen, extra){
+    if (!r || (r.paiements || []).some(function(p){ return p.tpe === d.id + (extra && extra.rendu ? "r" : ""); })) return false;
+    var pay = {montant:montant, moyen:moyen, tpe:d.id + (extra && extra.rendu ? "r" : ""), date:hotelISO()};
+    if (d.folio && d.folio !== "1") pay.folio = d.folio;
+    if (extra && extra.rendu){ pay.rendu = true; pay.note = "Monnaie rendue"; }
+    else if (r.status === "confirmee" && montant > 0){ pay.type = "arrhes"; pay.note = "Arrhes encaissées avant l'arrivée"; }
+    r.paiements.push(pay);
+    logCaisse(r, montant, moyen, "encaissement");
+    return true;
+  }
+  function tpeModal(html, boutons){
+    var o = $("tpeModal");
+    if (!o){ o = document.createElement("div"); o.id = "tpeModal"; o.className = "modal-overlay"; o.innerHTML = "<div class='modal-box tpe-modal' role='dialog' aria-modal='true' aria-labelledby='tpeModalT'></div>"; document.body.appendChild(o); }
+    o.hidden = false; o.firstChild.innerHTML = html + "<div class='modal-actions'>" + boutons + "</div>";
+    var f = o.querySelector("input, button"); if (f) f.focus();
+    return o.firstChild;
+  }
+  function tpeFermer(){ var o = $("tpeModal"); if (o) o.hidden = true; }
+  function tpeTraiter(){
+    if (!tpeEnLigne() || estFormatrice()) return;
+    var moi = tpeMoi();
+    (app.tpe || []).forEach(function(d){
+      if (d.login !== moi || d.applique || d.statut === "attente" || d.statut === "annulee" || TPE.encours[d.id]) return;
+      var r = resParId(d.resId); if (!r) return;
+      TPE.encours[d.id] = true;
+      var qui = d.client + " · chambre " + d.room, appl = function(rendu){ tpePost("appliquer", rendu != null ? {id:d.id, rendu:rendu} : {id:d.id}).catch(function(){}); };
+      if (d.statut === "valide"){
+        if (tpeEnregistrer(r, d, d.montant, "Carte bancaire")) refreshAll();
+        appl();
+        tpeModal("<h3 id='tpeModalT'>✅ Paiement accepté</h3><p>" + eur(d.montant) + " par carte bancaire pour " + clEsc(qui) + ". Le règlement est enregistré dans le dossier.</p>", "<button type='button' class='btn btn-primary' id='tpeOk'>OK</button>");
+        $("tpeOk").onclick = tpeFermer;
+      } else if (d.statut === "refuse" || d.statut === "muette"){
+        appl();
+        tpeModal(d.statut === "refuse"
+          ? "<h3 id='tpeModalT'>❌ Paiement refusé</h3><p>Le paiement de " + eur(d.montant) + " par carte est refusé par la banque. Rien n'est encaissé. Annoncez-le avec tact au client et proposez une autre carte ou un autre moyen de paiement.</p>"
+          : "<h3 id='tpeModalT'>📵 Carte muette</h3><p>La carte ne répond pas (puce illisible ou carte abîmée) : le paiement de " + eur(d.montant) + " n'est pas passé. Proposez de réessayer avec une autre carte ou un autre moyen de paiement.</p>",
+          "<button type='button' class='btn btn-primary' id='tpeOk'>OK</button>");
+        $("tpeOk").onclick = tpeFermer;
+      } else if (d.statut === "remis"){
+        var donne = d.donne, diff = Math.round((donne - d.montant) * 100) / 100, lib = tpeMoyenLib(d.moyen);
+        if (diff > 0.001){
+          var box = tpeModal("<h3 id='tpeModalT'>💶 Le client vous remet " + eur(donne) + "</h3><p>" + clEsc(qui) + " : montant à régler <b>" + eur(d.montant) + "</b>, reçu <b>" + eur(donne) + "</b> en " + lib + ".</p>" +
+            "<p>Il y a trop : rendez la monnaie au client, puis notez le montant rendu.</p>" +
+            "<div class='field'><label for='tpeRendu'>Monnaie rendue (€)</label><input id='tpeRendu' type='number' step='0.01' min='0' inputmode='decimal'></div><p class='hint' id='tpeRenduErr' hidden></p>",
+            "<button type='button' class='btn btn-primary' id='tpeRenduOk'>J'ai rendu la monnaie</button>");
+          $("tpeRenduOk").onclick = function(){
+            var v = parseFloat(String($("tpeRendu").value).replace(",", "."));
+            if (isNaN(v) || v < 0){ var e = $("tpeRenduErr"); e.hidden = false; e.textContent = "Indiquez le montant que vous rendez (0 si vous ne rendez rien)."; return; }
+            v = Math.round(v * 100) / 100;
+            var ok1 = tpeEnregistrer(r, d, donne, d.moyen);
+            if (v > 0) tpeEnregistrer(r, d, -v, "Espèces", {rendu:true});
+            if (ok1) refreshAll();
+            appl(v); tpeFermer();
+            toast(v === diff ? "Monnaie rendue : " + eur(v) + ". Le règlement est enregistré." : "Monnaie rendue : " + eur(v) + " (il fallait " + eur(diff) + "). Vérifiez le solde du dossier.");
+          };
+          return;
+        }
+        if (tpeEnregistrer(r, d, donne, d.moyen)) refreshAll();
+        appl();
+        var manque = Math.round((d.montant - donne) * 100) / 100;
+        tpeModal(manque > 0.001
+          ? "<h3 id='tpeModalT'>💶 Il manque " + eur(manque) + "</h3><p>" + clEsc(qui) + " : montant demandé " + eur(d.montant) + ", reçu " + eur(donne) + " en " + lib + ". Les " + eur(donne) + " sont enregistrés.</p><p><b>Pour le reste (" + eur(manque) + ")</b> : renvoyez une demande de paiement, ou choisissez un autre moyen de paiement.</p>"
+          : "<h3 id='tpeModalT'>💶 Paiement reçu</h3><p>" + eur(donne) + " en " + lib + " pour " + clEsc(qui) + ". Le compte est juste, le règlement est enregistré.</p>",
+          "<button type='button' class='btn btn-primary' id='tpeOk'>OK</button>");
+        $("tpeOk").onclick = tpeFermer;
+      }
+    });
+  }
+  /* ---------- côté formatrice : fenêtre flottante ---------- */
+  function tpeBip(){
+    try { var C = window.AudioContext || window.webkitAudioContext; if (!C) return; var c = TPE.audio || (TPE.audio = new C());
+      [0, 0.18].forEach(function(dt){ var o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(c.destination); o.start(c.currentTime + dt); o.stop(c.currentTime + dt + 0.12); });
+    } catch(e){}
+  }
+  function tpeRenderFormatrice(){
+    var box = $("tpeBox");
+    if (!tpeEnLigne() || !estFormatrice()){ if (box) box.hidden = true; return; }
+    if (!box){ box = document.createElement("section"); box.id = "tpeBox"; box.className = "tpe-box"; box.setAttribute("aria-label", "Terminal de paiement"); document.body.appendChild(box); }
+    var att = (app.tpe || []).filter(function(d){ return d.statut === "attente"; });
+    var rendus = (app.tpe || []).filter(function(d){ return d.applique && d.rendu > 0 && !TPE.rendusVus[d.id] && Date.now() - d.t < 3600 * 1000; });
+    var neuf = att.some(function(d){ return !TPE.vus[d.id]; });
+    att.forEach(function(d){ TPE.vus[d.id] = true; });
+    if (neuf){ tpeBip(); TPE.reduit = false; }
+    box.hidden = !att.length && !rendus.length;
+    if (box.hidden) return;
+    var h = function(t){ return new Date(t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}); };
+    box.innerHTML = "<div class='tpe-h'><b>💳 Terminal de paiement</b> <span class='tpe-n'>" + att.length + " demande" + (att.length > 1 ? "s" : "") + "</span>" +
+        "<button type='button' class='btn btn-ghost btn-sm' id='tpeReduire' aria-expanded='" + !TPE.reduit + "'>" + (TPE.reduit ? "Ouvrir" : "Réduire") + "</button></div>" +
+      (TPE.reduit ? "" : att.map(function(d){
+        var carte = d.moyen === "Carte bancaire";
+        return "<div class='tpe-d'><div><b>" + clEsc(d.nom) + "</b> · ch. " + clEsc(d.room) + " · " + clEsc(d.client) + " · " + h(d.t) + "</div>" +
+          "<div class='tpe-m'>" + eur(d.montant) + " <span>" + tpeMoyenLib(d.moyen) + "</span></div>" +
+          (carte ? "<div class='tpe-b'><button type='button' class='btn btn-primary btn-sm' data-tpe='" + d.id + "' data-st='valide'>✓ Paiement accepté</button>" +
+                   "<button type='button' class='btn btn-ghost btn-sm' data-tpe='" + d.id + "' data-st='refuse'>✗ Paiement refusé</button>" +
+                   "<button type='button' class='btn btn-ghost btn-sm' data-tpe='" + d.id + "' data-st='muette'>📵 Carte muette</button></div>"
+                 : "<div class='tpe-b'><label for='tpeDonne-" + d.id + "'>Montant que vous remettez (€)</label><input id='tpeDonne-" + d.id + "' type='number' step='0.01' min='0' value='" + d.montant.toFixed(2) + "'>" +
+                   "<button type='button' class='btn btn-primary btn-sm' data-tpe='" + d.id + "' data-st='remis'>Remettre</button></div>") + "</div>";
+      }).join("") + rendus.map(function(d){
+        var attendu = Math.round(((d.donne || 0) - d.montant) * 100) / 100;
+        return "<div class='tpe-d tpe-rendu'><div><b>" + clEsc(d.nom) + "</b> vous rend <b>" + eur(d.rendu) + "</b> (monnaie attendue : " + eur(attendu) + ")" + (Math.abs(attendu - d.rendu) > 0.001 ? " ⚠" : " ✓") + "</div>" +
+          "<button type='button' class='btn btn-ghost btn-sm' data-tpevu='" + d.id + "'>Vu</button></div>";
+      }).join(""));
+    $("tpeReduire").onclick = function(){ TPE.reduit = !TPE.reduit; tpeRenderFormatrice(); };
+    Array.prototype.forEach.call(box.querySelectorAll("[data-tpevu]"), function(b){ b.onclick = function(){ TPE.rendusVus[b.getAttribute("data-tpevu")] = true; tpeRenderFormatrice(); }; });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-tpe]"), function(b){ b.onclick = function(){
+      var id = b.getAttribute("data-tpe"), st = b.getAttribute("data-st"), corps = {id:id, statut:st};
+      if (st === "remis"){ var v = parseFloat(String($("tpeDonne-" + id).value).replace(",", ".")); if (!(v > 0)){ toast("Indiquez le montant que vous remettez."); return; } corps.donne = Math.round(v * 100) / 100; }
+      b.disabled = true;
+      tpePost("reponse", corps).then(function(){ toast({valide:"Paiement accepté", refuse:"Paiement refusé", muette:"Carte muette", remis:"Montant remis"}[st] + " : réponse envoyée."); })
+        .catch(function(e){ b.disabled = false; toast("Réponse non envoyée : " + e.message + "."); });
+    }; });
+  }
+
   /* Règlement : total du séjour, arrhes déduites, autres règlements, reste à payer. */
   function reglRecap(r, b){
     var host = $("d-reglRecap"); if (!host) return;
@@ -14272,6 +14445,7 @@
     } else { factHint.hidden = true; factHint.textContent = ""; }
     $("d-factureBtn").disabled = (b.due < -0.001) || !canInv || postRequis(r).length > 0;
     $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow") || postRequis(r).length > 0;
+    tpeRenderDossier(r);
 
     var dAmt = debtorAmount(r);
     var debtRow = $("d-debtRow");

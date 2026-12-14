@@ -125,6 +125,7 @@ function peutEcrire(chemin, qui) {
   if (chemin === 'session/examens') return !!qui.proprio;
   /* Journal : chacune complète le sien ; seule la formatrice (admin) peut écrire celui des autres (l'effacer). */
   if (chemin.startsWith('journal/')) return chemin.slice(8) === qui.login || !!qui.admin;
+  if (chemin.startsWith('tpe/')) return false; /* terminal de paiement : seulement par /api/tpe/... */
   if (chemin.startsWith('session/') && !qui.proprio && enExamen(qui.nom)) return false;
   return peutLire(chemin, qui);
 }
@@ -344,6 +345,40 @@ const serveur = http.createServer(async (req, res) => {
       diffuser('doc', { path: chemin, data: docs[chemin] });
       console.log(`[chr-pms] journal : ${cle} +${ev.length}`);
       return json(res, 200, { ok: true, cle, n: ev.length });
+    }
+    /* Terminal de paiement simulé : la réceptionniste envoie une demande, la formatrice répond
+       (carte : acceptée, refusée ou carte muette ; espèces et ANCV : montant remis), puis le poste
+       de la réceptionniste enregistre le règlement et signale la monnaie rendue. */
+    if (p.startsWith('/api/tpe/') && req.method === 'POST') {
+      let b; try { b = JSON.parse(await corps(req, 16 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
+      const doc = docs['tpe/demandes'] && Array.isArray(docs['tpe/demandes'].v) ? docs['tpe/demandes'] : { v: [] };
+      const trouve = (id) => doc.v.find((x) => x.id === String(id || ''));
+      const num = (x) => Math.round(Number(x) * 100) / 100;
+      const action = p.slice('/api/tpe/'.length);
+      let d;
+      if (action === 'demande') {
+        const montant = num(b.montant), moyen = ['Carte bancaire', 'Espèces', 'ANCV'].includes(b.moyen) ? b.moyen : null;
+        if (!moyen || !(montant > 0) || montant > 100000) return json(res, 400, { erreur: 'montant ou moyen' });
+        d = { id: crypto.randomBytes(6).toString('hex'), t: Date.now(), login: moi.login, nom: moi.nom, resId: String(b.resId || '').slice(0, 40),
+          client: String(b.client || '').slice(0, 80), room: String(b.room || '').slice(0, 10), folio: String(b.folio || '1').slice(0, 4),
+          montant, moyen, statut: 'attente', donne: null, rendu: null, applique: false };
+        doc.v = doc.v.filter((x) => Date.now() - x.t < 12 * 3600 * 1000).concat([d]).slice(-200);
+      } else if (action === 'reponse') {
+        if (!moi.proprio) return json(res, 403, { erreur: 'Réservé à la formatrice.' });
+        d = trouve(b.id); if (!d || d.statut !== 'attente') return json(res, 409, { erreur: 'demande déjà traitée' });
+        const statut = ['valide', 'refuse', 'muette', 'remis'].includes(b.statut) ? b.statut : null;
+        if (!statut) return json(res, 400, { erreur: 'statut' });
+        if (statut === 'remis') { const donne = num(b.donne); if (!(donne > 0)) return json(res, 400, { erreur: 'montant remis' }); d.donne = donne; }
+        d.statut = statut; d.repondu = Date.now(); d.par = moi.nom;
+      } else if (action === 'appliquer' || action === 'annuler') {
+        d = trouve(b.id); if (!d || (d.login !== moi.login && !moi.proprio)) return json(res, 404, { erreur: 'demande' });
+        if (action === 'annuler') { if (d.statut !== 'attente') return json(res, 409, { erreur: 'déjà traitée' }); d.statut = 'annulee'; }
+        else { d.applique = true; if (b.rendu != null) d.rendu = num(b.rendu); }
+      } else return json(res, 404, { erreur: 'action' });
+      docs['tpe/demandes'] = { v: doc.v, maj: Date.now() }; sauverDocs();
+      diffuser('doc', { path: 'tpe/demandes', data: docs['tpe/demandes'] });
+      console.log(`[chr-pms] terminal : ${action} ${d.moyen} ${d.montant} € (${d.login}) → ${d.statut}`);
+      return json(res, 200, { ok: true, demande: d });
     }
     if (p === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SECU });
