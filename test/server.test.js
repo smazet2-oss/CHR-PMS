@@ -182,3 +182,16 @@ test('réinitialisation réservée à la formatrice : jeton exigé pour effacer 
   const j = await (await fetch(base + '/api/sauvegarde', { method: 'POST', headers: H, body: JSON.stringify({ raison: 'journal' }) })).json();
   assert.ok(j.fichier.includes('_journal_') && !j.jeton);
 });
+test('journal des manipulations : rangé au nom du compte connecté, lu par la formatrice seule', async () => {
+  const s = await login('stephanie', 'a', '10.6.6.1');
+  await fetch(base + '/api/admin/comptes', { method: 'POST', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-chr': '1' }, body: JSON.stringify({ nom: 'Léa', login: 'lea', pass: 'secret2' }) });
+  const f = await login('lea', 'secret2', '10.6.6.2'); assert.strictEqual(f.status, 303);
+  const ev = [{ t: Date.now(), h: '10:00:00', j: 'Lun 14/12', a: '🛎️ Check-in — n° 1 · TEST', id: '1', s: 'Séance commune' }];
+  const r = await fetch(base + '/api/journal', { method: 'POST', headers: { cookie: f.cookie, 'content-type': 'application/json', 'x-chr': '1' }, body: JSON.stringify({ ev }) });
+  assert.strictEqual(r.status, 200); assert.strictEqual((await r.json()).cle, 'lea');
+  const lu = await (await fetch(base + '/api/doc?path=journal/lea', { headers: { cookie: s.cookie } })).json();
+  assert.ok(lu.exists); assert.strictEqual(lu.data.v.at(-1).a, ev[0].a);
+  const rs = await fetch(base + '/api/journal', { method: 'POST', headers: { cookie: s.cookie, 'content-type': 'application/json', 'x-chr': '1' }, body: JSON.stringify({ ev }) });
+  assert.strictEqual((await rs.json()).cle, 'formatrice');
+  assert.strictEqual((await fetch(base + '/api/doc?path=journal/formatrice', { headers: { cookie: f.cookie } })).status, 403);
+});

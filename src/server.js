@@ -175,8 +175,16 @@ ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button type="submit">Se conne
 }
 
 let PMS_HTML = null;
+/* Version du PMS : change à chaque mise en ligne. Un poste resté sur une ancienne page le voit et demande de recharger. */
+function versionPms() {
+  return crypto.createHash('sha1').update(fs.readFileSync(path.join(PUBLIC, 'pms.html'))).update(fs.readFileSync(path.join(PUBLIC, 'shim.js'))).digest('hex').slice(0, 10);
+}
+let VERSION = versionPms();
 function pms() {
-  if (!PMS_HTML || !PROD) PMS_HTML = fs.readFileSync(path.join(PUBLIC, 'pms.html'), 'utf8').replace('<head>', '<head><script src="/shim.js"></script>');
+  if (!PMS_HTML || !PROD) {
+    if (!PROD) VERSION = versionPms();
+    PMS_HTML = fs.readFileSync(path.join(PUBLIC, 'pms.html'), 'utf8').replace('<head>', `<head><script>window.__CHR_VER=${JSON.stringify(VERSION)};</script><script src="/shim.js"></script>`);
+  }
   return PMS_HTML;
 }
 
@@ -321,11 +329,27 @@ const serveur = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true });
       }
     }
+    /* Journal des manipulations : le poste envoie ses manipulations, le serveur les range au nom du compte connecté
+       (la formatrice sous « formatrice »), les enregistre et les diffuse aussitôt. Aucun poste ne peut écrire au nom d'un autre. */
+    if (p === '/api/journal' && req.method === 'POST') {
+      let b; try { b = JSON.parse(await corps(req, 256 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
+      const cle = moi.admin ? 'formatrice' : moi.login, chemin = 'journal/' + cle;
+      if (!CHEMIN_OK.test(chemin)) return json(res, 400, { erreur: 'chemin' });
+      const ev = (Array.isArray(b && b.ev) ? b.ev : []).slice(0, 200).filter((e) => e && typeof e.a === 'string').map((e) => ({
+        t: Number(e.t) || Date.now(), h: String(e.h || '').slice(0, 8), j: String(e.j || '').slice(0, 24), a: e.a.slice(0, 400),
+        id: e.id ? String(e.id).slice(0, 40) : null, s: String(e.s || '').slice(0, 30) }));
+      if (!ev.length) return json(res, 200, { ok: true, cle, n: 0 });
+      const avant = docs[chemin] && Array.isArray(docs[chemin].v) ? docs[chemin].v : [];
+      docs[chemin] = { v: avant.concat(ev).slice(-600), maj: Date.now() }; sauverDocs();
+      diffuser('doc', { path: chemin, data: docs[chemin] });
+      console.log(`[chr-pms] journal : ${cle} +${ev.length}`);
+      return json(res, 200, { ok: true, cle, n: ev.length });
+    }
     if (p === '/api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SECU });
       const id = crypto.randomBytes(8).toString('hex');
       clients.set(id, { res, login: moi.login, nom: moi.nom, proprio: !!moi.proprio, presence: {}, depuis: Date.now() });
-      envoyer(res, 'hello', { peer: id });
+      envoyer(res, 'hello', { peer: id, ver: VERSION });
       diffuserPresents();
       req.on('close', () => { clients.delete(id); diffuserPresents(); });
       return;

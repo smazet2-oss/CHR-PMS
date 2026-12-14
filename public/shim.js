@@ -13,7 +13,10 @@
     var es = new EventSource('/api/events');
     es.addEventListener('hello', function (e) {
       var reconnexion = !!peer;
-      peer = JSON.parse(e.data).peer; pretPeer(peer); if (moiPres) envoyerPres();
+      var h = JSON.parse(e.data);
+      peer = h.peer; pretPeer(peer); if (moiPres) envoyerPres();
+      /* Le site a été mis à jour pendant que cette page était ouverte : on demande de recharger. */
+      if (h.ver && window.__CHR_VER && h.ver !== window.__CHR_VER) bandeauMaj();
       /* Connexion revenue après une coupure : on relit tout ce qui est suivi, pour ne rien manquer de ce qui a changé entre-temps. */
       if (reconnexion) Object.keys(abonnes).forEach(recharger);
     });
@@ -28,6 +31,14 @@
   }
   relancer();
 
+  function bandeauMaj() {
+    if (document.getElementById('chrMaj')) return;
+    var b = document.createElement('div'); b.id = 'chrMaj'; b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:10000;background:#c9a24a;color:#0f2742;font:600 14px system-ui;padding:10px 16px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px)';
+    b.innerHTML = '<span>Le PMS a été mis à jour. Rechargez la page pour continuer (touche F5).</span>';
+    var k = document.createElement('button'); k.type = 'button'; k.textContent = 'Recharger'; k.style.cssText = 'font:700 13px system-ui;background:#0f2742;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer';
+    k.onclick = function () { location.reload(); }; b.appendChild(k); document.body.appendChild(b);
+  }
   var moiPres = null;
   function envoyerPres() {
     return attente.then(function () { var p = peer; return fetch('/api/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ peer: p, patch: moiPres }) }); });

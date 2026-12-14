@@ -442,6 +442,9 @@
   .jr-tab tr.jr-neuf td{ animation:jrNeuf 6s ease-out 1; }
   @keyframes jrNeuf{ 0%,40%{ background:var(--warn-bg); } 100%{ background:transparent; } }
   @media (prefers-reduced-motion:reduce){ .jr-tab tr.jr-neuf td{ animation:none; background:var(--warn-bg); } }
+  .jr-postes{ font-size:13px; margin:0 0 12px; display:flex; gap:6px; flex-wrap:wrap; align-items:baseline; }
+  .jr-postes ul{ list-style:none; margin:0; padding:0; display:flex; gap:6px 14px; flex-wrap:wrap; }
+  .jr-poste.ok{ color:var(--good); } .jr-poste.ko{ color:var(--bad); font-weight:600; } .jr-poste.warn{ color:var(--warn); }
   .jr-cartes{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; margin:0 0 12px; }
   .jr-carte{ display:flex; flex-direction:column; gap:2px; text-align:left; font-family:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-left:5px solid; border-radius:10px; padding:8px 11px; cursor:pointer; }
   .jr-carte.on{ outline:2px solid var(--accent); }
@@ -12109,8 +12112,29 @@
     var k = actKey(), now = new Date(), hh = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
     var list = (app.actAll[k] || []).concat(ev.map(function(e){ return {t:Date.now(), h:hh, j:CONFIG.dateLabels[CONFIG.today], a:e.a, id:e.id || null, s:actSession()}; })).slice(-600);
     app.actAll[k] = list;
-    if (SYNC.actif && SYNC.db && !SYNC.lectureSeule) SYNC.db.doc("journal/" + k).set({v:list, maj:Date.now()}).catch(function(){});
+    /* Site en ligne : le serveur range les manipulations au nom du compte connecté et les diffuse à la formatrice. */
+    if (SYNC.actif && SYNC.db && !SYNC.lectureSeule && !SYNC.vue){
+      app.actAttente = (app.actAttente || []).concat(list.slice(-ev.length));
+      actEnvoyer();
+    }
     if (app.view === "journal") renderJournal();
+  }
+  /* Envoi au serveur, avec nouvel essai toutes les 5 s tant que ça échoue (coupure réseau, serveur en redémarrage). */
+  function actEnvoyer(){
+    if (app.actEnvoi || !(app.actAttente && app.actAttente.length)) return;
+    var lot = app.actAttente.slice(0, 200); app.actEnvoi = true;
+    fetch("/api/journal", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify({ev:lot})})
+      .then(function(r){ if (!r.ok) throw new Error("erreur " + r.status); app.actAttente = app.actAttente.slice(lot.length); SYNC.actErr = null; })
+      .catch(function(e){ SYNC.actErr = String((e && e.message) || e); console.warn("Journal non enregistré :", SYNC.actErr); })
+      .then(function(){ app.actEnvoi = false; actPresence(); if (!SYNC.actErr && app.actAttente.length) actEnvoyer(); });
+  }
+  setInterval(function(){ try { actEnvoyer(); } catch(e){} }, 5000);
+  /* Chaque poste indique à la formatrice sa version de page et si son journal part bien. */
+  function actPresence(){
+    if (!SYNC.room) return;
+    var p = {ver:window.__CHR_VER || "", jerr:SYNC.actErr || null, jatt:(app.actAttente || []).length || null};
+    var cle = JSON.stringify(p); if (cle === SYNC.actPres) return; SYNC.actPres = cle;
+    SYNC.room.presence(p).catch(function(){});
   }
   /* Filet de sécurité : certaines actions ne passent pas par refreshAll ; on compare aussi toutes les 2 s. */
   setTimeout(function(){ try { if (!app._actSnap) actDiff(); } catch(e){} }, 0);
@@ -12156,6 +12180,20 @@
     actEcouterConnexions();
   }
   /* La formatrice écoute aussi les comptes qui se connectent après l'ouverture de sa page. */
+  /* État des postes connectés, pour la formatrice : page à jour ou non, journal bien envoyé ou non. */
+  function actPostesHtml(){
+    var ps = (SYNC.room && SYNC.room.peers) ? SYNC.room.peers() : [], vus = {}, L = [];
+    ps.forEach(function(p){
+      if (p.isMe) return;
+      var l = String(p.by || "").replace(/^u_/, ""), pr = p.presence || {}, nom = (typeof pr.qui === "string" && pr.qui) || actNom(l);
+      var etat = !pr.ver || (window.__CHR_VER && pr.ver !== window.__CHR_VER) ? {c:"ko", t:"ancienne page : doit appuyer sur F5"} :
+                 pr.jerr ? {c:"ko", t:"journal non enregistré (" + pr.jerr + ")"} :
+                 pr.jatt ? {c:"warn", t:pr.jatt + " en attente d'envoi"} : {c:"ok", t:"à jour"};
+      var k = nom + "|" + etat.t; if (vus[k]) return; vus[k] = 1;
+      L.push("<li class='jr-poste " + etat.c + "'><b>" + clEsc(nom) + "</b> : " + (etat.c === "ok" ? "✓ " : "⚠ ") + clEsc(etat.t) + "</li>");
+    });
+    return "<div class='jr-postes'><span>Postes connectés :</span>" + (L.length ? "<ul>" + L.join("") + "</ul>" : " <i>aucun autre poste pour l'instant.</i>") + "</div>";
+  }
   function actEcouterConnexions(){
     if (ACT_ECOUTE._peers || !SYNC.room || !SYNC.room.onPeers || !estFormatrice()) return;
     ACT_ECOUTE._peers = true;
@@ -12163,6 +12201,7 @@
       ((e && e.peers) || []).forEach(function(p){ var l = String(p.by || "").replace(/^u_/, "");
         var c = (window.__CHR_COMPTES || []).filter(function(x){ return x.login === l; })[0];
         if (l && !p.isMe && !(c && c.proprio) && l !== (SYNC.moi && SYNC.moi.login)) actAjouterCle(l); });
+      if (app.view === "journal" && !(document.activeElement && /^jr/.test(document.activeElement.id || ""))) renderJournal();
     });
   }
   function actEffacer(){
@@ -12243,7 +12282,7 @@
     host.insertAdjacentHTML("afterbegin", "<p class='jr-live" + (connecte ? "" : " off") + "' role='status'>" + (connecte ?
       "<span class='jr-dot' aria-hidden='true'></span> En direct : les manipulations des participantes s'affichent ici dans les secondes qui suivent." +
         (app.actRecu ? " Dernière reçue à " + new Date(app.actRecu).toLocaleTimeString("fr-FR") + "." : "")
-      : "Poste seul : seul le journal de ce poste est affiché.") + "</p>");
+      : "Poste seul : seul le journal de ce poste est affiché.") + "</p>" + (connecte ? actPostesHtml() : ""));
     var vus = app.actVus, neufs = {};
     all.forEach(function(x){ neufs[x.k + "@" + x.e.t + "@" + x.e.a] = 1; });
     if (vus){ var trs = host.querySelectorAll(".jr-tab tbody tr");
@@ -12373,8 +12412,8 @@
   /* Réception : on applique l'état distant sans le republier, puis on rafraîchit l'écran. */
   function syncApply(p, valeur, json){
     SYNC.dernier[p.k] = json;
+    try { actDiff(); } catch(e){}   /* d'abord noter les manipulations de ce poste pas encore relevées */
     SYNC.applique = true;
-    try { actDiff(); } catch(e){}
     try { p.set(valeur); } finally { SYNC.applique = false; }
     app._actSilent = true;
     renderAllFromRemote();
@@ -12418,7 +12457,7 @@
     /* Présence : savoir combien de personnes travaillent en même temps sur la session. */
     try { SYNC.room = await claude.use("room"); } catch(e){ SYNC.room = null; }
     if (SYNC.room){
-      SYNC.room.presence(SYNC.moi ? {ouvert: Date.now(), qui: SYNC.moi.nom} : {ouvert: Date.now()});
+      SYNC.room.presence(SYNC.moi ? {ouvert: Date.now(), qui: SYNC.moi.nom, ver: window.__CHR_VER || ""} : {ouvert: Date.now(), ver: window.__CHR_VER || ""});
       try { actEcouterConnexions(); } catch(e){ console.error(e); }
       SYNC.room.onPeers(function(peers){
         SYNC.peers = (peers && peers.length) ? peers.length : 1;
