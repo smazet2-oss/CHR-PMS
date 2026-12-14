@@ -2614,6 +2614,7 @@
 
           <div class="actions">
             <button class="btn btn-primary" id="checkinBtn" type="button">Effectuer le check-in</button>
+            <button class="btn btn-ghost" id="ciAnnulBtn" type="button" hidden>↩️ Annuler le check-in <span id="ciAnnulSec" class="num"></span></button>
             <button class="btn btn-primary" id="checkoutBtn" type="button">Effectuer le check-out</button>
             <button class="btn btn-ghost" id="noshowBtn" type="button" hidden>Marquer en no-show</button>
             <button class="btn btn-ghost" id="cancelResBtn" type="button" hidden>Annuler la réservation</button>
@@ -9349,13 +9350,38 @@
     });
   });
 
+  /* ---------- Annuler le check-in : possible 2 minutes après, tant qu'aucun règlement, posting ni consommation ---------- */
+  var CI_DELAI = 2 * 60 * 1000;
+  function ciMarquer(r){ r.checkinTs = Date.now(); r.checkinNbPay = (r.paiements || []).length; r.checkinNbX = (r.extras || []).length; }
+  function ciReste(r){
+    if (!r || r.status !== "encours" || !r.checkinTs) return 0;
+    if (Object.keys(r.postes || {}).length || (r.paiements || []).length > (r.checkinNbPay || 0) || (r.extras || []).length > (r.checkinNbX || 0) || (r.facture && r.facture.numero)) return 0;
+    return Math.max(0, CI_DELAI - (Date.now() - r.checkinTs));
+  }
+  function ciAnnuler(r){
+    if (!ciReste(r)){ toast("Annulation impossible : plus de 2 minutes après le check-in, ou un règlement, un posting ou une consommation a déjà été enregistré."); refreshAll(); return; }
+    r.status = "confirmee"; delete r.checkinJour; delete r.checkinTs; delete r.checkinNbPay; delete r.checkinNbX;
+    r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Check-in annulé (erreur de saisie) : le dossier revient en arrivée."}]);
+    refreshAll(); toast("Check-in annulé : " + r.client.civ + " " + r.client.nom + " (chambre " + r.room + ") revient dans les arrivées du jour.");
+  }
+  function ciMajBouton(r){
+    var b = $("ciAnnulBtn"); if (!b) return;
+    var reste = ciReste(r);
+    b.hidden = !reste;
+    if (reste){ var sec = Math.ceil(reste / 1000); $("ciAnnulSec").textContent = "(" + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") + ")"; }
+  }
+  setInterval(function(){
+    try { if (app.view === "detail"){ var r = currentRes(); if (r) ciMajBouton(r); } } catch(e){}
+    try { Array.prototype.forEach.call(document.querySelectorAll("[data-ciannul]"), function(b){ var r = resParId(b.getAttribute("data-ciannul")); if (!ciReste(r)) b.remove(); }); } catch(e){}
+  }, 1000);
+
   /* Check-in rapide depuis l'onglet Check-in : mêmes règles que le bouton du dossier. */
   function quickCheckin(id){
     var r = app.reservations.filter(function(x){ return x.id===id; })[0];
     if (!r || !isPendingArrival(r)){ toast("Ce dossier n'est plus en arrivée du jour."); refreshAll(); return; }
     if (!r.room){ toast("Aucune chambre affectée (surbooking) : affectez une chambre avant le check-in."); openSurbook(r.id); return; }
     if (grCheckinBlock(r)) return;
-    r.status = "encours"; r.checkinJour = CONFIG.today;
+    r.status = "encours"; r.checkinJour = CONFIG.today; ciMarquer(r);
     refreshAll();
     var due = balanceOf(r).due;
     toast("Check-in effectué : "+r.client.civ+" "+r.client.prenom+" "+r.client.nom+", chambre "+r.room+" → In house."+(due>0.001 ? " Solde à régler : "+eur(due)+"." : ""));
@@ -13285,6 +13311,8 @@
         td.appendChild(b);
       };
       (function(r){
+        if (ciReste(r)){ var bc = document.createElement("button"); bc.type = "button"; bc.className = "btn btn-sm btn-ghost"; bc.textContent = "↩️ Annuler le check-in"; bc.title = "Possible 2 minutes après le check-in, tant qu'aucun règlement ni posting";
+          bc.setAttribute("data-ciannul", r.id); bc.onclick = function(){ ciAnnuler(r); }; td.appendChild(bc); }
         var fact = r.facture && r.facture.numero;
         mk(fact ? "Facture " + r.facture.numero.slice(-4) : "Facturation", r.dep===CONFIG.today ? "btn-primary" : "btn-ghost",
            fact ? "Voir le règlement et la facture " + r.facture.numero : "Ouvrir le folio : encaisser le solde et générer la facture définitive",
@@ -13676,8 +13704,9 @@
 
     $("detailBack").addEventListener("click", function(){ showMainTab(app.lastTab||"planning"); });
 
-    $("checkinBtn").addEventListener("click", function(){ var r=currentRes(); if(!r||r.status!=="confirmee") return; if (grCheckinBlock(r)) return; if (!r.room){ toast("Aucune chambre affectée (surbooking) : affectez une chambre avant le check-in."); return; } if (r.arr!==CONFIG.today && !(r.retardGaranti && r.arr===CONFIG.today-1)) return; r.status="encours"; r.checkinJour=CONFIG.today; refreshAll(); });
+    $("checkinBtn").addEventListener("click", function(){ var r=currentRes(); if(!r||r.status!=="confirmee") return; if (grCheckinBlock(r)) return; if (!r.room){ toast("Aucune chambre affectée (surbooking) : affectez une chambre avant le check-in."); return; } if (r.arr!==CONFIG.today && !(r.retardGaranti && r.arr===CONFIG.today-1)) return; r.status="encours"; r.checkinJour=CONFIG.today; ciMarquer(r); refreshAll(); });
     $("checkoutBtn").addEventListener("click", function(){ doCheckout((currentRes()||{}).id); });
+    $("ciAnnulBtn").addEventListener("click", function(){ var r = currentRes(); if (r) ciAnnuler(r); });
     // No-show : le client n'est jamais arrivé. Disponible une fois le jour d'arrivée atteint (ou passé),
     // tant que le check-in n'a pas eu lieu — comme dans un PMS réel, où le no-show se constate au plus tôt
     // le jour même (souvent au night audit). La chambre est aussitôt libérée pour la vente.
@@ -14039,7 +14068,7 @@
   function dcCibles(r){
     var p = dcPrincipal(r);
     return app.reservations.filter(function(x){ return x.id !== p.id && !x.dossierMaitre && !dcMembres(x).length && !grKey(x) && x.room &&
-      (x.status === "encours" || x.status === "confirmee") && !(x.facture && x.facture.numero); })
+      isPendingArrival(x) && !(x.facture && x.facture.numero); })
       .sort(function(a, b){ return String(a.room).localeCompare(String(b.room)); });
   }
   function dcLib(x){ return x.room + " · " + (x.client.civ + " " + x.client.prenom + " " + x.client.nom.toUpperCase()).trim() + " · " + CONFIG.dateLabels[x.arr] + " → " + CONFIG.dateLabels[x.dep]; }
@@ -14052,6 +14081,7 @@
   }
   function dcDissocier(x){
     var p = dcMaitre(x);
+    if (!isPendingArrival(x)){ toast("Dissociation impossible : seule une réservation en arrivée (check-in pas encore fait) peut être dissociée."); return; }
     if (p && p.facture && p.facture.numero){ toast("La facture du dossier commun est déjà émise : dissociation impossible."); return; }
     delete x.dossierMaitre;
     if (p) p.commentaires = (p.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Réservation " + x.id + " (chambre " + x.room + ") dissociée du dossier : elle a de nouveau sa propre note."}]);
@@ -14070,13 +14100,13 @@
     if (p){
       h += "<p>Cette chambre est <b>intégrée</b> au dossier de la chambre <b>" + clEsc(p.room) + "</b> (" + clEsc(p.client.civ + " " + p.client.nom.toUpperCase()) + ") : ses prestations sont réglées et facturées sur cette note unique.</p>" +
         "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='dc-open'>Ouvrir le dossier principal</button>" +
-        "<button type='button' class='btn btn-ghost btn-sm' id='dc-dissocier'>Dissocier la réservation</button></div>";
+        (isPendingArrival(r) ? "<button type='button' class='btn btn-ghost btn-sm' id='dc-dissocier'>Dissocier la réservation</button>" : "<span class='hint'>Check-in fait : la réservation n'est plus dissociable.</span>") + "</div>";
     } else {
       h += "<p class='hint' style='margin:0 0 8px;'>Réunissez dans ce dossier d'autres chambres du même client (famille, collègues) : une seule note, réglée et facturée ici. « Dissocier » rend une chambre autonome.</p>" +
         (mem.length ? "<div class='twrap'><table><thead><tr><th>Chambre intégrée</th><th>Client</th><th>Séjour</th><th class='num'>Montant</th><th></th></tr></thead><tbody>" + mem.map(function(m){
           return "<tr><td class='num'>" + clEsc(m.room) + "</td><td>" + clEsc((m.client.civ + " " + m.client.prenom + " " + m.client.nom.toUpperCase()).trim()) + "</td><td>" + CONFIG.dateLabels[m.arr] + " → " + CONFIG.dateLabels[m.dep] + "</td>" +
-            "<td class='num'>" + eur(m.tarif.total + extrasTotal(m)) + "</td><td><button type='button' class='btn btn-ghost btn-sm' data-dcop='" + m.id + "'>Ouvrir</button> <button type='button' class='btn btn-ghost btn-sm' data-dcdis='" + m.id + "'>Dissocier la réservation</button></td></tr>"; }).join("") + "</tbody></table></div>" : "") +
-        "<div class='field' style='max-width:520px;margin-top:8px;'><label for='dc-q'>Intégrer une réservation (numéro de chambre ou nom du client)</label><input id='dc-q' list='dc-list' autocomplete='off' placeholder='Ex. 104 ou Martin'>" +
+            "<td class='num'>" + eur(m.tarif.total + extrasTotal(m)) + "</td><td><button type='button' class='btn btn-ghost btn-sm' data-dcop='" + m.id + "'>Ouvrir</button> " + (isPendingArrival(m) ? "<button type='button' class='btn btn-ghost btn-sm' data-dcdis='" + m.id + "'>Dissocier la réservation</button>" : "<span class='hint'>check-in fait : plus dissociable</span>") + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
+        "<div class='field' style='max-width:520px;margin-top:8px;'><label for='dc-q'>Intégrer une réservation en arrivée (numéro de chambre ou nom du client)</label><input id='dc-q' list='dc-list' autocomplete='off' placeholder='Ex. 104 ou Martin'>" +
         "<datalist id='dc-list'>" + dcCibles(r).map(function(x){ return "<option value='" + clEsc(dcLib(x)) + "'>"; }).join("") + "</datalist></div>" +
         "<p class='hint' id='dc-res'></p><div class='actions'><button type='button' class='btn btn-primary btn-sm' id='dc-integrer'>Intégrer la réservation</button></div>";
     }
@@ -14088,7 +14118,7 @@
     var trouver = function(v){ var q = exoNorm(v), L = dcCibles(r); if (!q) return [];
       var ex = L.filter(function(x){ return exoNorm(dcLib(x)) === q || exoNorm(x.room) === q; }); if (ex.length) return ex;
       return L.filter(function(x){ return exoNorm(x.client.nom).indexOf(q) >= 0 || exoNorm(x.client.prenom + " " + x.client.nom).indexOf(q) >= 0; }); };
-    if ($("dc-q")) $("dc-q").oninput = function(){ var m = trouver(this.value); $("dc-res").textContent = !this.value.trim() ? "" : (m.length === 1 ? "Réservation trouvée : " + dcLib(m[0]) : (m.length ? m.length + " réservations correspondent : précisez." : "Aucune réservation disponible ne correspond (en séjour ou attendue, non facturée, hors groupe).")); };
+    if ($("dc-q")) $("dc-q").oninput = function(){ var m = trouver(this.value); $("dc-res").textContent = !this.value.trim() ? "" : (m.length === 1 ? "Réservation trouvée : " + dcLib(m[0]) : (m.length ? m.length + " réservations correspondent : précisez." : "Aucune réservation en arrivée ne correspond (seules les arrivées du jour, sans check-in, hors groupe, peuvent être intégrées).")); };
     if ($("dc-integrer")) $("dc-integrer").onclick = function(){ var m = trouver($("dc-q").value);
       if (m.length !== 1){ toast(m.length ? "Plusieurs réservations correspondent : choisissez-en une dans la liste." : "Aucune réservation disponible ne correspond."); return; }
       dcIntegrer(r, m[0]); };
@@ -14879,6 +14909,7 @@
     var arrivesToday = (r.arr === CONFIG.today) || (r.retardGaranti && r.arr === CONFIG.today-1);
     $("checkinBtn").disabled = r.status !== "confirmee" || !arrivesToday;
     $("checkinBtn").hidden = (r.status==="annulee" || r.status==="noshow");
+    ciMajBouton(r);
     $("checkoutBtn").disabled = !(r.status === "encours" && r.facture && r.facture.numero);
     $("checkoutBtn").hidden = (r.status==="annulee" || r.status==="noshow");
 
