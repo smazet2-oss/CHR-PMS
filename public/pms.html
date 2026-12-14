@@ -3951,7 +3951,7 @@
        {nom:"Mallet Iris", total:120, pay:[["Carte bancaire",120]]},
        {nom:"Transports Lemaire SARL", societe:true, total:180, pay:[["Débiteur",180]]}],
      attendu:"Aucun dossier ne montre d'anomalie : tous sont soldés. L'écart de −10 € sur les espèces ne vient donc pas d'une saisie du PMS. Il faut refaire le comptage, puis noter l'écart et le transmettre. Les 180 € de débiteurs ne sont pas dans le tiroir."},
-    {id:"z1", niveau:"Débutant", sheet:"Ticket Z 1", titre:"Ticket Z 1 · Carte seule",
+    {id:"z1", niveau:"Débutant", sheet:"Ticket Z 1", titre:"Carte seule",
      consigne:"Saisissez le ticket Z dans la clôture et comparez-le au total carte du journal.",
      fiche:{fond:150, depot:0, compte:150, z:670}, zRemb:0,
      dossiers:[
@@ -3959,7 +3959,7 @@
        {nom:"Royer Camille", total:150, pay:[["Carte bancaire",150]]},
        {nom:"Ferrand Léo", total:70, pay:[["Carte bancaire",70]]}],
      attendu:"Carte du journal 670 € = ticket Z 670 €. Écart nul. La carte est juste."},
-    {id:"z2", niveau:"Intermédiaire", sheet:"Ticket Z 2", titre:"Ticket Z 2 · Journée chargée",
+    {id:"z2", niveau:"Intermédiaire", sheet:"Ticket Z 2", titre:"Journée chargée",
      consigne:"Plusieurs clients ont payé par carte. Vérifiez que le total du journal correspond au Z, client par client si besoin.",
      fiche:{fond:150, depot:0, compte:150, z:2298}, zRemb:0,
      dossiers:[
@@ -3968,7 +3968,7 @@
        {nom:"Pereira Inès", total:500, pay:[["Carte bancaire",500]]},
        {nom:"Simon Marc", total:300, pay:[["Carte bancaire",300]]}],
      attendu:"Carte du journal 2 298 € = ticket Z 2 298 €. Écart nul : tous les dossiers sont soldés."},
-    {id:"z3", niveau:"Avancé", sheet:"Ticket Z 3", titre:"Ticket Z 3 · Un remboursement absent du PMS",
+    {id:"z3", niveau:"Avancé", sheet:"Ticket Z 3", titre:"Un remboursement absent du PMS",
      consigne:"Le ticket Z comporte une ligne de remboursement. Cherchez-la dans les dossiers : si elle n'y est pas, c'est une piste de l'écart.",
      fiche:{fond:150, depot:0, compte:150, z:1220}, zVentes:1255, zRemb:-35,
      dossiers:[
@@ -3976,7 +3976,7 @@
        {nom:"Caron Eva", total:380, pay:[["Carte bancaire",380]]},
        {nom:"Diallo Ismaël", total:375, pay:[["Carte bancaire",375]]}],
      attendu:"Journal carte 1 255 €, ticket Z 1 220 € : écart de −35 €. Le Z contient un remboursement de 35 € (1 opération) qui n'a pas été saisi au PMS. Retrouver le dossier concerné (folio, motif, ticket de remboursement), saisir la correction selon la procédure de l'établissement et la justifier. Ne jamais modifier le ticket Z."},
-    {id:"z4", niveau:"Avancé", sheet:"Ticket Z 4", titre:"Ticket Z 4 · Une double saisie",
+    {id:"z4", niveau:"Avancé", sheet:"Ticket Z 4", titre:"Une double saisie",
      consigne:"Le journal carte est plus élevé que le Z. Repérez le dossier dont le solde est négatif dans la Main courante.",
      fiche:{fond:150, depot:0, compte:150, z:1046}, zRemb:0,
      dossiers:[
