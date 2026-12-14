@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 51 · Tickets Z simulés · Contrôle de caisse</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; line-height: 1.45; color: #111; background: #fff; max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20pt; margin: 0 0 6px; }
+  h2 { font-size: 15pt; margin: 20px 0 8px; border-bottom: 2px solid #1F3A44; padding-bottom: 3px; color: #1F3A44; break-after: avoid; }
+  .meta { font-size: 10.5pt; color: #333; }
+  .niveau { display: inline-block; font-weight: 700; padding: 2px 10px; border: 2px solid #1F3A44; border-radius: 6px; margin-right: 6px; font-size: 11pt; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .ticket { font-family: "Courier New", Courier, monospace; font-size: 11.5pt; width: 300px; margin: 0 auto; border: 1px dashed #777; padding: 12px 14px; background: #fff; break-inside: avoid; }
+  .ticket .c { text-align: center; }
+  .ticket .b { font-weight: 700; }
+  .ticket hr { border: 0; border-top: 1px dashed #555; margin: 6px 0; }
+  .ticket .r { display: flex; justify-content: space-between; }
+  .ticket .tot { font-weight: 700; font-size: 12.5pt; }
+  .fiche { break-inside: avoid; border: 1.5px solid #1F3A44; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  .aide { color: #1F3A44; font-weight: 700; }
+  .warn { font-weight: 700; color: #6E2219; }
+  .corr { break-inside: avoid; border: 1.5px dashed #6E2219; border-radius: 6px; padding: 8px 12px; margin: 8px 0 12px; background: #FBF6F5; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 11pt; }
+  th, td { border: 1px solid #333; padding: 5px 7px; vertical-align: top; text-align: left; }
+  th { background: #E4ECEE; }
+  .num { text-align: right; white-space: nowrap; }
+  .page-break { page-break-before: always; }
+  @media print { body { padding: 0; } .grid { gap: 8px; } }
+</style>
+</head>
+<body>
+
+<section>
+  <p class="meta">Titre Professionnel Réceptionniste (RHH) · Formatrice : Stéphanie Charmant (H Charmant) · Séance 51, lundi 14/12/2026</p>
+  <h1>Tickets Z simulés : contrôle de la caisse</h1>
+  <p>Chaque ticket Z est fictif (New Hôtel Europa). Il provient du terminal carte. Le stagiaire le compare au <strong>total carte du journal</strong> dans le PMS (onglet Caisse) et renseigne la fiche « Contrôle de caisse » (fichier Excel vierge).</p>
+  <p><strong>Dans le PMS :</strong> onglet <em>Exercices</em>, section « Contrôle de caisse : tickets Z ». Le bouton de chaque cas charge dans la caisse et la main courante les encaissements carte de ce cas. Un cas remplace le précédent : retirez les encaissements de test entre deux cas.</p>
+  <p class="meta"><strong>Rappel :</strong> le ticket Z ne couvre que la carte. Les espèces se contrôlent par le solde théorique (fond + espèces encaissées − dépôt). Les transferts débiteurs ne sont pas des encaissements de caisse.</p>
+</section>
+
+<h2>Consignes pour le stagiaire</h2>
+<div class="fiche">
+  <p><strong>Pour chaque ticket Z :</strong></p>
+  <p>1. Recopiez le total net et le détail par marque dans la fiche Excel (section B et C).<br>
+  2. Lisez le total carte du journal dans le PMS (onglet Caisse ou Main courante) et saisissez-le (section B).<br>
+  3. Calculez l'écart carte. S'il n'est pas nul, cherchez d'abord la cause dans le PMS (ligne de caisse, remboursement, double saisie), avant toute correction.</p>
+  <p class="aide">Aide : un remboursement fait au terminal mais absent du PMS apparaît comme un écart égal à son montant. Une écriture carte présente au journal sans correspondance sur le Z se cherche dans la liste des encaissements de la journée.</p>
+</div>
+
+<h2>Niveau 1 · Débutant</h2>
+<div class="grid">
+  <div>
+    <p><span class="niveau">Ticket Z 1</span></p>
+    <div class="ticket">
+      <div class="c b">TERMINAL CARTE BANCAIRE</div>
+      <div class="c">New Hôtel Europa</div>
+      <div class="c">Terminal 01</div>
+      <hr>
+      <div class="r"><span>Z n° 0412</span><span>14/12/2026</span></div>
+      <div class="r"><span>Clôture</span><span>23:40</span></div>
+      <hr>
+      <div class="r"><span>Carte bleue (CB)</span><span>450,00 €</span></div>
+      <div class="r"><span>  11 opérations</span><span></span></div>
+      <div class="r"><span>Visa</span><span>150,00 €</span></div>
+      <div class="r"><span>  3 opérations</span><span></span></div>
+      <div class="r"><span>Mastercard</span><span>0,00 €</span></div>
+      <div class="r"><span>American Express</span><span>70,00 €</span></div>
+      <div class="r"><span>  2 opérations</span><span></span></div>
+      <div class="r"><span>Remboursements</span><span>0,00 €</span></div>
+      <hr>
+      <div class="r tot"><span>TOTAL NET</span><span>670,00 €</span></div>
+      <div class="r"><span>16 opérations</span><span></span></div>
+    </div>
+  </div>
+  <div>
+    <p><span class="niveau">Ticket Z 2</span></p>
+    <div class="ticket">
+      <div class="c b">TERMINAL CARTE BANCAIRE</div>
+      <div class="c">New Hôtel Europa</div>
+      <div class="c">Terminal 01</div>
+      <hr>
+      <div class="r"><span>Z n° 0418</span><span>14/12/2026</span></div>
+      <div class="r"><span>Clôture</span><span>23:38</span></div>
+      <hr>
+      <div class="r"><span>Carte bleue (CB)</span><span>1 620,00 €</span></div>
+      <div class="r"><span>  27 opérations</span><span></span></div>
+      <div class="r"><span>Visa</span><span>540,00 €</span></div>
+      <div class="r"><span>  9 opérations</span><span></span></div>
+      <div class="r"><span>Mastercard</span><span>0,00 €</span></div>
+      <div class="r"><span>American Express</span><span>138,00 €</span></div>
+      <div class="r"><span>  3 opérations</span><span></span></div>
+      <div class="r"><span>Remboursements</span><span>0,00 €</span></div>
+      <hr>
+      <div class="r tot"><span>TOTAL NET</span><span>2 298,00 €</span></div>
+      <div class="r"><span>39 opérations</span><span></span></div>
+    </div>
+  </div>
+</div>
+
+<h2>Niveau 2 à 3 · Intermédiaire et avancé</h2>
+<div class="grid">
+  <div>
+    <p><span class="niveau">Ticket Z 3</span></p>
+    <div class="ticket">
+      <div class="c b">TERMINAL CARTE BANCAIRE</div>
+      <div class="c">New Hôtel Europa</div>
+      <div class="c">Terminal 01</div>
+      <hr>
+      <div class="r"><span>Z n° 0419</span><span>14/12/2026</span></div>
+      <div class="r"><span>Clôture</span><span>23:45</span></div>
+      <hr>
+      <div class="r"><span>Carte bleue (CB)</span><span>880,00 €</span></div>
+      <div class="r"><span>  17 opérations</span><span></span></div>
+      <div class="r"><span>Visa</span><span>300,00 €</span></div>
+      <div class="r"><span>  6 opérations</span><span></span></div>
+      <div class="r"><span>Mastercard</span><span>0,00 €</span></div>
+      <div class="r"><span>American Express</span><span>75,00 €</span></div>
+      <div class="r"><span>  2 opérations</span><span></span></div>
+      <div class="r"><span>Remboursements</span><span>-35,00 €</span></div>
+      <div class="r"><span>  1 opération</span><span></span></div>
+      <hr>
+      <div class="r tot"><span>TOTAL NET</span><span>1 220,00 €</span></div>
+      <div class="r"><span>26 opérations</span><span></span></div>
+    </div>
+  </div>
+  <div>
+    <p><span class="niveau">Ticket Z 4</span></p>
+    <div class="ticket">
+      <div class="c b">TERMINAL CARTE BANCAIRE</div>
+      <div class="c">New Hôtel Europa</div>
+      <div class="c">Terminal 01</div>
+      <hr>
+      <div class="r"><span>Z n° 0420</span><span>14/12/2026</span></div>
+      <div class="r"><span>Clôture</span><span>23:50</span></div>
+      <hr>
+      <div class="r"><span>Carte bleue (CB)</span><span>640,00 €</span></div>
+      <div class="r"><span>  13 opérations</span><span></span></div>
+      <div class="r"><span>Visa</span><span>290,00 €</span></div>
+      <div class="r"><span>  5 opérations</span><span></span></div>
+      <div class="r"><span>Mastercard</span><span>0,00 €</span></div>
+      <div class="r"><span>American Express</span><span>116,00 €</span></div>
+      <div class="r"><span>  2 opérations</span><span></span></div>
+      <div class="r"><span>Remboursements</span><span>0,00 €</span></div>
+      <hr>
+      <div class="r tot"><span>TOTAL NET</span><span>1 046,00 €</span></div>
+      <div class="r"><span>20 opérations</span><span></span></div>
+    </div>
+  </div>
+</div>
+
+<h2>Exercices à partir des tickets</h2>
+<table>
+  <tr><th>Ticket</th><th>Niveau</th><th>Ce que le stagiaire fait</th></tr>
+  <tr><td>Z 1</td><td><span class="niveau">Débutant</span></td><td>Saisit le ticket dans la fiche Excel. Compare au total carte du journal PMS (670 €) et conclut.</td></tr>
+  <tr><td>Z 2</td><td><span class="niveau">Intermédiaire</span></td><td>Vérifie que le détail par marque redonne le total (2 298 €). Compare au journal PMS (2 298 €) : conclut ce qui est juste.</td></tr>
+  <tr><td>Z 3</td><td><span class="niveau">Avancé</span></td><td>Compare au journal PMS (1 255 €). Trouve l'écart, identifie sa cause probable dans le PMS et propose l'action.</td></tr>
+  <tr><td>Z 4</td><td><span class="niveau">Avancé</span></td><td>Compare au journal PMS (1 064 €). Repère la ligne de caisse qui ne correspond à aucun ticket, explique l'écart et rédige la justification.</td></tr>
+</table>
+
+<div class="page-break"></div>
+<h2>Corrigés · formateur uniquement</h2>
+<p class="warn">Ne pas distribuer avant le temps de recherche.</p>
+
+<div class="corr">
+  <h3>Corrigé Z 1 (débutant)</h3>
+  <p>Détail : 450 + 150 + 70 + 0 = 670 €, égal au total net : le détail est cohérent.<br>Journal PMS carte : 670 €. Écart carte = 670 − 670 = <strong>0 €</strong>. Le ticket Z est juste par rapport au journal.<br>Le stagiaire note que la carte est juste et passe à l'espèces (exercice P-L7).</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé Z 2 (intermédiaire)</h3>
+  <p>Détail : 1 620 + 540 + 138 = 2 298 €, égal au total net.<br>Journal PMS carte : 2 298 €. Écart = <strong>0 €</strong>. Le ticket Z sert de référence car il regroupe tous les paiements carte de la journée.<br>Question de relance : « Un ticket Z à 2 298 € avec 39 opérations, est-ce cohérent avec un journal qui affiche 2 298 € ? » Réponse : oui, les deux sources concordent.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé Z 3 (avancé)</h3>
+  <p>Détail : 880 + 300 + 75 − 35 = 1 220 €, égal au total net.<br>Ventes brutes du Z : 1 255 €. Journal PMS carte : 1 255 €. Écart = 1 220 − 1 255 = <strong>−35 €</strong>.<br>Diagnostic : le remboursement de 35 € (une opération) a été fait au terminal, mais il n'a pas été saisi dans le PMS. Le journal ne le voit pas.<br>Action : vérifier le motif du remboursement (ticket, folio du client), saisir la correction selon la procédure de l'établissement, justifier dans la fiche et prévenir le responsable. Ne pas modifier le total du journal sans trace.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé Z 4 (avancé)</h3>
+  <p>Détail : 640 + 290 + 116 = 1 046 €, égal au total net.<br>Journal PMS carte : 1 064 €. Écart = 1 046 − 1 064 = <strong>−18 €</strong>. Le journal est plus élevé que le Z.<br>Diagnostic : les trois lignes Carte bleue, Visa et American Express du journal correspondent au Z (640, 290, 116). Il reste une écriture carte de 18 € dans le journal, sans équivalent sur le ticket Z. Deux hypothèses : une double saisie du même encaissement, ou un paiement de 18 € reçu en espèces et saisi par erreur comme carte.<br>Action : repérer la ligne en double dans la caisse (même moyen, même montant) ou vérifier le mode de paiement réel auprès de l'équipe de nuit. Corriger par une écriture justifiée, noter la cause dans la justification. Ne pas corriger le ticket Z, qui est la référence du terminal.</p>
+</div>
+
+</body>
+</html>

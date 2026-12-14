@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 51 · Exercices PMS · Caisse, clôture et ménage</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12.5pt; line-height: 1.5; color: #111; background: #fff; max-width: 820px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22pt; margin: 0 0 6px; }
+  h2 { font-size: 16pt; margin: 22px 0 8px; border-bottom: 2px solid #1F3A44; padding-bottom: 3px; color: #1F3A44; break-after: avoid; }
+  h3 { font-size: 13.5pt; margin: 16px 0 6px; break-after: avoid; }
+  p, li { margin: 4px 0; }
+  .meta { font-size: 11pt; color: #333; }
+  .niveau { display: inline-block; font-weight: 700; padding: 2px 10px; border: 2px solid #1F3A44; border-radius: 6px; margin-right: 6px; }
+  .exo { break-inside: avoid; border: 1.5px solid #1F3A44; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
+  .situation { background: #F4F6F6; border-left: 4px solid #1F3A44; padding: 8px 12px; margin: 8px 0; }
+  .pms { font-size: 11pt; color: #1F3A44; font-weight: 700; }
+  .aide { color: #1F3A44; font-weight: 700; }
+  .prep { font-size: 11pt; color: #333; font-style: italic; }
+  .src { font-size: 10.5pt; color: #333; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 11.5pt; }
+  th, td { border: 1px solid #333; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #E4ECEE; }
+  .corr { break-inside: avoid; border: 1.5px dashed #6E2219; border-radius: 6px; padding: 8px 12px; margin: 8px 0 14px; background: #FBF6F5; }
+  .warn { font-weight: 700; color: #6E2219; }
+  .page-break { page-break-before: always; }
+  @media print { body { padding: 0; } }
+</style>
+</head>
+<body>
+
+<section>
+  <p class="meta">Titre Professionnel Réceptionniste (RHH) · Formatrice : Stéphanie Charmant (H Charmant) · Lundi 14/12/2026</p>
+  <h1>Séance 51 · Exercices sur le PMS : caisse, clôture journalière et ménage en étage</h1>
+  <p>Ces exercices complètent les exercices D1 à AV3 (calculs de caisse et ratios, sans PMS). Ici, chaque exercice se fait dans le PMS, sur le simulateur New Hôtel Europa (42 chambres, données fictives).</p>
+  <p><span class="niveau">Niveau 1 · Débutant</span> <span class="niveau">Niveau 2 · Intermédiaire</span> <span class="niveau">Niveau 3 · Avancé</span></p>
+  <p class="prep">Préparation formateur : le simulateur génère ses propres dossiers. Les montants des situations sont des cas à reproduire dans le PMS avant la séance, ou à remplacer par ceux que vous lisez à l’écran.</p>
+  <p class="meta">Les pages « Corrigés » sont réservées au formateur : ne pas les distribuer avant le temps de recherche.</p>
+</section>
+
+<h2>Repères dans le PMS</h2>
+<table>
+  <tr><th>Thème</th><th>Où aller dans le PMS</th></tr>
+  <tr><td>Caisse</td><td>Onglet « Caisse » : encaissements par moyen de paiement. Étape 5 « Contrôle de caisse » de la clôture : fond à l’ouverture, dépôt, espèces comptées, ticket Z.</td></tr>
+  <tr><td>Clôture journalière</td><td>Onglet « Clôture du jour », six étapes : arrivées, départs, points de vigilance, indicateurs, contrôle de caisse, transmission et validation. Les dossiers se traitent dans « Arrivées &amp; départs ».</td></tr>
+  <tr><td>Ménage en étage</td><td>Plan des étages : outils « Libre propre », « Sale » et « Hors service », puis clic sur la chambre.</td></tr>
+</table>
+<p class="src">Ménage en étage : ce thème n’est pas nommé dans le REAC ; il relève d’un choix pédagogique (lien entre réception et service des étages).</p>
+
+<h2>A. Caisse</h2>
+
+<div class="exo">
+  <h3><span class="niveau">Débutant</span> P-C1 · Retrouver les chiffres de la caisse</h3>
+  <div class="situation"><strong>Situation.</strong> Le fond de caisse est de 150 €, les espèces encaissées de 380 € (onglet Caisse) et le dépôt en banque de 250 €. Vous comptez 280 € dans le tiroir.</div>
+  <p class="pms">Où : onglet Caisse (espèces encaissées) et étape 5 « Contrôle de caisse » de la clôture (fond, dépôt, espèces comptées).</p>
+  <p><strong>a)</strong> Quels montants lisez-vous à l’écran, et lesquels saisissez-vous ou comptez-vous vous-même ?<br><strong>b)</strong> Calculez le solde théorique, puis l’écart.</p>
+  <p class="aide">Aide : théorique = fond + espèces encaissées − dépôt. Écart = compté − théorique.</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Intermédiaire</span> P-C2 · Le fond saisi n’est pas le bon</h3>
+  <div class="situation"><strong>Situation.</strong> L’équipe de nuit vous remet la caisse avec un fond réel de 100 €. À l’étape 5 de la clôture, le fond saisi ce matin est de 150 €. Espèces encaissées : 388 € (onglet Caisse). Dépôt : 250 €. Comptage : 238 €.</div>
+  <p class="pms">Où : étape 5 « Contrôle de caisse » (ligne « Fond de caisse à l’ouverture »).</p>
+  <p><strong>a)</strong> Calculez l’écart avec le fond saisi, puis avec le fond réel.<br><strong>b)</strong> Quelle ligne corrigez-vous dans le PMS ? Pourquoi ne cherchez-vous pas 50 € dans les espèces ?</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Avancé</span> P-C3 · Carte, débiteurs et ticket Z</h3>
+  <div class="situation"><strong>Situation.</strong> Onglet Caisse, en fin de journée : cartes bancaires 2 298 €, transferts sur comptes débiteurs 1 565 €, espèces 0 €. Le ticket Z du terminal indique 2 298 €.</div>
+  <p class="pms">Où : onglet Caisse, puis étape 5 « Contrôle de caisse » (ticket Z).</p>
+  <p><strong>a)</strong> Quel montant saisissez-vous sur le ticket Z ? Justifiez.<br><strong>b)</strong> Un total de 3 863 € (carte + débiteurs) est-il le total de la caisse ? Pourquoi ?<br><strong>c)</strong> Où va le transfert de 1 565 € et qui le suit ensuite ?</p>
+</div>
+
+<h2>B. Clôture journalière</h2>
+
+<div class="exo">
+  <h3><span class="niveau">Débutant</span> P-L1 · Avant de cliquer sur « Valider la clôture »</h3>
+  <div class="situation"><strong>Situation.</strong> Vous êtes à 17 h 30. Un client a réglé 120 € par carte à la réception, mais l’encaissement n’est pas encore saisi dans le PMS. Le dernier départ a eu lieu à 16 h.</div>
+  <p class="pms">Où : onglet Caisse (saisie), puis onglet Clôture du jour.</p>
+  <p><strong>a)</strong> Que faites-vous avant de valider la clôture ?<br><strong>b)</strong> Que se passe-t-il pour la caisse du lendemain si vous clôturez maintenant ?</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Intermédiaire</span> P-L2 · Un départ avec solde ouvert</h3>
+  <div class="situation"><strong>Situation.</strong> À l’étape 2 « Départs du jour », la chambre 007 apparaît : le client est parti, mais son check-out n’est pas fait, et son solde est de 40 € (extras minibar). Les autres départs sont réglés.</div>
+  <p class="pms">Où : étape 2 de la clôture, puis Arrivées &amp; départs pour le dossier 007.</p>
+  <p><strong>a)</strong> Listez, dans l’ordre de l’onglet Clôture du jour, ce que vous contrôlez avant de valider.<br><strong>b)</strong> Le solde de 40 € reste ouvert. Quelles sont les options, et qui décide ?</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Avancé</span> P-L3 · Une clôture faite trop tôt</h3>
+  <div class="situation"><strong>Situation.</strong> La clôture a été validée à 17 h. Après coup, vous retrouvez deux encaissements oubliés : 120 € (carte) et 85 € (espèces). Le rapport de clôture affiche donc 1 262 € encaissés au lieu de 1 467 €.</div>
+  <p class="pms">Où : rapport de clôture et onglet Caisse du jour.</p>
+  <p><strong>a)</strong> Calculez le total encaissé réel et l’écart avec l’affichage.<br><strong>b)</strong> Quelle action est la bonne : modifier discrètement le total, ou noter, justifier et prévenir le responsable ? Justifiez.<br><strong>c)</strong> Quel impact ce décalage a-t-il sur la caisse du lendemain ? Et sur le chiffre d’affaires hébergement ?</p>
+</div>
+
+<h2>C. Ménage en étage</h2>
+
+<div class="exo">
+  <h3><span class="niveau">Débutant</span> P-M1 · Quelles chambres proposer ce soir ?</h3>
+  <div class="situation"><strong>Situation.</strong> Une arrivée est prévue ce soir. Sur le plan des étages : 101 sale (le client est parti à 11 h), 102 propre et libre, 103 hors service (fuite d’eau), 201 propre et occupée, 203 sale.</div>
+  <p class="pms">Où : plan des étages (couleurs et statuts des chambres).</p>
+  <p><strong>a)</strong> Quelles chambres peut-on proposer ce soir, et à quelle condition ?<br><strong>b)</strong> Pourquoi la chambre 201, pourtant propre, n’est-elle pas à proposer ?</p>
+  <p class="aide">Aide : dans le PMS, une chambre sale reste comptée comme disponible à la vente. C’est la réception qui attend le ménage avant de la proposer.</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Intermédiaire</span> P-M2 · Passer une chambre en propre</h3>
+  <div class="situation"><strong>Situation.</strong> Le service des étages vous confirme que la chambre 101 est prête. Par ailleurs, la chambre 204 est hors service depuis hier pour travaux, et une réservation est prévue dans 3 jours sur cette chambre.</div>
+  <p class="pms">Où : plan des étages, outil « Libre propre » puis clic sur la chambre ; outil « Hors service » ; Arrivées &amp; départs pour la réservation.</p>
+  <p><strong>a)</strong> Quelle action faites-vous sur la chambre 101, et dans quel ordre ?<br><strong>b)</strong> La chambre 204 reste hors service. Que faites-vous de la réservation prévue dans 3 jours ?</p>
+  <p class="aide">Aide : un statut « propre » se donne après confirmation du ménage. Une chambre hors service peut bloquer une réservation : il faut reloger le client, pas l’ignorer.</p>
+</div>
+
+<div class="exo">
+  <h3><span class="niveau">Avancé</span> P-M3 · La chambre « propre » qui ne l’est pas</h3>
+  <div class="situation"><strong>Situation.</strong> À 15 h, la chambre 114 est en statut « propre ». Un client qui arrive à 16 h vous signale, à la réception, des cheveux dans la salle de bains et une poubelle non vidée.</div>
+  <p class="pms">Où : plan des étages (statut de la chambre 114), Arrivées &amp; départs (client arrivant).</p>
+  <p><strong>a)</strong> Que faites-vous immédiatement dans le PMS ?<br><strong>b)</strong> Que dites-vous au client, en trois phrases maximum ?<br><strong>c)</strong> Quelle trace laissez-vous pour le service des étages et la gouvernante ?</p>
+</div>
+
+<div class="page-break"></div>
+<h2>Corrigés · formateur uniquement</h2>
+<p class="warn">Ne pas distribuer. Ces pages servent après le temps de recherche.</p>
+
+<div class="corr">
+  <h3>Corrigé P-C1</h3>
+  <p>a) À lire à l’écran : espèces encaissées (380 €, onglet Caisse). À saisir ou compter : fond (150 €), dépôt (250 €) et tiroir (280 €).<br>b) Théorique = 150 + 380 − 250 = <strong>280 €</strong>. Écart = 280 − 280 = <strong>0 €</strong>.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-C2</h3>
+  <p>a) Avec le fond saisi (150 €) : théorique 150 + 388 − 250 = 288 €, écart 238 − 288 = <strong>−50 €</strong>. Avec le fond réel (100 €) : théorique 238 €, écart <strong>0 €</strong>.<br>b) On corrige la ligne « fond de caisse » (150 € → 100 €). Le problème est une saisie, pas un argent manquant. La correction se justifie dans la zone « Justification des écarts ».</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-C3</h3>
+  <p>a) Le ticket Z se saisit à <strong>2 298 €</strong> : c’est le total carte du journal. L’écart carte est alors nul.<br>b) Non. Le total mélange la carte et les débiteurs (2 298 + 1 565 = 3 863 €). La caisse ne reçoit que la carte, les espèces et le virement : les débiteurs ne sont pas encaissés au comptoir.<br>c) Il va sur le compte débiteur de la société. Il est suivi dans l’onglet Débiteurs jusqu’au recouvrement.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-L1</h3>
+  <p>a) Saisir l’encaissement de 120 € par carte, puis vérifier qu’il apparaît dans l’onglet Caisse, avant de valider la clôture.<br>b) S’il n’est pas saisi avant la clôture, il sera compté dans la caisse du lendemain. Le ticket Z ne correspondra plus au journal de la veille, et l’écart deviendra difficile à expliquer.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-L2</h3>
+  <p>a) Ordre de l’onglet Clôture du jour : 1) arrivées du jour traitées ; 2) départs facturés et sortis, ou soldes identifiés ; 3) points de vigilance ; 4) indicateurs ; 5) contrôle de caisse ; 6) transmission, puis validation.<br>b) Options : régler (espèces ou carte) ; transférer sur un compte débiteur validé par le responsable ; noter le solde ouvert dans la transmission pour le suivi. La décision revient au responsable de l’établissement, pas à la personne qui clôture.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-L3</h3>
+  <p>a) Total réel : 1 262 € + 120 € + 85 € = <strong>1 467 €</strong>. Écart d’affichage : 205 €.<br>b) Ne pas modifier discrètement le total. Noter l’oubli, justifier chaque encaissement (ticket, terminal), prévenir le responsable, puis appliquer la procédure de correction de l’établissement.<br>c) La caisse du lendemain et le rapport du jour sont faux tant que la correction n’est pas faite. Le chiffre d’affaires hébergement, lui, ne change pas : il est calculé sur les nuitées, pas sur les encaissements. C’est la raison de la règle « clôturer en dernier ».</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-M1</h3>
+  <p>a) <strong>102</strong> est proposable tout de suite. <strong>101</strong> et <strong>203</strong> sont comptées comme disponibles dans le PMS, mais elles doivent être blanchies avant l’arrivée : on ne les propose qu’après confirmation du ménage. <strong>103</strong> est hors service : non. <strong>201</strong> est occupée : non.<br>b) La chambre 201 est occupée : son statut « propre » ne dit pas qu’elle est libre. La vente dépend à la fois de l’occupation et du statut.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-M2</h3>
+  <p>a) Vérifier la confirmation du service des étages, puis outil « Libre propre » et clic sur la chambre 101. Vérifier ensuite qu’elle apparaît comme disponible.<br>b) La réservation dans 3 jours est menacée par le statut hors service. Il faut vérifier la date de fin des travaux, puis reloger le client (changement de chambre depuis son dossier) si nécessaire, et prévenir le client et la responsable.</p>
+</div>
+
+<div class="corr">
+  <h3>Corrigé P-M3</h3>
+  <p>a) Repasser la chambre 114 en « Sale » (outil Sale, clic sur la chambre), la retirer de la proposition pour l’arrivée de 16 h, puis demander au service des étages un ménage immédiat.<br>b) « Je suis désolé, la chambre n’était pas prête. Je vous propose une chambre prête ou un délai, et je m’en occupe tout de suite. »<br>c) Une consigne dans la transmission : chambre 114, constat et heure, action demandée. C’est la trace qui permet de comprendre l’erreur de statut, sans chercher un coupable.</p>
+</div>
+
+</body>
+</html>

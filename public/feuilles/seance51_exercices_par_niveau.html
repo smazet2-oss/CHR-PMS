@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 51 · Exercices par niveau · Ouverture et fermeture</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12.5pt; line-height: 1.5; color: #111; background: #fff; max-width: 820px; margin: 0 auto; padding: 16px; text-align: left; }
+  h1 { font-size: 22pt; margin: 0 0 6px; }
+  h2 { font-size: 16pt; margin: 22px 0 8px; border-bottom: 2px solid #1F3A44; padding-bottom: 3px; color: #1F3A44; }
+  h3 { font-size: 13.5pt; margin: 16px 0 6px; }
+  p, li { margin: 4px 0; }
+  .meta { font-size: 11pt; color: #333; }
+  .niveau { display: inline-block; font-weight: 700; padding: 2px 10px; border: 2px solid #1F3A44; border-radius: 6px; margin-right: 6px; }
+  .box { border: 1.5px solid #1F3A44; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  .situation { background: #F4F6F6; border-left: 4px solid #1F3A44; padding: 8px 12px; margin: 8px 0; }
+  .aide { font-style: normal; color: #1F3A44; font-weight: 700; }
+  .src { font-size: 10.5pt; color: #333; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 11.5pt; }
+  th, td { border: 1px solid #333; padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #E4ECEE; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .page-break { page-break-before: always; }
+  .corr { border: 1.5px dashed #6E2219; border-radius: 6px; padding: 8px 12px; margin: 8px 0 14px; background: #FBF6F5; }
+  .warn { font-weight: 700; color: #6E2219; }
+  .fait { color: #1E4D1A; font-weight: 700; }
+  .faux { color: #6E2219; font-weight: 700; }
+  .line { display: inline-block; min-width: 110px; border-bottom: 1px solid #111; }
+  @media print { body { padding: 0; } .no-print { display: none; } h2 { break-after: avoid; } .exo { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<section>
+  <p class="meta">Titre Professionnel Réceptionniste (RHH) · Formatrice : Stéphanie Charmant (H Charmant) · Lundi 14/12/2026</p>
+  <h1>Séance 51 · Les procédures d’ouverture et de fermeture</h1>
+  <p>Support d’exercices, du débutant au professionnel. Hôtel de référence : New Hôtel Europa (42 chambres sur 3 niveaux). Tous les chiffres sont fictifs.</p>
+  <p><span class="niveau">Niveau 1 · Débutant</span> <span class="niveau">Niveau 2 · Intermédiaire</span> <span class="niveau">Niveau 3 · Avancé</span> <span class="niveau">Niveau 4 · Professionnel</span></p>
+  <p class="meta">Les pages « Corrigés » sont réservées au formateur : ne pas les distribuer.</p>
+</section>
+
+<h2>1. Objectifs de la séance</h2>
+<p>À la fin de la séance, le stagiaire est capable de :</p>
+<ul>
+  <li>établir un rapport de caisse et calculer un écart (écart = compté − théorique) ;</li>
+  <li>calculer le taux d’occupation, le prix moyen chambre, le RevPAR et l’indice de fréquentation, et repérer un ratio faux ;</li>
+  <li>vérifier que le chiffre d’affaires du jour égale les encaissements et les comptes clients ;</li>
+  <li>expliquer un écart et proposer une action avant de modifier le PMS ;</li>
+  <li>dire en anglais un écart de caisse ou une étape de clôture (temps d’anglais obligatoire).</li>
+</ul>
+
+<h2>2. Repères du référentiel</h2>
+<table>
+  <tr><th>Élément</th><th>Source</th></tr>
+  <tr><td>Rapport de caisse fiable ; procédures d’arrivée et de départ appliquées ; moyens de paiement</td><td><span class="fait">Issu du REAC</span> · CP3</td></tr>
+  <tr><td>Comptes clients contrôlés et à jour ; données corrigées ; ratios fiables</td><td><span class="fait">Issu du REAC</span> · CP4</td></tr>
+  <tr><td>Indicateurs : taux d’occupation, prix moyen chambre, CA, RevPAR, indice de fréquentation ; procédure de clôture journalière</td><td><span class="fait">Issu du REAC</span> · CP4 (savoirs)</td></tr>
+  <tr><td>Le « premier » du matin : ouverture de la réception, plan de la journée, transmission à la gouvernante</td><td>Choix pédagogique (le REAC cite la clôture journalière, pas l’ouverture comme procédure nommée)</td></tr>
+  <tr><td>Formules de calcul, méthode de rapprochement, déroulé et exercices</td><td>Choix pédagogique · à vérifier avec les procédures de votre établissement de stage</td></tr>
+</table>
+
+<h2>3. Notions essentielles</h2>
+<table>
+  <tr><th>Indicateur</th><th>Calcul</th><th>Exemple</th></tr>
+  <tr><td>Taux d’occupation (TO)</td><td>chambres vendues ÷ chambres disponibles × 100</td><td>14 ÷ 20 = 70 %</td></tr>
+  <tr><td>Prix moyen chambre (PMC)</td><td>CA hébergement ÷ chambres vendues</td><td>1 540 € ÷ 14 = 110,00 €</td></tr>
+  <tr><td>RevPAR</td><td>CA hébergement ÷ chambres disponibles (= TO × PMC)</td><td>1 540 € ÷ 20 = 77,00 €</td></tr>
+  <tr><td>Indice de fréquentation (IF)</td><td>personnes logées ÷ chambres vendues</td><td>19 ÷ 14 = 1,36</td></tr>
+  <tr><td>Théorique de caisse</td><td>fond + espèces encaissées − sorties (dépôt, remboursement)</td><td>150 + 380 − 250 = 280 €</td></tr>
+  <tr><td>Écart de caisse</td><td>compté − théorique (négatif = il manque de l’argent)</td><td>275 − 280 = −5 €</td></tr>
+</table>
+<div class="box">
+  <p><strong>À retenir :</strong> avant de chercher une erreur dans l’argent, vérifier le fond de caisse reçu de l’équipe de nuit. Un écart n’est jamais corrigé sans trace : on cherche d’abord le ticket, le bordereau de dépôt ou le folio.</p>
+</div>
+
+<h2>4. Déroulé proposé (choix pédagogique)</h2>
+<p>Les notions les plus lourdes sont placées le matin, selon la consigne de la formatrice.</p>
+<table>
+  <tr><th>Horaire</th><th>Temps</th><th>Activité</th></tr>
+  <tr><td>8 h 30</td><td>15 min</td><td>Accueil. Temps sur la semaine en entreprise (pas de présentation, car c’est la 2e séance de la série).</td></tr>
+  <tr><td>8 h 45</td><td>30 min</td><td>Notions essentielles (section 3) et quiz (section 6).</td></tr>
+  <tr><td>9 h 15</td><td>60 min</td><td>Circuits différenciés : niveaux 1, 2 et 3 selon le stagiaire.</td></tr>
+  <tr><td>10 h 15</td><td>15 min</td><td>Débrief : « Ce que j’aurais vérifié en premier au PMS ».</td></tr>
+  <tr><td>10 h 30</td><td>60 min</td><td>Niveau 4 · épreuve blanche (en silence, sous surveillance).</td></tr>
+  <tr><td>11 h 30</td><td>30 min</td><td>Anglais obligatoire (exercices A, B ou C selon le niveau).</td></tr>
+  <tr><td>13 h 00</td><td>45 min</td><td>Simulations PMS plus légères : F1 (plan de bataille), F8 (main courante d’un jour passé).</td></tr>
+  <tr><td>13 h 45</td><td>45 min</td><td>Fiche d’auto-évaluation (section 7) et bilan.</td></tr>
+</table>
+<p class="src">Le planning de la séance mentionne aussi la simulation G4 : elle n’est pas détaillée dans ce document et n’est donc pas traitée ici.</p>
+
+<div class="page-break"></div>
+<h2>5. Exercices par niveau</h2>
+
+<h3><span class="niveau">Niveau 1 · Débutant</span> Objectif : lire un chiffre et le calculer pas à pas</h3>
+<p class="src">Où le faire dans le PMS : simulations B1 (caisse juste) puis A1 (clôture standard).</p>
+
+<div class="exo">
+  <h3>D1 · Mon premier rapport de caisse</h3>
+  <div class="situation"><strong>Situation.</strong> Vous comptez la caisse en fin de matinée. Fond de caisse de départ : 150 €. Espèces encaissées dans la matinée : 380 €. Dépôt en banque : 250 €. Espèces comptées dans le tiroir : 280 €.</div>
+  <p><strong>a)</strong> Calculez le montant théorique que la caisse devrait contenir.<br><strong>b)</strong> Calculez l’écart.<br><strong>c)</strong> Le lendemain, vous ne comptez que 275 €. Quel est l’écart ?</p>
+  <p class="aide">Aide : théorique = fond + espèces encaissées − dépôt. Écart = compté − théorique.</p>
+</div>
+
+<div class="exo">
+  <h3>D2 · Les trois chiffres de la journée</h3>
+  <div class="situation"><strong>Situation.</strong> Ce soir, l’hôtel dispose de 42 chambres. 21 chambres sont vendues. Le chiffre d’affaires hébergement est de 2 100 €.</div>
+  <p><strong>a)</strong> Calculez le taux d’occupation.<br><strong>b)</strong> Calculez le prix moyen chambre.<br><strong>c)</strong> Calculez le RevPAR.<br><strong>d)</strong> Le tableau de bord affiche un prix moyen de 105 €. Est-ce juste ?</p>
+  <p class="aide">Aide : le PMC se calcule en divisant le CA hébergement par le nombre de chambres vendues, pas par le nombre de chambres disponibles.</p>
+</div>
+
+<div class="exo">
+  <h3>D3 · Vocabulaire de clôture (anglais)</h3>
+  <p><strong>a)</strong> Associez chaque terme anglais à sa traduction française :</p>
+  <table>
+    <tr><th>Anglais</th><th>Français (à relier)</th></tr>
+    <tr><td>1. cash float</td><td>A. dépôt en banque</td></tr>
+    <tr><td>2. bank deposit</td><td>B. écart</td></tr>
+    <tr><td>3. discrepancy</td><td>C. fond de caisse</td></tr>
+    <tr><td>4. occupancy rate</td><td>D. taux d’occupation</td></tr>
+    <tr><td>5. room revenue</td><td>E. CA hébergement</td></tr>
+  </table>
+  <p><strong>b)</strong> Complétez : « The cash count is 5 euros ____ . » (en français : il manque 5 €)</p>
+</div>
+
+<h3><span class="niveau">Niveau 2 · Intermédiaire</span> Objectif : trouver un ratio faux et un fond de caisse mal reporté</h3>
+<p class="src">Où le faire dans le PMS : simulations A2 (ratio saisi à la main) puis B6 (mauvais fond de caisse).</p>
+
+<div class="exo">
+  <h3>I1 · Le taux qui ne tombe pas juste</h3>
+  <div class="situation"><strong>Situation.</strong> Le tableau de bord affiche un taux d’occupation de 75 %. Données : chambres vendues 14, chambres disponibles 20, personnes logées 19, CA hébergement 1 540 €, CA restaurant 620 €, CA bar 180 €.</div>
+  <p><strong>a)</strong> Le taux de 75 % est-il juste ? Si non, quelle est la bonne valeur ?<br><strong>b)</strong> Calculez le prix moyen chambre, le RevPAR et l’indice de fréquentation.<br><strong>c)</strong> Le taux est une valeur figée saisie à la main. Quelle correction proposez-vous : changer la valeur, ou changer la formule ? Pourquoi ?</p>
+</div>
+
+<div class="exo">
+  <h3>I2 · Le bon fond de caisse</h3>
+  <div class="situation"><strong>Situation.</strong> L’équipe de nuit vous remet la caisse avec un fond de 100 €. Votre rapport du matin indique un fond de 150 €. Espèces encaissées : 388 €. Dépôt en banque : 250 €. Espèces comptées : 238 €.</div>
+  <p><strong>a)</strong> Calculez l’écart avec le fond saisi (150 €).<br><strong>b)</strong> Calculez l’écart avec le fond réel (100 €).<br><strong>c)</strong> Quelle ligne corrigez-vous, et pourquoi ne cherchez-vous pas 50 € dans les espèces ?</p>
+</div>
+
+<div class="exo">
+  <h3>I3 · Anglais : un message au responsable</h3>
+  <div class="situation"><strong>Situation.</strong> Vous écrivez au responsable, en anglais, trois lignes : il manque 50 € dans la caisse ; le fond saisi au matin était de 150 € au lieu de 100 € ; vous avez corrigé la saisie.</div>
+  <p>Rédigez le message (trois phrases maximum).</p>
+</div>
+
+<h3><span class="niveau">Niveau 3 · Avancé</span> Objectif : relier caisse, carte, comptes clients et tableau de bord</h3>
+<p class="src">Où le faire dans le PMS : simulations B4 (tableau de bord et caisse en désaccord) puis A4 (règlement mal saisi). Exercice AV3 : simulation F1.</p>
+
+<div class="exo">
+  <h3>AV1 · Le rapport qui ne tient pas</h3>
+  <div class="situation"><strong>Situation.</strong> Rapport de caisse du jour : espèces comptées 412 €, comptes du jour 180 €, carte reportée 760 €. Le ticket Z du terminal de carte indique 670 €. Le chiffre d’affaires du jour dans le PMS est de 1 262 €.</div>
+  <p><strong>a)</strong> Calculez le total du rapport. Comparez-le au chiffre d’affaires.<br><strong>b)</strong> Identifiez la ligne erronée et corrigez-la.<br><strong>c)</strong> Expliquez pourquoi le ticket Z sert de référence pour la ligne carte.</p>
+  <p><strong>Deuxième partie.</strong> Le compte « Groupe Autier » présente un solde d’ouverture de 1 200 €, 320 € facturés aujourd’hui, un règlement reçu de 500 € (justificatif de caisse) et un solde affiché de 1 000 € dans le PMS à la clôture.</p>
+  <p><strong>d)</strong> Calculez le solde attendu. Identifiez la saisie erronée.</p>
+</div>
+
+<div class="exo">
+  <h3>AV2 · Deux « caisses » sur le tableau de bord</h3>
+  <div class="situation"><strong>Situation.</strong> La tuile « Caisse » du tableau de bord affiche 3 863 €. L’onglet Caisse détaille : cartes bancaires 2 298 € et transferts débiteurs 1 565 €. Le ticket Z du terminal indique 2 298 €.</div>
+  <p><strong>a)</strong> Quel montant reportez-vous au rapport de caisse ?<br><strong>b)</strong> Expliquez la différence avec la tuile.<br><strong>c)</strong> Un transfert débiteur est-il de l’argent encaissé à la caisse ? Où va-t-il ?</p>
+</div>
+
+<div class="exo">
+  <h3>AV3 · Plan de bataille d’une journée chargée</h3>
+  <div class="situation"><strong>Situation.</strong> Vous ouvrez la réception à 7 h. Aujourd’hui : 32 départs, 25 arrivées, 10 recouches. Un groupe de 8 chambres doit être prêt pour 14 h. Une cliente à mobilité réduite arrive en 101. Une arrivée tardive est prévue vers 23 h 30.</div>
+  <p><strong>a)</strong> Organisez la journée heure par heure, de 7 h à 23 h.<br><strong>b)</strong> Quelles trois informations transmettez-vous à la gouvernante dès 8 h ?<br><strong>c)</strong> Quel contrôle faites-vous avant de clôturer la journée ?</p>
+</div>
+
+<h3><span class="niveau">Niveau 4 · Professionnel</span> Épreuve blanche « Clôture et suivi d’activité »</h3>
+<p class="src">Format inspiré de la première partie de la mise en situation professionnelle du REV (1 h, sous surveillance, un rapport de caisse et un rapport de suivi d’activité). Version limitée à la clôture pour cette séance : choix pédagogique.</p>
+
+<div class="exo">
+  <h3>PRO · Clôture du jour, en 60 minutes</h3>
+  <p><strong>Documents remis au stagiaire :</strong></p>
+  <table>
+    <tr><th>Document 1 · Journal de caisse</th><th class="n">Montant</th></tr>
+    <tr><td>Fond de caisse transmis par la nuit</td><td class="n">150 €</td></tr>
+    <tr><td>Espèces encaissées</td><td class="n">640 €</td></tr>
+    <tr><td>Dépôt en banque (bordereau)</td><td class="n">500 €</td></tr>
+    <tr><td>Espèces comptées</td><td class="n">280 €</td></tr>
+    <tr><td>Carte bancaire (ticket Z du terminal)</td><td class="n">2 450 €</td></tr>
+    <tr><td>Transferts débiteurs (sociétés)</td><td class="n">1 450 €</td></tr>
+  </table>
+  <table>
+    <tr><th>Document 2 · Tableau de bord du jour</th><th class="n">Valeur</th></tr>
+    <tr><td>Chambres disponibles à la vente (2 chambres hors service : 009 et 210)</td><td class="n">40</td></tr>
+    <tr><td>Chambres vendues</td><td class="n">30</td></tr>
+    <tr><td>Personnes logées</td><td class="n">45</td></tr>
+    <tr><td>CA hébergement / restaurant / bar</td><td class="n">3 300 € / 980 € / 260 €</td></tr>
+    <tr><td>Taux d’occupation affiché</td><td class="n">71 %</td></tr>
+  </table>
+  <p><strong>Travail demandé :</strong></p>
+  <ol>
+    <li>Recalculez le taux d’occupation, le prix moyen chambre, le RevPAR et l’indice de fréquentation. Dites si le taux affiché est juste.</li>
+    <li>Établissez le rapport de caisse : théorique, écart, pistes à vérifier.</li>
+    <li>Vérifiez que le chiffre d’affaires total égale les encaissements (espèces, carte, débiteurs).</li>
+    <li>Rédigez la note de transmission au responsable : huit lignes maximum, avec les chiffres et l’action proposée.</li>
+  </ol>
+  <p class="src">Grille indicative (14 points) : ratios 6 · caisse 4 · CA et encaissements 2 · note de transmission 2. Repère de réussite : 10 points et plus. Seuil choisi par la formatrice : à adapter.</p>
+</div>
+
+<div class="exo">
+  <h3>PRO-A · Anglais (30 secondes)</h3>
+  <div class="situation"><strong>Situation.</strong> Une cliente vous demande en anglais : « Why is my bill different from my card payment? »</div>
+  <p>Répondez en anglais, en trois phrases, en expliquant comment vous vérifiez la facture avec elle.</p>
+</div>
+
+<div class="page-break"></div>
+<h2>6. Quiz (tous niveaux)</h2>
+<ol>
+  <li>Le fond de caisse est :<br>a) l’argent encaissé dans la journée<br>b) la somme laissée en caisse pour rendre la monnaie<br>c) le montant déposé à la banque</li>
+  <li>Le théorique de caisse est de 300 € et vous comptez 290 €. L’écart est :<br>a) +10 €<br>b) −10 €<br>c) 0 €</li>
+  <li>Le RevPAR se calcule :<br>a) CA hébergement ÷ chambres disponibles<br>b) CA total ÷ chambres vendues<br>c) taux d’occupation ÷ prix moyen chambre</li>
+  <li>Le taux d’occupation affiché est de 75 % pour 14 chambres vendues sur 20 disponibles. Ce taux est :<br>a) juste<br>b) faux (70 %)<br>c) faux (80 %)</li>
+  <li>Un remboursement d’espèces à un client doit être :<br>a) ajouté aux encaissements<br>b) traité comme une sortie de caisse<br>c) ignoré dans le rapport</li>
+  <li>Pourquoi ne corrige-t-on pas un écart sans l’expliquer ?<br>a) pour retrouver la cause (ticket, bordereau, folio) et garder une trace<br>b) parce que c’est interdit<br>c) parce que le PMS refuse la correction</li>
+</ol>
+
+<h2>7. Fiche d’auto-évaluation</h2>
+<p>Cochez ce que vous savez faire. Pour chaque ligne, choisissez : seul, avec aide, à revoir.</p>
+<table>
+  <tr><th>Compétence</th><th>Seul</th><th>Avec aide</th><th>À revoir</th></tr>
+  <tr><td>Calculer un théorique et un écart de caisse (D1, I2)</td><td></td><td></td><td></td></tr>
+  <tr><td>Calculer TO, PMC, RevPAR et IF (D2, I1)</td><td></td><td></td><td></td></tr>
+  <tr><td>Repérer un ratio faux et proposer une correction de formule (I1, PRO)</td><td></td><td></td><td></td></tr>
+  <tr><td>Rapprocher carte, débiteurs, compte client et ticket Z (AV1, AV2)</td><td></td><td></td><td></td></tr>
+  <tr><td>Organiser une journée chargée et transmettre les informations (AV3)</td><td></td><td></td><td></td></tr>
+  <tr><td>Rédiger une note de transmission claire et chiffrée (PRO)</td><td></td><td></td><td></td></tr>
+  <tr><td>Dire un écart ou une étape de clôture en anglais (D3, I3, PRO-A)</td><td></td><td></td><td></td></tr>
+</table>
+<p><strong>Ma question pour la prochaine séance :</strong> ____________________________________________</p>
+
+<h2>8. Points clés pour la formatrice</h2>
+<h3>Communication active</h3>
+<ul>
+  <li>Laisser 10 à 15 minutes de recherche avant tout corrigé. Demander : « Quel total devrait être égal à quel autre ? »</li>
+  <li>Écrire la formule au tableau avant de donner les chiffres.</li>
+  <li>Faire expliquer l’écart avant de le corriger : une correction sans explication ne crée pas le réflexe.</li>
+  <li>Terminer chaque exercice par : « Ce que j’aurais vérifié en premier au PMS ? »</li>
+</ul>
+<h3>Gestuelle et posture</h3>
+<ul>
+  <li><span class="fait">À faire :</span> se placer à côté du stagiaire quand il travaille sur le PMS, face à l’écran commun ; pointer le chiffre du doigt ; faire une pause de deux secondes après une question.</li>
+  <li><span class="faux">À ne pas faire :</span> parler en tournant le dos au tableau ; donner le résultat dès qu’une erreur apparaît ; dire « c’est facile » ; faire le calcul de tête à voix haute sans l’écrire.</li>
+</ul>
+
+<div class="page-break"></div>
+<h2>9. Corrigés · formateur uniquement</h2>
+<p class="warn">Ne pas distribuer. Ces pages servent après le temps de recherche.</p>
+
+<h3>Corrigé D1</h3>
+<p>a) 150 + 380 − 250 = <strong>280 €</strong>. b) 280 − 280 = <strong>écart 0 €</strong>. c) 275 − 280 = <strong>−5 €</strong> : il manque 5 €. Piste : rendu mal donné ou dépôt mal recopié.</p>
+<h3>Corrigé D2</h3>
+<p>a) 21 ÷ 42 = <strong>50 %</strong>. b) 2 100 ÷ 21 = <strong>100,00 €</strong>. c) 2 100 ÷ 42 = <strong>50,00 €</strong> (vérification : 50 % × 100 € = 50 €). d) <strong>Faux</strong> : 105 € vient d’une autre division ; le bon PMC est 100 €.</p>
+<h3>Corrigé D3</h3>
+<p>a) 1-C (fond de caisse) · 2-A (dépôt en banque) · 3-B (écart) · 4-D (taux d’occupation) · 5-E (CA hébergement).<br>b) « The cash count is 5 euros short. »</p>
+
+<h3>Corrigé I1</h3>
+<p>a) <strong>Faux</strong>. 14 ÷ 20 = <strong>70 %</strong>. 75 % correspond à 15 ÷ 20.<br>b) PMC : 1 540 ÷ 14 = <strong>110,00 €</strong> · RevPAR : 1 540 ÷ 20 = <strong>77,00 €</strong> · IF : 19 ÷ 14 = <strong>1,36</strong>.<br>c) Corriger la formule, pas la valeur : une valeur saisie à la main ne se met plus à jour et on ne voit pas l’erreur.</p>
+<h3>Corrigé I2</h3>
+<p>a) Théorique avec 150 € : 150 + 388 − 250 = 288 €. Écart : 238 − 288 = <strong>−50 €</strong>.<br>b) Théorique avec 100 € : 100 + 388 − 250 = 238 €. Écart : <strong>0 €</strong>.<br>c) On corrige la ligne du fond (150 € → 100 €). Le compte est juste : le problème est la saisie du fond, pas l’argent.</p>
+<h3>Corrigé I3 (exemple)</h3>
+<p>« Hello, the cash count is 50 euros short. I found that the float was entered as 150 euros instead of 100 euros. I have corrected the entry, and the cash now balances. »</p>
+
+<h3>Corrigé AV1</h3>
+<p>a) 412 + 760 + 180 = <strong>1 352 €</strong>, contre 1 262 € de CA : écart de <strong>90 €</strong>.<br>b) La ligne carte est fausse : elle doit être 670 € (ticket Z). Total corrigé : 412 + 670 + 180 = <strong>1 262 €</strong>.<br>c) Le ticket Z contient tous les paiements carte de la journée, y compris ceux qu’on n’a pas saisis soi-même.<br>d) 1 200 + 320 − 500 = <strong>1 020 €</strong>. Le solde affiché (1 000 €) vient d’un règlement saisi à 520 € au lieu de 500 €.</p>
+
+<h3>Corrigé AV2</h3>
+<p>a) <strong>2 298 €</strong> (ticket Z = cartes bancaires).<br>b) La tuile additionne tout ce qui est saisi, cartes et débiteurs ensemble : 2 298 + 1 565 = 3 863 €.<br>c) Non : un transfert débiteur n’est pas encaissé à la caisse. Il va au compte de la société jusqu’à la facture mensuelle.</p>
+
+<h3>Corrigé AV3 (repères)</h3>
+<p>a) Repères : départs avant 12 h (préparer les notes la veille) ; groupe prêt pour 14 h ; arrivées dès 14 h ; contrôle des chambres à 14 h ; no-shows et clôture le soir ; passage au night auditor à 23 h.<br>b) Par exemple : les chambres attendues ce soir par priorité (PMR, groupe, arrivée tardive) ; les chambres libérées avant 14 h ; les demandes spéciales (recouches, enfants).<br>c) Vérifier que le nombre de chambres à nettoyer égale les départs plus les recouches (32 + 10 = 42).</p>
+
+<h3>Corrigé PRO</h3>
+<table>
+  <tr><th>Point</th><th>Réponse attendue</th></tr>
+  <tr><td>TO</td><td>30 ÷ 40 = <strong>75 %</strong>. Le tableau affiche 71 % : c’est 30 ÷ 42 (les 2 chambres hors service ont été comptées à tort).</td></tr>
+  <tr><td>PMC</td><td>3 300 ÷ 30 = <strong>110,00 €</strong></td></tr>
+  <tr><td>RevPAR</td><td>3 300 ÷ 40 = <strong>82,50 €</strong> (vérification : 75 % × 110 € = 82,50 €)</td></tr>
+  <tr><td>IF</td><td>45 ÷ 30 = <strong>1,50</strong></td></tr>
+  <tr><td>Rapport de caisse</td><td>Théorique : 150 + 640 − 500 = <strong>290 €</strong>. Compté : 280 €. Écart : <strong>−10 €</strong>. Pistes : rendu mal donné, bordereau mal recopié, billet mal compté.</td></tr>
+  <tr><td>Carte</td><td>2 450 € reporté = ticket Z : juste.</td></tr>
+  <tr><td>CA et encaissements</td><td>CA : 3 300 + 980 + 260 = 4 540 €. Encaissements : 640 + 2 450 + 1 450 = 4 540 € : aucun écart.</td></tr>
+  <tr><td>Note de transmission</td><td>Attendu : l’écart de −10 € avec sa piste ; le taux affiché à corriger (75 %) ; la demande de vérification du bordereau avant toute régularisation.</td></tr>
+</table>
+<p><strong>PRO-A (exemple) :</strong> « Of course. I will check your folio with you line by line, so we can see the room, the breakfast and any extras, and then compare them with the card payment. »</p>
+
+<h3>Corrigé du quiz</h3>
+<p>1-b · 2-b (290 − 300 = −10) · 3-a · 4-b · 5-b · 6-a</p>
+
+</body>
+</html>
