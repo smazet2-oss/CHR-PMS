@@ -14065,12 +14065,26 @@
     return fetch("/api/tpe/" + action, {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify(corps)})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.erreur || ("erreur " + r.status)); return j; }); });
   }
-  function tpeDemander(r, montant, moyen, folio){
-    var c = r.client || {};
-    tpePost("demande", {resId:r.id, client:(c.civ + " " + c.prenom + " " + c.nom).trim(), room:r.room, montant:montant, moyen:moyen, folio:folio || "1"})
-      .then(function(){ toast("Demande de paiement de " + eur(montant) + " (" + tpeMoyenLib(moyen) + ") envoyée à la formatrice. Attendez sa réponse."); })
-      .catch(function(e){ toast("La demande de paiement n'est pas partie : " + e.message + "."); });
+  /* Si le serveur ne répond pas (coupure, mise à jour du site), la demande reste sur ce poste et repart toute seule. */
+  TPE.file = [];
+  function tpeDemander(r, montant, moyen, folio, relance){
+    var c = r.client || {}, corps = {resId:r.id, client:(c.civ + " " + c.prenom + " " + c.nom).trim(), room:r.room, montant:montant, moyen:moyen, folio:folio || "1"};
+    fetch("/api/tpe/demande", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"}, body:JSON.stringify(corps)})
+      .then(function(rep){
+        return rep.json().catch(function(){ return {}; }).then(function(j){
+          if (rep.status >= 500 || rep.status === 0) throw {reseau:true};
+          if (!rep.ok){ TPE.file = TPE.file.filter(function(x){ return x.r !== r; }); toast("La demande de paiement est refusée : " + (j.erreur || "erreur " + rep.status) + "."); tpeRenderDossier(r); return; }
+          TPE.file = TPE.file.filter(function(x){ return x.r !== r; });
+          toast("Demande de paiement de " + eur(montant) + " (" + tpeMoyenLib(moyen) + ") envoyée à la formatrice. Attendez sa réponse.");
+        });
+      })
+      .catch(function(){
+        if (!TPE.file.some(function(x){ return x.r === r; })) TPE.file.push({r:r, montant:montant, moyen:moyen, folio:folio});
+        if (!relance) toast("Le serveur ne répond pas pour l'instant : la demande de " + eur(montant) + " repartira toute seule dès le retour de la connexion. Ne la refaites pas.");
+        tpeRenderDossier(r);
+      });
   }
+  setInterval(function(){ TPE.file.slice().forEach(function(x){ tpeDemander(x.r, x.montant, x.moyen, x.folio, true); }); }, 5000);
   function tpeEcouter(){
     if (!SYNC.db || TPE.ecoute) return; TPE.ecoute = true;
     SYNC.db.doc("tpe/demandes").onSnapshot(function(snap){
@@ -14082,12 +14096,17 @@
     });
   }
   /* ---------- côté réceptionniste ---------- */
-  function tpeAttente(r){ return (app.tpe || []).filter(function(d){ return d.resId === r.id && d.login === tpeMoi() && d.statut === "attente"; }); }
+  function tpeAttente(r){
+    var L = (app.tpe || []).filter(function(d){ return d.resId === r.id && d.login === tpeMoi() && d.statut === "attente"; });
+    return L.concat(TPE.file.filter(function(x){ return x.r.id === r.id; }).map(function(x){ return {id:"", montant:x.montant, moyen:x.moyen, t:Date.now(), local:true}; }));
+  }
   function tpeRenderDossier(r){
     var host = $("d-tpe"); if (!host) return;
     var L = tpeEnLigne() ? tpeAttente(r) : [];
     host.hidden = !L.length;
-    host.innerHTML = L.map(function(d){ return "<div class='tpe-att'>⏳ Demande de <b>" + eur(d.montant) + "</b> en " + tpeMoyenLib(d.moyen) + " envoyée à " + new Date(d.t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) +
+    host.innerHTML = L.map(function(d){
+      if (d.local) return "<div class='tpe-att'>📡 Demande de <b>" + eur(d.montant) + "</b> en " + tpeMoyenLib(d.moyen) + " : le serveur ne répond pas, nouvel envoi automatique toutes les 5 secondes.</div>";
+      return "<div class='tpe-att'>⏳ Demande de <b>" + eur(d.montant) + "</b> en " + tpeMoyenLib(d.moyen) + " envoyée à " + new Date(d.t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) +
       " : en attente de la formatrice. <button type='button' class='btn btn-ghost btn-sm' data-tpeannul='" + d.id + "'>Annuler la demande</button></div>"; }).join("");
     Array.prototype.forEach.call(host.querySelectorAll("[data-tpeannul]"), function(b){ b.onclick = function(){ tpePost("annuler", {id:b.getAttribute("data-tpeannul")}).catch(function(e){ toast(e.message); }); }; });
     if ($("d-encaisserBtn")) $("d-encaisserBtn").disabled = L.length > 0 || r.status === "annulee" || r.status === "noshow" || postRequis(r).length > 0;
