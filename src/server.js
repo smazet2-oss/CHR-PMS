@@ -277,6 +277,13 @@ const serveur = http.createServer(async (req, res) => {
       return repondre(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(PUBLIC, 'admin.html')), { 'Cache-Control': 'no-store' });
     }
     if (p.startsWith('/api/admin/')) return routeAdmin(req, res, url, moi);
+    /* Feuilles imprimables (formation) : réservées aux comptes connectés, fichiers HTML fixes dans public/feuilles/. */
+    if (p.startsWith('/feuilles/') && p.endsWith('.html')) {
+      const nom = path.basename(p);
+      const fichier = path.join(PUBLIC, 'feuilles', nom);
+      if (nom !== p.slice('/feuilles/'.length) || !fs.existsSync(fichier)) return repondre(res, 404, 'text/plain; charset=utf-8', 'Introuvable');
+      return repondre(res, 200, 'text/html; charset=utf-8', fs.readFileSync(fichier), { 'Cache-Control': 'no-cache' });
+    }
     /* Avant une réinitialisation ou l'effacement du journal : sauvegarde. Réservé à la formatrice (pas aux gestionnaires). */
     if (p === '/api/sauvegarde' && req.method === 'POST') {
       if (!moi.admin) return json(res, 403, { erreur: 'Réservé à la formatrice.' });

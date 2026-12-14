@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 51 · Cas de caisse et de clôture sur le PMS</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; line-height: 1.45; color: #111; max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 21pt; margin: 0 0 6px; }
+  h2 { font-size: 15.5pt; margin: 22px 0 8px; border-bottom: 2px solid #1F3A44; padding-bottom: 3px; color: #1F3A44; break-after: avoid; }
+  h3 { font-size: 13pt; margin: 4px 0 6px; break-after: avoid; }
+  h4 { font-size: 11.5pt; margin: 10px 0 4px; }
+  h5 { font-size: 11pt; margin: 8px 0 4px; }
+  .meta { font-size: 10.5pt; color: #333; }
+  .niv { display: inline-block; font-weight: 700; padding: 1px 8px; border: 2px solid #1F3A44; border-radius: 6px; font-size: 10.5pt; margin-right: 4px; }
+  .niv.d { background: #E4ECEE; } .niv.i { background: #F4F6F6; } .niv.a { background: #FBF6F5; border-color: #6E2219; }
+  .recu { font-family: "Courier New", monospace; font-size: 10pt; border: 1px dashed #777; padding: 6px 10px; margin: 6px 0; max-width: 420px; }
+  .exo { break-inside: avoid-page; border: 1.5px solid #1F3A44; border-radius: 6px; padding: 8px 12px; margin: 12px 0; }
+  .cons { background: #F4F6F6; border-left: 4px solid #1F3A44; padding: 6px 10px; }
+  .pms { font-size: 10.5pt; color: #1F3A44; font-weight: 700; }
+  .small { font-size: 10pt; color: #333; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 10.5pt; }
+  th, td { border: 1px solid #333; padding: 4px 7px; text-align: left; vertical-align: top; }
+  th { background: #E4ECEE; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr.alert td { background: #FBF6F5; }
+  .corr { border: 1.5px dashed #6E2219; border-radius: 6px; padding: 6px 10px; margin-top: 8px; background: #FBF6F5; }
+  .corr summary { font-weight: 700; color: #6E2219; cursor: pointer; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  ol { margin: 4px 0 4px 20px; padding: 0; }
+  @media print { body { padding: 0; } .corr { display: block; } .corr > *:not(summary) { display: block; } }
+</style></head><body>
+<section>
+  <p class="meta">Titre Professionnel Réceptionniste (RHH) · Formatrice : Stéphanie Charmant (H Charmant) · Séance 51, lundi 14/12/2026</p>
+  <h1>Séance 51 · Cas de caisse et de clôture sur le PMS</h1>
+  <p>Cette feuille reprend les exercices de caisse et de clôture de la séance 51 (P-C1, P-C2, P-C3, P-L1, P-L7 et les tickets Z 1 à 4) et les transforme en <strong>cas à jouer dans le PMS</strong>. Chacun des neuf cas comporte son ticket Z, à comparer au total carte du journal. Chaque cas crée de vrais dossiers clients : séjour terminé ce matin, paiements en espèces, carte ou compte débiteur. Le PMS attribue les chambres automatiquement (premières chambres libres) : repérez les dossiers par le nom du client.</p>
+  <p><strong>Déroulement.</strong> 1) Onglet <em>Exercices</em> : chargez un cas. 2) Onglet <em>Main courante</em> et <em>Caisse</em> : retrouvez les encaissements et les soldes par client. 3) Onglet <em>Clôture du jour</em>, étape 5 : saisissez la fiche du cas. 4) Si l'écart ne tombe pas juste, cherchez l'erreur dans les dossiers. 5) Justifiez puis retirez le cas (bouton « Retirer le cas chargé »).</p>
+  <p class="small">Lecture de la main courante : un solde à 0 € signifie que le dossier est soldé. Un solde négatif (−18 €) signale un trop-perçu, donc une double saisie ou un paiement en trop. Un solde positif (120 €) signale un montant encore dû.</p>
+  <p class="small"><strong>Corrigés réservés au formateur.</strong> Ne pas distribuer avant le temps de recherche.</p>
+</section>
+<h2>Niveau 1 · Débutant</h2>
+<article class="exo">
+  <h3><span class="niv d">Débutant</span> P-C1 · Retrouver les chiffres de la caisse</h3>
+  <p class="cons">Relevez les espèces encaissées dans l&#x27;onglet Caisse, calculez le solde théorique, puis comparez-le au comptage.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0405 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Visa</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>0 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">250 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">280 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">0 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Quels montants lisez-vous à l&#x27;écran (onglet Caisse), et lesquels saisissez-vous ou comptez-vous vous-même ?</li><li>Calculez le solde théorique des espèces, puis l&#x27;écart avec le comptage.</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>380 €</b> · Carte : <b>0 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 380 € − 250 € = <b>280 €</b>. Écart espèces : 280 € − 280 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 0 € − carte du journal 0 € = <b>0 €</b>.</p>
+    <p>Aucune erreur dans le PMS : les trois dossiers sont soldés en espèces. La caisse est juste, l&#x27;écart est nul.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Lefèvre Anne</td><td>Espèces</td><td class='n'>120 €</td></tr><tr><td>Girard Paul</td><td>Espèces</td><td class='n'>150 €</td></tr><tr><td>Moreau Lina</td><td>Espèces</td><td class='n'>110 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Lefèvre Anne</td><td class='n'>120 €</td><td class='n'>120 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Girard Paul</td><td class='n'>150 €</td><td class='n'>150 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Moreau Lina</td><td class='n'>110 €</td><td class='n'>110 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv d">Débutant</span> P-L1 · Un encaissement carte oublié</h3>
+  <p class="cons">Un client a réglé 120 € par carte à la réception, mais l&#x27;encaissement n&#x27;est pas saisi. Retrouvez son dossier dans la Main courante, saisissez le paiement, puis contrôlez la caisse.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0408 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>1 op.</td><td class='n'>120 €</td></tr><tr><td>Visa</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>120 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">120 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Que faites-vous avant de valider la clôture ? Retrouvez le dossier concerné dans la Main courante.</li><li>Que se passe-t-il pour la caisse du lendemain si vous clôturez maintenant ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>0 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 120 € − carte du journal 0 € = <b>120 €</b>.</p>
+    <p>Avant la saisie, le ticket Z (120 €) dépasse la carte du journal (0 €) : écart carte de +120 €. La Main courante montre un solde de 120 € à régler sur ce dossier. Après la saisie d&#x27;un encaissement carte de 120 €, l&#x27;écart est nul. Ne pas clôturer avant.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td colspan='3'><i>Aucun encaissement : c'est la situation à détecter.</i></td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr class='alert'><td>Rousseau Aurélie</td><td class='n'>120 €</td><td class='n'>0 €</td><td class='n'><b>120 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv d">Débutant</span> Ticket Z 1 · Carte seule</h3>
+  <p class="cons">Saisissez le ticket Z dans la clôture et comparez-le au total carte du journal.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0412 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>11 op.</td><td class='n'>450 €</td></tr><tr><td>Visa</td><td class='n'>3 op.</td><td class='n'>150 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>2 op.</td><td class='n'>70 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>670 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">670 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Saisissez le ticket Z à l&#x27;étape 5, puis comparez-le au total carte du journal.</li><li>Conclure : la carte est-elle juste ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>670 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 670 € − carte du journal 670 € = <b>0 €</b>.</p>
+    <p>Carte du journal 670 € = ticket Z 670 €. Écart nul. La carte est juste.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Chauvin Éric</td><td>Carte bancaire</td><td class='n'>450 €</td></tr><tr><td>Royer Camille</td><td>Carte bancaire</td><td class='n'>150 €</td></tr><tr><td>Ferrand Léo</td><td>Carte bancaire</td><td class='n'>70 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Chauvin Éric</td><td class='n'>450 €</td><td class='n'>450 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Royer Camille</td><td class='n'>150 €</td><td class='n'>150 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Ferrand Léo</td><td class='n'>70 €</td><td class='n'>70 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article><h2>Niveau 2 · Intermédiaire</h2>
+<article class="exo">
+  <h3><span class="niv i">Intermédiaire</span> P-C2 · Le fond saisi n&#x27;est pas le bon</h3>
+  <p class="cons">Vous avez d&#x27;abord saisi 150 € de fond à l&#x27;étape 5. L&#x27;équipe de nuit a remis la caisse avec un autre montant : retrouvez-le dans la feuille de remise avant de calculer.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0406 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Visa</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>0 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond remis par l'équipe de nuit (feuille de remise)</td><td class="n">100 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">250 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">238 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">0 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Calculez l&#x27;écart avec le fond saisi à 150 €, puis avec le fond réel remis par l&#x27;équipe de nuit.</li><li>Quelle ligne corrigez-vous dans le PMS ? Pourquoi ne cherchez-vous pas 50 € dans les espèces ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>388 €</b> · Carte : <b>0 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 100 € + 388 € − 250 € = <b>238 €</b>. Écart espèces : 238 € − 238 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 0 € − carte du journal 0 € = <b>0 €</b>.</p>
+    <p>Avec le fond réel de 100 €, le théorique est de 238 € et l&#x27;écart est nul. Avec 150 € saisis par erreur, l&#x27;écart serait de −50 €. On corrige la ligne « fond », pas les espèces : le tiroir n&#x27;a rien perdu.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Roux Julien</td><td>Espèces</td><td class='n'>138 €</td></tr><tr><td>Petit Camille</td><td>Espèces</td><td class='n'>150 €</td></tr><tr><td>Bernard Théo</td><td>Espèces</td><td class='n'>100 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Roux Julien</td><td class='n'>138 €</td><td class='n'>138 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Petit Camille</td><td class='n'>150 €</td><td class='n'>150 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Bernard Théo</td><td class='n'>100 €</td><td class='n'>100 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv i">Intermédiaire</span> P-L7 · Le contrôle de caisse qui ne tombe pas juste</h3>
+  <p class="cons">Calculez le solde théorique des espèces et l&#x27;écart, puis l&#x27;écart carte. Dites ensuite quels montants entrent dans le tiroir.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0409 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>6 op.</td><td class='n'>300 €</td></tr><tr><td>Visa</td><td class='n'>4 op.</td><td class='n'>250 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>2 op.</td><td class='n'>120 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>670 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">250 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">302 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">670 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Calculez le solde théorique des espèces (fond + espèces encaissées − dépôt), puis l&#x27;écart.</li><li>Calculez l&#x27;écart carte entre le ticket Z et le total carte du journal.</li><li>Les 180 € de débiteurs doivent-ils être comptés dans le tiroir ? Pourquoi ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>412 €</b> · Carte : <b>670 €</b> · Débiteurs (hors caisse) : <b>180 €</b>.<br>
+    Solde théorique espèces : 150 € + 412 € − 250 € = <b>312 €</b>. Écart espèces : 302 € − 312 € = <b>−10 €</b>.<br>
+    Écart carte : ticket Z 670 € − carte du journal 670 € = <b>0 €</b>.</p>
+    <p>Aucun dossier ne montre d&#x27;anomalie : tous sont soldés. L&#x27;écart de −10 € sur les espèces ne vient donc pas d&#x27;une saisie du PMS. Il faut refaire le comptage, puis noter l&#x27;écart et le transmettre. Les 180 € de débiteurs ne sont pas dans le tiroir.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Andrieu Maud</td><td>Espèces</td><td class='n'>200 €</td></tr><tr><td>Chevalier Marc</td><td>Espèces</td><td class='n'>130 €</td></tr><tr><td>Lambert Inès</td><td>Espèces</td><td class='n'>82 €</td></tr><tr><td>Benoît Clara</td><td>Carte bancaire</td><td class='n'>300 €</td></tr><tr><td>Fontaine Yanis</td><td>Carte bancaire</td><td class='n'>250 €</td></tr><tr><td>Mallet Iris</td><td>Carte bancaire</td><td class='n'>120 €</td></tr><tr><td>Transports Lemaire SARL</td><td>Débiteur</td><td class='n'>180 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Andrieu Maud</td><td class='n'>200 €</td><td class='n'>200 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Chevalier Marc</td><td class='n'>130 €</td><td class='n'>130 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Lambert Inès</td><td class='n'>82 €</td><td class='n'>82 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Benoît Clara</td><td class='n'>300 €</td><td class='n'>300 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Fontaine Yanis</td><td class='n'>250 €</td><td class='n'>250 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Mallet Iris</td><td class='n'>120 €</td><td class='n'>120 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Transports Lemaire SARL</td><td class='n'>180 €</td><td class='n'>180 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv i">Intermédiaire</span> Ticket Z 2 · Journée chargée</h3>
+  <p class="cons">Plusieurs clients ont payé par carte. Vérifiez que le total du journal correspond au Z, client par client si besoin.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0418 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>27 op.</td><td class='n'>1 620 €</td></tr><tr><td>Visa</td><td class='n'>9 op.</td><td class='n'>540 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>3 op.</td><td class='n'>138 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>2 298 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">2 298 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Vérifiez que le ticket Z correspond au journal carte, client par client si besoin.</li><li>Conclure : quel écart reste-t-il ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>2 298 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 2 298 € − carte du journal 2 298 € = <b>0 €</b>.</p>
+    <p>Carte du journal 2 298 € = ticket Z 2 298 €. Écart nul : tous les dossiers sont soldés.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Arnaud Claire</td><td>Carte bancaire</td><td class='n'>900 €</td></tr><tr><td>Morel Théo</td><td>Carte bancaire</td><td class='n'>598 €</td></tr><tr><td>Pereira Inès</td><td>Carte bancaire</td><td class='n'>500 €</td></tr><tr><td>Simon Marc</td><td>Carte bancaire</td><td class='n'>300 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Arnaud Claire</td><td class='n'>900 €</td><td class='n'>900 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Morel Théo</td><td class='n'>598 €</td><td class='n'>598 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Pereira Inès</td><td class='n'>500 €</td><td class='n'>500 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Simon Marc</td><td class='n'>300 €</td><td class='n'>300 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article><h2>Niveau 3 · Avancé</h2>
+<article class="exo">
+  <h3><span class="niv a">Avancé</span> P-C3 · Carte, débiteurs et ticket Z</h3>
+  <p class="cons">Comparez le ticket Z à la carte du journal. Distinguez ensuite ce qui entre dans la caisse de ce qui part sur un compte débiteur.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0407 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>14 op.</td><td class='n'>1 200 €</td></tr><tr><td>Visa</td><td class='n'>8 op.</td><td class='n'>698 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>4 op.</td><td class='n'>400 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>2 298 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">2 298 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Quel montant saisissez-vous sur le ticket Z ? Justifiez.</li><li>Le total carte plus débiteurs (3 863 €) est-il le total de la caisse ? Pourquoi ?</li><li>Où va le transfert sur compte débiteur, et qui le suit ensuite ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>2 298 €</b> · Débiteurs (hors caisse) : <b>1 565 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 2 298 € − carte du journal 2 298 € = <b>0 €</b>.</p>
+    <p>La carte du journal (2 298 €) est égale au ticket Z : écart carte nul. Le débiteur de 1 565 € n&#x27;est pas un encaissement de caisse : il ne se compte pas dans le tiroir et il est suivi jusqu&#x27;au recouvrement.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Blanc Sophie</td><td>Carte bancaire</td><td class='n'>620 €</td></tr><tr><td>Mercier Hugo</td><td>Carte bancaire</td><td class='n'>540 €</td></tr><tr><td>Faure Nadia</td><td>Carte bancaire</td><td class='n'>690 €</td></tr><tr><td>Garnier Luc</td><td>Carte bancaire</td><td class='n'>448 €</td></tr><tr><td>Atelier Voltaire SAS</td><td>Débiteur</td><td class='n'>1 565 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Blanc Sophie</td><td class='n'>620 €</td><td class='n'>620 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Mercier Hugo</td><td class='n'>540 €</td><td class='n'>540 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Faure Nadia</td><td class='n'>690 €</td><td class='n'>690 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Garnier Luc</td><td class='n'>448 €</td><td class='n'>448 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Atelier Voltaire SAS</td><td class='n'>1 565 €</td><td class='n'>1 565 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv a">Avancé</span> Ticket Z 3 · Un remboursement absent du PMS</h3>
+  <p class="cons">Le ticket Z comporte une ligne de remboursement. Cherchez-la dans les dossiers : si elle n&#x27;y est pas, c&#x27;est une piste de l&#x27;écart.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0419 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>17 op.</td><td class='n'>880 €</td></tr><tr><td>Visa</td><td class='n'>6 op.</td><td class='n'>300 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>2 op.</td><td class='n'>75 €</td></tr><tr><td>Remboursements</td><td class='n'>1 op.</td><td class='n'>−35 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>1 220 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net) · dont remboursement −35 €</td><td class="n">1 220 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Repérez la ligne de remboursement du ticket Z. Est-elle visible dans les dossiers du PMS ?</li><li>Calculez l&#x27;écart carte, puis proposez l&#x27;action : quelle trace, quelle justification, quelle personne prévenir ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>1 255 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 1 220 € − carte du journal 1 255 € = <b>−35 €</b>.</p>
+    <p>Journal carte 1 255 €, ticket Z 1 220 € : écart de −35 €. Le Z contient un remboursement de 35 € (1 opération) qui n&#x27;a pas été saisi au PMS. Retrouver le dossier concerné (folio, motif, ticket de remboursement), saisir la correction selon la procédure de l&#x27;établissement et la justifier. Ne jamais modifier le ticket Z.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Berthier Ugo</td><td>Carte bancaire</td><td class='n'>500 €</td></tr><tr><td>Caron Eva</td><td>Carte bancaire</td><td class='n'>380 €</td></tr><tr><td>Diallo Ismaël</td><td>Carte bancaire</td><td class='n'>375 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Berthier Ugo</td><td class='n'>500 €</td><td class='n'>500 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Caron Eva</td><td class='n'>380 €</td><td class='n'>380 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Diallo Ismaël</td><td class='n'>375 €</td><td class='n'>375 €</td><td class='n'><b>0 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+<article class="exo">
+  <h3><span class="niv a">Avancé</span> Ticket Z 4 · Une double saisie</h3>
+  <p class="cons">Le journal carte est plus élevé que le Z. Repérez le dossier dont le solde est négatif dans la Main courante.</p>
+  <div class="recu"><b>TERMINAL CARTE BANCAIRE</b> · New Hôtel Europa · Terminal 01 · Z n° 0420 · 14/12/2026
+    <table><tr><td>Carte bleue (CB)</td><td class='n'>13 op.</td><td class='n'>640 €</td></tr><tr><td>Visa</td><td class='n'>5 op.</td><td class='n'>290 €</td></tr><tr><td>Mastercard</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td>American Express</td><td class='n'>2 op.</td><td class='n'>116 €</td></tr><tr><td>Remboursements</td><td class='n'></td><td class='n'>0 €</td></tr><tr><td><b>TOTAL NET</b></td><td></td><td class='n'><b>1 046 €</b></td></tr></table></div><table><tr><th>Ligne à saisir ou à compter (étape 5 de la clôture)</th><th class="n">Montant</th></tr>
+<tr><td>Fond de caisse à l'ouverture</td><td class="n">150 €</td></tr>
+<tr><td>Dépôt en banque</td><td class="n">0 €</td></tr>
+<tr><td>Espèces comptées dans le tiroir</td><td class="n">150 €</td></tr>
+<tr><td>Ticket Z du terminal carte (total net)</td><td class="n">1 046 €</td></tr></table>
+  <p class="pms">PMS : cliquez « Charger ce cas dans le PMS » (onglet Exercices), puis ouvrez la Caisse, la Main courante et l'étape 5 de la Clôture du jour.</p>
+  <h4>Questions</h4><ol><li>Le journal carte est plus élevé que le Z. Repérez le dossier dont le solde est négatif dans la Main courante.</li><li>Expliquez l&#x27;écart et proposez la correction. Pourquoi ne modifie-t-on jamais le ticket Z ?</li></ol>
+  <details class="corr"><summary>Corrigé formateur · caisse et main courante attendues</summary>
+    <p>Espèces encaissées : <b>0 €</b> · Carte : <b>1 064 €</b> · Débiteurs (hors caisse) : <b>0 €</b>.<br>
+    Solde théorique espèces : 150 € + 0 € − 0 € = <b>150 €</b>. Écart espèces : 150 € − 150 € = <b>0 €</b>.<br>
+    Écart carte : ticket Z 1 046 € − carte du journal 1 064 € = <b>−18 €</b>.</p>
+    <p>Journal carte 1 064 €, ticket Z 1 046 € : écart de −18 €. Le dossier de Pauline Gauthier affiche un solde de −18 € (trop-perçu) : son paiement de 18 € a été saisi deux fois. Corriger la double saisie avec une justification. Ne jamais modifier le ticket Z, qui est la référence du terminal.</p>
+    <div class="two">
+    <div><h5>Journal de caisse attendu</h5><table><tr><th>Client</th><th>Moyen</th><th class="n">Montant</th></tr><tr><td>Bonnet Claire</td><td>Carte bancaire</td><td class='n'>522 €</td></tr><tr><td>Vidal Tom</td><td>Carte bancaire</td><td class='n'>290 €</td></tr><tr><td>Perrin Anaïs</td><td>Carte bancaire</td><td class='n'>134 €</td></tr><tr><td>Gauthier Pauline</td><td>Carte bancaire</td><td class='n'>100 €</td></tr><tr><td>Gauthier Pauline</td><td>Carte bancaire</td><td class='n'>18 €</td></tr></table></div>
+    <div><h5>Main courante attendue</h5><table><tr><th>Dossier</th><th class="n">Séjour</th><th class="n">Réglé</th><th class="n">Solde</th></tr><tr><td>Bonnet Claire</td><td class='n'>522 €</td><td class='n'>522 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Vidal Tom</td><td class='n'>290 €</td><td class='n'>290 €</td><td class='n'><b>0 €</b></td></tr><tr><td>Perrin Anaïs</td><td class='n'>134 €</td><td class='n'>134 €</td><td class='n'><b>0 €</b></td></tr><tr class='alert'><td>Gauthier Pauline</td><td class='n'>100 €</td><td class='n'>118 €</td><td class='n'><b>−18 €</b></td></tr></table>
+    <p class="small">Un solde négatif signale un trop-perçu. Un solde positif signale un montant encore dû.</p></div>
+    </div>
+  </details>
+</article>
+</body></html>
