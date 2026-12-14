@@ -9447,6 +9447,7 @@
           if (soc > 0){ r.paiements.push({montant:soc, moyen:"Débiteur", compte:r.compteDeb}); debTransfer(r, soc, r.compteDeb); logCaisse(r, soc, "Débiteur", "encaissement"); } }
         else { r.paiements.push({montant:b.due, moyen:"Carte bancaire"}); logCaisse(r, b.due, "Carte bancaire", "encaissement"); }
       }
+      postRequis(r).forEach(function(n){ r.postes = r.postes || {}; r.postes[n] = {par:"Traitement automatique", h:"", j:t}; });
       if (!r.facture) r.facture = {numero:null, date:CONFIG.dateLabels[r.arr]};
       if (!r.facture.numero && canInvoice(r)){ r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = t; app.nextInvoiceSeq++; }
       if (r.facture.numero){ r.status = "terminee"; r.checkoutJour = t; app.hk[r.room] = false; nd++; }
@@ -9464,6 +9465,7 @@
   function quickCheckout(id){
     var r = app.reservations.filter(function(x){return x.id===id;})[0];
     if (!r || r.status!=="encours") return;
+    if (postBloque(r, "le check-out et la facturation")) return;
     var b = balanceOf(r);
     if (b.due < -0.001) { openDetail(id); return; }
     if (b.due > 0.001){
@@ -13725,7 +13727,7 @@
     });
     $("d-factureBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r) return;
-      if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting)."); showDTab("posting"); return; }
+      if (postBloque(r)) return;
       var fSel = $("d-fFolio") ? ($("d-fFolio").value || "1") : "1";
       if (folioIds(r).length > 1 && fSel !== "1"){
         /* folio supplémentaire : sa propre facture, numérotée quand ce folio est soldé */
@@ -14113,7 +14115,7 @@
       "<div class='twrap'><table class='ff-tab'><thead><tr><th>Folio</th><th class='num'>Total</th><th class='num'>Réglé</th><th class='num'>Reste</th><th>Facture</th><th>Actions</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
   function folioGenerer(r, f){
-    if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting)."); showDTab("posting"); return; }
+    if (postBloque(r)) return;
     if (!canInvoice(r)){ toast("La facture ne peut être générée qu'à partir du jour d'arrivée du client."); return; }
     var b = folioBal(r, f);
     if (b.due < -0.001){ toast(folioNom(r, f) + " : trop-perçu de " + eur(-b.due) + ". Déplacez ou remboursez le règlement avant de facturer."); return; }
@@ -14424,12 +14426,14 @@
         email:mail && mail.email, objet:mail && mail.objet, message:mail && mail.message})}).catch(function(){});
   }
   function factImprimer(r, folio){
+    if (postBloque(r, "l'impression de la facture")) return;
     (r.envoisFacture = r.envoisFacture || []).push({mode:"print", j:CONFIG.today, h:new Date().toTimeString().slice(0, 5), par:postQui(), numero:factNumero(r, folio), folio:folio || "1"});
     factAvertir(r, folio, "print");
     refreshAll();
     window.print();
   }
   function factMailForm(r, folio){
+    if (postBloque(r, "l'envoi de la facture")) return;
     var d = factDest(r), num = factNumero(r, folio), box = $("invoiceModalBox");
     var objet = (num ? "Votre facture n° " + num : "Votre facture pro forma") + " · " + CONFIG.hotel;
     var msg = "Bonjour " + (d.mode === "societe" && d.societe ? "Madame, Monsieur" : d.personne) + ",\n\nVeuillez trouver ci-joint " + (num ? "votre facture n° " + num : "votre facture pro forma") +
@@ -14554,6 +14558,18 @@
     if (req.length) a.innerHTML = "📮 " + req.length + " nuit" + (req.length > 1 ? "s" : "") + " à poster avant le règlement (" + req.map(function(n){ return CONFIG.dateLabels[n]; }).join(", ") + ")." +
       " <button type='button' class='btn btn-primary btn-sm' id='d-goPost'>Aller au Posting</button>";
     if ($("d-goPost")) $("d-goPost").onclick = function(){ showDTab("posting"); };
+  }
+  /* Facturation sans posting : message bloquant qui renvoie vers l'onglet Posting. */
+  function postBloque(r, action){
+    var req = postRequis(r); if (!req.length) return false;
+    tpeModal("<h3 id='tpeModalT'>⛔ Facturation impossible : posting à faire</h3>" +
+      "<p>La chambre <b>" + clEsc(r.room) + "</b> (" + clEsc((r.client.civ + " " + r.client.nom).trim()) + ") doit être mise en <b>posting</b> avant " + (action || "la facturation") + ".</p>" +
+      "<p>Nuit" + (req.length > 1 ? "s" : "") + " à poster : <b>" + req.map(function(n){ return CONFIG.dateLabels[n]; }).join(", ") + "</b>.</p>" +
+      "<p class='hint'>Onglet « Posting » du dossier : postez les nuits, puis revenez au règlement.</p>",
+      "<button type='button' class='btn btn-primary' id='postBlocGo'>Aller au Posting</button><button type='button' class='btn btn-ghost' id='postBlocNon'>Fermer</button>");
+    $("postBlocGo").onclick = function(){ tpeFermer(); if (app.activeResId !== r.id) openDetail(r.id); showDTab("posting"); };
+    $("postBlocNon").onclick = tpeFermer;
+    return true;
   }
   function postQui(){ return (SYNC.moi && SYNC.moi.nom) || edOp(); }
   function postNuits(r, nuits){
@@ -14780,7 +14796,7 @@
     } else if (b.due <= 0.001 && !(r.facture && r.facture.numero)){
       factHint.hidden = false; factHint.textContent = "Toutes les conditions sont réunies (solde à 0 € et client arrivé) : la facture générée portera un numéro définitif.";
     } else { factHint.hidden = true; factHint.textContent = ""; }
-    $("d-factureBtn").disabled = (b.due < -0.001) || !canInv || postRequis(r).length > 0;
+    $("d-factureBtn").disabled = (b.due < -0.001) || !canInv;
     $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow") || postRequis(r).length > 0;
     tpeRenderDossier(r);
 
