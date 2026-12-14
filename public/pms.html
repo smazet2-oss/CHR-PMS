@@ -3197,7 +3197,7 @@
     switch (s.cas){
       case "otaPrepaye":
         r.canal = s.canal; r.plan = "nonremb"; r.garantie = "Non remboursable — prépayé (" + s.canal + ")";
-        r.paiements.push({montant:Math.round((r.tarif.heberg + r.tarif.taxe) * 100) / 100, moyen:"Carte manuelle", type:"prepaiement", date:dayISO(s.start - 7 >= -360 ? s.start - 7 : s.start), note:"Prépaiement " + s.canal + " débité à distance (client absent)"});
+        r.paiements.push({montant:Math.round(r.tarif.heberg * 100) / 100, moyen:"Carte manuelle", type:"prepaiement", date:dayISO(s.start - 7 >= -360 ? s.start - 7 : s.start), note:"Prépaiement " + s.canal + " débité à distance (client absent)"});
         break;
       case "erreurCB":
         r.canal = "Booking.com"; r.plan = "nonremb"; r.garantie = "Non remboursable — prépaiement par carte (débité à distance)";
@@ -3207,7 +3207,7 @@
       case "vccADebiter":
         r.canal = "Expedia"; r.plan = "ota"; r.garantie = "Prépayé par Expedia — carte virtuelle (VCC) à débiter";
         r.carteCredit = {titulaire:"EXPEDIA VCC", last4:String(7000 + lgHash(r.id) % 999), expiry:"12/27", type:"VCC Mastercard (Expedia)"};
-        r.aDebiter = [{id:"DB" + r.id, montant:Math.round((r.tarif.heberg + r.tarif.taxe) * 100) / 100, motif:"Carte virtuelle Expedia (hébergement et taxe de séjour) — débit autorisé à partir du jour d'arrivée", echeance:s.start, vcc:true, fait:false}];
+        r.aDebiter = [{id:"DB" + r.id, montant:Math.round(r.tarif.heberg * 100) / 100, motif:"Carte virtuelle Expedia (hébergement seul, la taxe de séjour se règle à l'hôtel) — débit autorisé à partir du jour d'arrivée", echeance:s.start, vcc:true, fait:false}];
         break;
       case "debiteur": case "groupeDep":
         r.canal = s.cas === "groupeDep" ? "E-mail" : "Contrat entreprise"; r.plan = "corpo";
@@ -7392,8 +7392,8 @@
       carteCredit:{titulaire:who[1] + " " + who[2].toUpperCase(), last4:String(1000 + spHash(id + "4") % 9000), expiry:"09/28", type:cn.g === "vcc" ? "VCC Mastercard (Expedia)" : (cn.g === "gds" ? "Carte agence (American Express)" : "Visa")},
       canal:cn.c, garantie:cn.lbl, commentaires:[], plan:cn.g === "prepay" ? "nonremb" : (cn.g === "vcc" || cn.g === "hotel" ? "ota" : (cn.g === "gds" ? "corpo" : "bar"))};
     var hb = Math.round(heberg * 100) / 100;
-    if (cn.g === "prepay"){ r.aDebiter = [{id:"DB" + id, montant:total, motif:"Prépaiement Booking.com (tarif non remboursable)", echeance:Math.max(CONFIG.today, arr - 7), vcc:false, fait:false}]; }
-    else if (cn.g === "vcc"){ r.aDebiter = [{id:"DB" + id, montant:Math.round((hb + taxe) * 100) / 100, motif:"Carte virtuelle Expedia (hébergement et taxe de séjour) — débit autorisé à partir du jour d'arrivée", echeance:arr, vcc:true, fait:false}]; }
+    if (cn.g === "prepay"){ r.aDebiter = [{id:"DB" + id, montant:sansTaxe(total, taxe), motif:"Prépaiement Booking.com (tarif non remboursable)", echeance:Math.max(CONFIG.today, arr - 7), vcc:false, fait:false}]; }
+    else if (cn.g === "vcc"){ r.aDebiter = [{id:"DB" + id, montant:hb, motif:"Carte virtuelle Expedia (hébergement seul, la taxe de séjour se règle à l'hôtel) — débit autorisé à partir du jour d'arrivée", echeance:arr, vcc:true, fait:false}]; }
     else if (cn.g === "arrhes"){ var ar = Math.round(Math.min(total, Math.max(50, total * 0.3)) / 10) * 10; r.paiements.push({montant:ar, moyen:spHash(id + "a") % 2 ? "Virement" : "Carte manuelle", type:"arrhes", date:dayISO(Math.max(0, CONFIG.today - 3 - spHash(id + "d") % 20)), note:"Arrhes à la réservation"}); }
     return r;
   }
@@ -7420,7 +7420,7 @@
     /* surbooking la nuit J : deux dossiers sans chambre */
     var s1 = take(spMk(nid(), null, "Double", J, 1, ["Mme", "Élise", "Garnier"], {canal:SP_CANAUX[0], adults:2, pdj:true, park:false, ville:"Bordeaux"}));
     s1.aDebiter[0].fait = true; s1.aDebiter[0].echeance = t - 2;
-    s1.paiements.push({montant:s1.tarif.total, moyen:"Carte manuelle", type:"prepaiement", date:dayISO(Math.max(0, t - 2)), note:"Prépaiement Booking.com débité à distance"});
+    s1.paiements.push({montant:sansTaxe(s1.tarif.total, s1.tarif.taxe), moyen:"Carte manuelle", type:"prepaiement", date:dayISO(Math.max(0, t - 2)), note:"Prépaiement Booking.com débité à distance"});
     var s2 = take(spMk(nid(), null, "Twin", J, 2, ["M.", "Hugo", "Lambert"], {canal:SP_CANAUX[4], adults:2, pdj:false, park:true, ville:"Nantes"}));
     s2.commentaires.push({ts:dayISO(Math.max(0, t - 1)) + " 18:42", user:"AD", txt:"Réservation prise par téléphone alors que le planning était déjà complet ce soir-là. Client pas encore prévenu. À reloger ou à placer si annulation."});
     /* doublon 2 : agence GDS, deux dossiers identiques saisis à une minute d'intervalle */
@@ -7471,13 +7471,13 @@
     all.forEach(function(r){
       if (r.status !== "confirmee" || r.aDebiter || (r.paiements || []).length || r.arr < t + 15 || r.dossierType !== "reservation") return;
       var k = chKey(r.canal);
-      if (k === "Booking.com" && r.plan === "nonremb") r.aDebiter = [{id:"DB" + r.id, montant:r.tarif.total, motif:"Prépaiement Booking.com (tarif non remboursable)", echeance:Math.max(t, r.arr - 7), vcc:false, fait:false}];
+      if (k === "Booking.com" && r.plan === "nonremb") r.aDebiter = [{id:"DB" + r.id, montant:sansTaxe(r.tarif.total, r.tarif.taxe), motif:"Prépaiement Booking.com (tarif non remboursable)", echeance:Math.max(t, r.arr - 7), vcc:false, fait:false}];
       else if (k === "Expedia" && lgHash(r.id + "vcc") % 2 === 0){
-        r.aDebiter = [{id:"DB" + r.id, montant:Math.round((r.tarif.heberg + r.tarif.taxe) * 100) / 100, motif:"Carte virtuelle Expedia (hébergement et taxe de séjour) — débit autorisé à partir du jour d'arrivée", echeance:r.arr, vcc:true, fait:false}];
+        r.aDebiter = [{id:"DB" + r.id, montant:Math.round(r.tarif.heberg * 100) / 100, motif:"Carte virtuelle Expedia (hébergement seul, la taxe de séjour se règle à l'hôtel) — débit autorisé à partir du jour d'arrivée", echeance:r.arr, vcc:true, fait:false}];
         r.garantie = "Prépayé par Expedia — carte virtuelle (VCC) à débiter à l'arrivée"; r.plan = "ota";
         r.carteCredit = {titulaire:"EXPEDIA VCC", last4:String(1000 + lgHash(r.id + "4") % 9000), expiry:"12/27", type:"VCC Mastercard (Expedia)"};
       }
-      else if (k === "Airbnb" && lgHash(r.id + "abn") % 3 === 0) r.aDebiter = [{id:"DB" + r.id, montant:r.tarif.total, motif:"Prépaiement Airbnb (non remboursable)", echeance:Math.max(t, r.arr - 7), vcc:false, fait:false}];
+      else if (k === "Airbnb" && lgHash(r.id + "abn") % 3 === 0) r.aDebiter = [{id:"DB" + r.id, montant:sansTaxe(r.tarif.total, r.tarif.taxe), motif:"Prépaiement Airbnb (non remboursable)", echeance:Math.max(t, r.arr - 7), vcc:false, fait:false}];
       if (r.aDebiter) r.garantie = r.garantie && /VCC/.test(r.garantie) ? r.garantie : "Non remboursable — prépaiement par carte à débiter";
     });
     all.forEach(function(r){ (r.aDebiter || []).forEach(function(d){ spAutoComment(r, d); }); });
@@ -14528,6 +14528,8 @@
     if ($("d-postTout")) $("d-postTout").onclick = function(){ postNuits(r, postRequis(r)); };
     if ($("d-postSejour")) $("d-postSejour").onclick = function(){ postNuits(r, futures); };
   }
+  /* La taxe de séjour n'entre jamais dans un prépaiement : elle se règle à l'hôtel, sur place. */
+  function sansTaxe(total, taxe){ return Math.round(((total || 0) - (taxe || 0)) * 100) / 100; }
   function balanceOf(r){
     var paid = r.paiements.reduce(function(s,p){return s+p.montant;},0);
     var tot = Math.round((r.tarif.total + extrasTotal(r) + trfNet(r)) * 100) / 100;
