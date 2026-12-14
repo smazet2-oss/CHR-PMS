@@ -750,6 +750,7 @@
   .fe-choix{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; display:flex; gap:18px; flex-wrap:wrap; }
   .fe-choix legend{ font-weight:700; padding:0 4px; }
   .fe-apercu{ margin-top:12px; border-left:3px solid var(--accent); padding:4px 10px; }
+  .pay-folio{ font:inherit; font-size:12.5px; margin-left:6px; max-width:240px; }
   .ff-h{ margin:14px 0 4px; font-size:15px; }
   .ff-act{ display:flex; gap:4px; flex-wrap:wrap; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
@@ -14727,13 +14728,23 @@
 
     var list = $("d-payList"); list.innerHTML = "";
     var multiF = folioIds(r).length > 1;
-    r.paiements.forEach(function(p){
+    r.paiements.forEach(function(p, iPay){
       var div = el("div","payitem");
       var label = (p.type === "arrhes" ? "Arrhes · " + p.moyen + (p.date ? " · versées le " + frOf(p.date) : "") :
                    p.type === "prepaiement" ? "Prépaiement · " + p.moyen : p.moyen) + (p.montant<0 ? (p.rendu ? " (monnaie rendue)" : " (remboursement)") : "");
-      div.innerHTML = "<span>"+clEsc(label)+(multiF ? " <span class='chip chip-muted'>"+clEsc(folioNom(r, p.folio || "1"))+"</span>" : "")+"</span><span class='num'>"+eur(p.montant)+"</span>";
+      var fP = p.folio || "1", figeP = multiF && folioFige(r, fP);
+      var choix = !multiF ? "" : (figeP ? " <span class='chip chip-muted' title='Facture déjà émise'>"+clEsc(folioNom(r, fP))+" · facturé</span>" :
+        " <select class='pay-folio' data-payf='"+iPay+"' aria-label='Facture réglée par ce paiement'>"+folioIds(r).map(function(f){
+          return "<option value='"+f+"'"+(f===fP?" selected":"")+(f!==fP && folioFige(r, f)?" disabled":"")+">"+clEsc(f==="1" ? "Facture principale" : "Facture secondaire · "+folioNom(r, f).replace(/^Folio \d+ · /, ""))+"</option>"; }).join("")+"</select>");
+      div.innerHTML = "<span>"+clEsc(label)+choix+"</span><span class='num'>"+eur(p.montant)+"</span>";
       list.appendChild(div);
     });
+    Array.prototype.forEach.call(list.querySelectorAll("[data-payf]"), function(s){ s.onchange = function(){
+      var p = r.paiements[+s.getAttribute("data-payf")], avant = p.folio || "1", cible = s.value;
+      if (folioFige(r, cible)){ toast(folioNom(r, cible) + " est déjà facturé."); s.value = avant; return; }
+      if (cible === "1") delete p.folio; else p.folio = cible;
+      refreshAll(); toast("Règlement de " + eur(p.montant) + " : il règle maintenant " + (cible === "1" ? "la facture principale" : "la facture secondaire (" + folioNom(r, cible) + ")") + ".");
+    }; });
     (r.recouvrements||[]).forEach(function(p){
       var div = el("div","payitem");
       div.innerHTML = "<span>Recouvrement débiteur — "+(p.moyen||"Espèces")+"</span><span class='num'>"+eur(p.montant)+"</span>";
