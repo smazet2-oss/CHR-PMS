@@ -3908,7 +3908,7 @@
      Le stagiaire saisit la fiche à l'étape 5 de la clôture, puis cherche l'erreur dans les dossiers. */
   var CAS_CAISSE = [
     {id:"c1", niveau:"Débutant", sheet:"P-C1", titre:"Retrouver les chiffres de la caisse",
-     consigne:"Relevez les espèces encaissées dans l'onglet Caisse, calculez le solde théorique, puis comparez-le au comptage.",
+     consigne:"Le fond de caisse est de 150 €, les espèces encaissées de 380 € (onglet Caisse) et le dépôt en banque de 250 €. Vous comptez 280 € dans le tiroir. Calculez le solde théorique, puis l'écart.",
      fiche:{fond:150, depot:250, compte:280, z:0}, zRemb:0,
      zNum:"0405", zLignes:[["Carte bleue (CB)",0,0],["Visa",0,0],["Mastercard",0,0],["American Express",0,0],["Remboursements",0,0]],
      dossiers:[
@@ -3917,7 +3917,7 @@
        {nom:"Moreau Lina", total:110, pay:[["Espèces",110]]}],
      attendu:"Aucune erreur dans le PMS : les trois dossiers sont soldés en espèces. La caisse est juste, l'écart est nul."},
     {id:"c2", niveau:"Intermédiaire", sheet:"P-C2", titre:"Le fond saisi n'est pas le bon",
-     consigne:"Vous avez d'abord saisi 150 € de fond à l'étape 5. L'équipe de nuit a remis la caisse avec un autre montant : retrouvez-le dans la feuille de remise avant de calculer.",
+     consigne:"L'équipe de nuit vous remet la caisse avec un fond réel de 100 €, alors que le fond saisi ce matin est de 150 €. Espèces encaissées : 388 € (onglet Caisse). Dépôt : 250 €. Comptage : 238 €.",
      fiche:{fond:100, depot:250, compte:238, z:0}, zRemb:0,
      zNum:"0406", zLignes:[["Carte bleue (CB)",0,0],["Visa",0,0],["Mastercard",0,0],["American Express",0,0],["Remboursements",0,0]],
      dossiers:[
@@ -3926,7 +3926,7 @@
        {nom:"Bernard Théo", total:100, pay:[["Espèces",100]]}],
      attendu:"Avec le fond réel de 100 €, le théorique est de 238 € et l'écart est nul. Avec 150 € saisis par erreur, l'écart serait de −50 €. On corrige la ligne « fond », pas les espèces : le tiroir n'a rien perdu."},
     {id:"c3", niveau:"Avancé", sheet:"P-C3", titre:"Carte, débiteurs et ticket Z",
-     consigne:"Comparez le ticket Z à la carte du journal. Distinguez ensuite ce qui entre dans la caisse de ce qui part sur un compte débiteur.",
+     consigne:"Onglet Caisse, en fin de journée : cartes bancaires 2 298 €, transferts sur comptes débiteurs 1 565 €, espèces 0 €. Le ticket Z du terminal indique 2 298 €. Comparez le ticket Z à la carte du journal, puis distinguez la caisse du compte débiteur.",
      fiche:{fond:150, depot:0, compte:150, z:2298}, zRemb:0,
      zNum:"0407", zLignes:[["Carte bleue (CB)",1200,14],["Visa",698,8],["Mastercard",0,0],["American Express",400,4],["Remboursements",0,0]],
      dossiers:[
@@ -3936,15 +3936,15 @@
        {nom:"Garnier Luc", total:448, pay:[["Carte bancaire",448]]},
        {nom:"Atelier Voltaire SAS", societe:true, total:1565, pay:[["Débiteur",1565]]}],
      attendu:"La carte du journal (2 298 €) est égale au ticket Z : écart carte nul. Le débiteur de 1 565 € n'est pas un encaissement de caisse : il ne se compte pas dans le tiroir et il est suivi jusqu'au recouvrement."},
-    {id:"l1", niveau:"Débutant", sheet:"P-L1", titre:"Un encaissement carte oublié",
-     consigne:"Un client a réglé 120 € par carte à la réception, mais l'encaissement n'est pas saisi. Retrouvez son dossier dans la Main courante, saisissez le paiement, puis contrôlez la caisse.",
+    {id:"l1", niveau:"Débutant", sheet:"P-L1", titre:"Avant de cliquer sur « Valider la clôture »",
+     consigne:"Vous êtes à 17 h 30. Un client a réglé 120 € par carte à la réception, mais l'encaissement n'est pas encore saisi dans le PMS. Le dernier départ a eu lieu à 16 h. Retrouvez le dossier dans la Main courante, saisissez le paiement, puis contrôlez la caisse.",
      fiche:{fond:150, depot:0, compte:150, z:120}, zRemb:0,
      zNum:"0408", zLignes:[["Carte bleue (CB)",120,1],["Visa",0,0],["Mastercard",0,0],["American Express",0,0],["Remboursements",0,0]],
      dossiers:[
        {nom:"Rousseau Aurélie", total:120, pay:[]}],
      attendu:"Avant la saisie, le ticket Z (120 €) dépasse la carte du journal (0 €) : écart carte de +120 €. La Main courante montre un solde de 120 € à régler sur ce dossier. Après la saisie d'un encaissement carte de 120 €, l'écart est nul. Ne pas clôturer avant."},
     {id:"l7", niveau:"Intermédiaire", sheet:"P-L7", titre:"Le contrôle de caisse qui ne tombe pas juste",
-     consigne:"Calculez le solde théorique des espèces et l'écart, puis l'écart carte. Dites ensuite quels montants entrent dans le tiroir.",
+     consigne:"Fond saisi à 150 €, dépôt de 250 €. L'onglet Caisse affiche 412 € d'espèces et 670 € de carte. Vous comptez 302 € dans le tiroir et saisissez 670 € sur le ticket Z. 180 € ont été transférés sur des comptes débiteurs. Calculez le théorique et l'écart, puis l'écart carte.",
      fiche:{fond:150, depot:250, compte:302, z:670}, zRemb:0,
      zNum:"0409", zLignes:[["Carte bleue (CB)",300,6],["Visa",250,4],["Mastercard",0,0],["American Express",120,2],["Remboursements",0,0]],
      dossiers:[
