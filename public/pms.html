@@ -2659,7 +2659,7 @@
         <div id="dTab-posting" hidden>
         <section class="panel">
           <h2>Posting</h2>
-          <p class="hint" style="max-width:760px;">Poster une nuit, c'est passer sur le compte du client ce qu'il a consommé ce jour-là : hébergement, petit-déjeuner, garage et taxe de séjour. Pour un client en séjour, toutes les nuits jusqu'à aujourd'hui doivent être postées avant le règlement.</p>
+          <p class="hint" style="max-width:760px;">Poster une nuit, c'est passer sur le compte du client ce qu'il a consommé ce jour-là : hébergement, petit-déjeuner, garage et taxe de séjour. Pour un client en séjour, toutes les nuits jusqu'à aujourd'hui doivent être postées avant le règlement. Les nuits à venir peuvent être postées d'avance, pour régler toute la facture en anticipé.</p>
           <div id="d-posting"></div>
         </section>
         </div>
@@ -14254,16 +14254,21 @@
       if (p){ etat = "<td class='st-ok'>✓ Postée par " + clEsc(p.par) + (p.h ? " à " + p.h : "") + "</td>"; }
       else if (r.status === "encours" && n <= t){ etat = "<td class='st-todo'>À poster</td>"; bouton = "<button type='button' class='btn btn-primary btn-sm' data-post='" + n + "'>Poster</button>"; }
       else if (r.status === "terminee"){ etat = "<td class='st-fut'>Séjour terminé</td>"; }
+      else if (r.status === "encours"){ etat = "<td class='st-fut'>À venir · peut être postée d'avance</td>"; bouton = "<button type='button' class='btn btn-ghost btn-sm' data-post='" + n + "'>Poster d'avance</button>"; }
       else { etat = "<td class='st-fut'>" + (n > t ? "À venir" : "Client pas encore arrivé") + "</td>"; }
       rows += "<tr><td>Nuit du " + CONFIG.dateLabels[n] + (n === t ? " <b>(aujourd'hui)</b>" : "") + "</td><td class='num'>" + eur(c.heb) + "</td><td class='num'>" + eur(c.pdj) + "</td><td class='num'>" + eur(c.park) +
         "</td><td class='num'>" + eur(c.taxe) + "</td><td class='num'><b>" + eur(tot) + "</b></td>" + etat + "<td>" + bouton + "</td></tr>";
     }
-    host.innerHTML = (req.length ? "<div class='post-alerte'>📮 " + req.length + " nuit" + (req.length > 1 ? "s" : "") + " à poster. <button type='button' class='btn btn-primary btn-sm' id='d-postTout'>Poster toutes les nuits jusqu'à aujourd'hui</button></div>"
+    var futures = []; if (r.status === "encours") for (var m = r.arr; m < r.dep; m++) if (!P[m]) futures.push(m);
+    var anticipe = r.status === "encours" && futures.length > req.length
+      ? "<p style='margin:0 0 8px;'><button type='button' class='btn btn-ghost btn-sm' id='d-postSejour'>Poster tout le séjour (" + futures.length + " nuit" + (futures.length > 1 ? "s" : "") + ") pour un paiement anticipé</button></p>" : "";
+    host.innerHTML = anticipe + (req.length ? "<div class='post-alerte'>📮 " + req.length + " nuit" + (req.length > 1 ? "s" : "") + " à poster. <button type='button' class='btn btn-primary btn-sm' id='d-postTout'>Poster toutes les nuits jusqu'à aujourd'hui</button></div>"
         : (r.status === "encours" ? "<p class='chip chip-good' style='display:inline-block;'>Toutes les nuits jusqu'à aujourd'hui sont postées : le règlement est possible.</p>" : "")) +
       "<div class='twrap'><table class='post-tab'><thead><tr><th>Nuit</th><th class='num'>Hébergement</th><th class='num'>Petit-déj.</th><th class='num'>Garage</th><th class='num'>Taxe séjour</th><th class='num'>Total</th><th>État</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
       ((r.extras || []).length ? "<p class='hint'>Les consommations du bar, du minibar et de la boutique sont postées au moment de leur saisie.</p>" : "");
     Array.prototype.forEach.call(host.querySelectorAll("[data-post]"), function(b){ b.onclick = function(){ postNuits(r, [parseInt(b.getAttribute("data-post"), 10)]); }; });
     if ($("d-postTout")) $("d-postTout").onclick = function(){ postNuits(r, postRequis(r)); };
+    if ($("d-postSejour")) $("d-postSejour").onclick = function(){ postNuits(r, futures); };
   }
   function balanceOf(r){
     var paid = r.paiements.reduce(function(s,p){return s+p.montant;},0);
