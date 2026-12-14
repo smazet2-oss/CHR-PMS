@@ -1784,6 +1784,7 @@
       <div id="exoDem"></div>
       <div id="exoPlus"></div>
       <div id="exoList"></div>
+      <div id="exoTickets"></div>
     </section>
   </div>
 
@@ -3563,7 +3564,7 @@
     else if (name==="devis"){ renderDevis(); renderDvRooms(); }
     else if (name==="clients"){ renderGuests(); renderGuestSheet(); }
     else if (name==="inhouse") renderInHouse();
-    else if (name==="exercices") renderExercices();
+    else if (name==="exercices"){ renderExercices(); renderExoTickets(); }
     else if (name==="cloture") renderCloture();
     else if (name==="tarifs"){ renderRates(); renderRateCompare(); renderChannels(); }
     else if (name==="groupes"){ renderGroupes(); renderGrpAlertes(); renderGrpMails(); renderGroupeSheet(); }
@@ -3757,6 +3758,70 @@
     out.push(["info","État actuel · 010 : "+exoLbl(a.arr)+" → "+exoLbl(a.dep)+", "+(STATUS_META[a.status]||{label:a.status}).label+", "+eur(a.tarif.total)+
                      " · 009 : "+exoLbl(b.arr)+" → "+exoLbl(b.dep)+", "+(STATUS_META[b.status]||{label:b.status}).label+", "+eur(b.tarif.total)+"."]);
     return out;
+  }
+
+
+  /* ---------- Tickets Z : cas de contrôle de caisse ----------
+     Chaque cas charge dans le journal de caisse du jour les encaissements carte qui correspondent
+     au ticket Z papier de l'énoncé. Les lignes apparaissent dans la Caisse et la Main courante. */
+  var TZ_CASES = [
+    {id:"z1", titre:"Ticket Z 1 · Débutant", zNum:"0412", zTot:670,
+     zLignes:[["Carte bleue (CB)",450,11],["Visa",150,3],["Mastercard",0,0],["American Express",70,2],["Remboursements",0,0]],
+     journal:[["Carte bleue (CB)",450],["Visa",150],["American Express",70]],
+     corr:"Détail 450 + 150 + 70 = 670 €, égal au total net. Journal carte 670 €. Écart 0 € : la carte est juste."},
+    {id:"z2", titre:"Ticket Z 2 · Intermédiaire", zNum:"0418", zTot:2298,
+     zLignes:[["Carte bleue (CB)",1620,27],["Visa",540,9],["Mastercard",0,0],["American Express",138,3],["Remboursements",0,0]],
+     journal:[["Carte bleue (CB)",1620],["Visa",540],["American Express",138]],
+     corr:"Détail 1 620 + 540 + 138 = 2 298 €. Journal 2 298 €. Écart 0 €."},
+    {id:"z3", titre:"Ticket Z 3 · Avancé", zNum:"0419", zTot:1220,
+     zLignes:[["Carte bleue (CB)",880,17],["Visa",300,6],["Mastercard",0,0],["American Express",75,2],["Remboursements",-35,1]],
+     journal:[["Carte bleue (CB)",880],["Visa",300],["American Express",75]],
+     corr:"Journal 1 255 €, ticket Z 1 220 €. Écart −35 € : le remboursement (1 opération) n'a pas été saisi au PMS. Vérifier le motif sur le folio, saisir la correction selon la procédure, justifier dans la clôture."},
+    {id:"z4", titre:"Ticket Z 4 · Avancé", zNum:"0420", zTot:1046,
+     zLignes:[["Carte bleue (CB)",640,13],["Visa",290,5],["Mastercard",0,0],["American Express",116,2],["Remboursements",0,0]],
+     journal:[["Carte bleue (CB)",640],["Visa",290],["American Express",116],["Carte bleue (CB)",18]],
+     corr:"Journal 1 064 €, ticket Z 1 046 €. Écart −18 € : une écriture carte de 18 € figure au journal sans correspondance sur le Z. Chercher une double saisie ou un paiement de 18 € encaissé en espèces. Ne jamais modifier le ticket Z, qui est la référence du terminal."}
+  ];
+
+  function tzLoad(id){
+    var c = TZ_CASES.filter(function(x){ return x.id === id; })[0]; if (!c) return;
+    app.journal = app.journal.filter(function(m){ return !m.tz; });
+    c.journal.forEach(function(l){
+      app.journal.push({resId:"PASSAGE", client:"Encaissement carte · " + l[0], room:"Comptoir", moyen:"Carte bancaire", montant:l[1], kind:"encaissement", tz:true});
+    });
+    app.tzCase = id;
+    refreshAll(); renderExoTickets();
+    toast("Encaissements du " + c.titre + " chargés dans la caisse et la main courante.");
+  }
+
+  function tzClear(){
+    app.journal = app.journal.filter(function(m){ return !m.tz; });
+    app.tzCase = null;
+    refreshAll(); renderExoTickets();
+    toast("Encaissements de test retirés de la caisse.");
+  }
+
+  function renderExoTickets(){
+    var host = $("exoTickets"); if (!host) return;
+    var cards = TZ_CASES.map(function(c){
+      var lignes = c.zLignes.map(function(l){
+        return "<tr><td>" + l[0] + "</td><td class='num'>" + (l[2] ? l[2] + " op." : "") + "</td><td class='num'>" + eur(l[1]) + "</td></tr>";
+      }).join("");
+      var chargé = app.tzCase === c.id ? " <span class='exo-tag'>chargé</span>" : "";
+      return "<article class='exo'>" +
+        "<div class='exo-head'><h3>" + c.titre + chargé + "</h3></div>" +
+        "<div class='tz-ticket'><div class='tz-c'><b>TERMINAL CARTE BANCAIRE</b><br>New Hôtel Europa · Terminal 01<br>Z n° " + c.zNum + " · 14/12/2026</div>" +
+        "<table class='tz-t'>" + lignes + "<tr class='tz-tot'><td><b>TOTAL NET</b></td><td></td><td class='num'><b>" + eur(c.zTot) + "</b></td></tr></table></div>" +
+        "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-tz='" + c.id + "'>Charger ce cas dans la caisse et la main courante</button></div>" +
+        "<details style='margin-top:8px;'><summary>Corrigé formateur</summary><p style='margin:6px 0 0;'>" + c.corr + "</p></details>" +
+        "</article>";
+    }).join("");
+    host.innerHTML = "<section class='panel panel-accent' style='margin-top:16px;'><h2>Contrôle de caisse : tickets Z</h2>" +
+      "<p class='hint' style='max-width:760px;'>Comparez le ticket Z papier au total carte du journal. Chaque bouton charge une journée d'encaissements carte dans la caisse (onglet Caisse) et la main courante, sans toucher aux séjours. Ensuite, saisissez le ticket Z à l'étape 5 de la clôture et justifiez tout écart.</p>" +
+      cards +
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoTzClear'>Retirer les encaissements de test</button></div></section>";
+    host.querySelectorAll("[data-tz]").forEach(function(b){ b.onclick = function(){ tzLoad(b.getAttribute("data-tz")); }; });
+    $("exoTzClear").onclick = tzClear;
   }
 
   function renderExercices(){
