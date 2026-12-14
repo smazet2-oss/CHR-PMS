@@ -373,7 +373,7 @@ const serveur = http.createServer(async (req, res) => {
       } else if (action === 'appliquer' || action === 'annuler') {
         d = trouve(b.id); if (!d || (d.login !== moi.login && !moi.proprio)) return json(res, 404, { erreur: 'demande' });
         if (action === 'annuler') { if (d.statut !== 'attente') return json(res, 409, { erreur: 'déjà traitée' }); d.statut = 'annulee'; }
-        else { d.applique = true; if (b.rendu != null) d.rendu = num(b.rendu); }
+        else { d.applique = true; if (b.rendu != null) d.rendu = num(b.rendu); if (b.trop != null) d.trop = num(b.trop); }
       } else return json(res, 404, { erreur: 'action' });
       docs['tpe/demandes'] = { v: doc.v, maj: Date.now() }; sauverDocs();
       diffuser('doc', { path: 'tpe/demandes', data: docs['tpe/demandes'] });

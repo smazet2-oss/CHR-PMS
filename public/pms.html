@@ -2182,6 +2182,7 @@
         <li class="dtab" data-cp="journal" data-active="1" role="tab">💶 Journal et encaissements</li>
         <li class="dtab" data-cp="perm" data-active="0" role="tab">🧾 Factures permanentes</li>
         <li class="dtab" data-cp="debits" data-active="0" role="tab">💳 Débits CB à faire <span class="count num" id="dbCount"></span></li>
+        <li class="dtab" data-cp="trop" data-active="0" role="tab">🪙 Trop-perçu <span class="count num" id="tpCount"></span></li>
       </ul>
     </section>
     <div id="caisse-pane-journal">
@@ -2207,6 +2208,13 @@
         </table>
       </div>
       <p class="hint chip chip-info" id="caisseTransferNote" style="display:inline-flex; margin-top:12px;" hidden></p>
+    </section>
+    </div>
+    <div id="caisse-pane-trop" hidden>
+    <section class="panel">
+      <h2>Caisse des trop-perçus</h2>
+      <p class="hint" style="max-width:820px;">Sur les chèques-vacances ANCV, on ne rend jamais la monnaie. Quand un client remet plus que le montant dû, le dossier est réglé du montant exact et l'excédent est rangé ici, dans une caisse à part. Les chèques reçus sont tous comptés dans le total ANCV de la caisse.</p>
+      <div id="tpBox"></div>
     </section>
     </div>
     <div id="caisse-pane-debits" hidden>
@@ -6577,10 +6585,24 @@
 
   function showCaissePane(k){
     app.caissePane = k;
-    ["journal", "perm", "debits"].forEach(function(x){ var p = $("caisse-pane-" + x); if (p) p.hidden = x !== k; });
+    ["journal", "perm", "debits", "trop"].forEach(function(x){ var p = $("caisse-pane-" + x); if (p) p.hidden = x !== k; });
     Array.prototype.forEach.call(document.querySelectorAll("#caisseTabs [data-cp]"), function(li){ li.setAttribute("data-active", li.getAttribute("data-cp") === k ? "1" : "0"); });
     if (k === "perm") renderPerm();
     if (k === "debits") renderDebits();
+    if (k === "trop") renderTrop();
+  }
+  /* Caisse des trop-perçus : excédents des chèques-vacances ANCV (pas de rendu de monnaie). */
+  app.tropPercu = app.tropPercu || [];
+  function renderTrop(){
+    var host = $("tpBox"), L = app.tropPercu || [];
+    if ($("tpCount")) $("tpCount").textContent = L.length ? "(" + L.length + ")" : "";
+    if (!host) return;
+    var tot = L.reduce(function(s, x){ return s + x.montant; }, 0);
+    host.innerHTML = !L.length ? "<p class='empty-state'>Aucun trop-perçu pour l'instant.</p>" :
+      "<div class='twrap'><table><thead><tr><th>Jour</th><th>Heure</th><th class='num'>Ch.</th><th>Client</th><th>Dossier</th><th>Moyen</th><th>Réceptionniste</th><th class='num'>Montant</th></tr></thead><tbody>" +
+      L.slice().reverse().map(function(x){ return "<tr><td>" + clEsc(CONFIG.dateLabels[x.j] || "") + "</td><td class='num'>" + clEsc(x.h || "") + "</td><td class='num'>" + clEsc(x.room) + "</td><td>" + clEsc(x.client) +
+        "</td><td class='num'>" + clEsc(x.resId) + "</td><td>" + clEsc(x.moyen) + "</td><td>" + clEsc(x.par || "") + "</td><td class='num'>" + eur(x.montant) + "</td></tr>"; }).join("") +
+      "</tbody><tfoot><tr><td colspan='7'><b>Total de la caisse des trop-perçus</b></td><td class='num'><b>" + eur(tot) + "</b></td></tr></tfoot></table></div>";
   }
   function renderPerm(){
     var body = $("cpBody"); if (!body) return;
@@ -8640,6 +8662,7 @@
     renderGuestSheet();
     if (app.view==="exercices"){ paintExoResults(); renderExoSommaire(); }
     if (app.view==="cloture") renderCloture();
+    try { renderTrop(); } catch(e){}
     if (app.view==="mc") renderMainCourante();
     if (app.view==="bar") renderBar();
     try { epRender(); } catch(e){ console.error(e); }
@@ -9473,7 +9496,7 @@
         "<td class='num'>"+m.resId+"</td>"+
         "<td>"+m.client+"</td>"+
         "<td class='num'>"+m.room+"</td>"+
-        "<td>"+(m.kind==="recouvrement"?"Recouvrement débiteur":(m.montant<0?"Remboursement":"Encaissement"))+"</td>"+
+        "<td>"+(m.kind==="recouvrement"?"Recouvrement débiteur":(m.kind==="tropPercu"?"Trop-perçu (caisse à part)":(m.montant<0?"Remboursement":"Encaissement")))+"</td>"+
         "<td>"+m.moyen+"</td>"+
         "<td class='num'>"+eur(m.montant)+"</td>";
       dbody.appendChild(tr);
@@ -12073,6 +12096,7 @@
     {k:"groupes",      get:function(){ return app.groupes; },                set:function(v){ app.groupes = v; }},
     {k:"rateGrid",     get:function(){ return app.rateGrid; },               set:function(v){ app.rateGrid = v; }},
     {k:"journal",      get:function(){ return app.journal; },                set:function(v){ app.journal = v; }},
+    {k:"trop",         get:function(){ return {l:app.tropPercu || []}; },    set:function(v){ app.tropPercu = (v && v.l) || []; }},
     {k:"ventes",       get:function(){ return {l:app.ventes || []}; },       set:function(v){ app.ventes = (v && v.l) || []; }},
     {k:"examen",       get:function(){ return {e:app.examen || null}; },     set:function(v){ app.examen = (v && v.e) || null; }},
     {k:"hk",           get:function(){ return app.hk; },                     set:function(v){ app.hk = v; }},
@@ -13537,7 +13561,7 @@
       app.mode = mode || "normal";
       CONFIG.today = 2; refreshDateWindow();
       app.reservations = buildAllReservations(); app.nextInvoiceSeq = 1; app.nextDevisSeq = 1; app.activeResId = null;
-      clearPlSel(); app.journal = []; app.ventes = []; app.devisList = []; app.dayPickerOpen = {}; app.hk = buildHkState();
+      clearPlSel(); app.journal = []; app.tropPercu = []; app.ventes = []; app.devisList = []; app.dayPickerOpen = {}; app.hk = buildHkState();
       app.guests = buildGuests(); app.activeGuestId = null; app.pendingGuestId = null; renderKnownBox(null);
       app.groupes = buildSeedGroups(); app.activeGroupId = null; app.mailsTraites = []; app.demMiss = null; app.exoDem = null; app.exoTry = {}; app._actSilent = true; try { actPush([{a:"🔄 Réinitialisation de la simulation"}]); } catch(e){} app.rateGrid = buildRateGrid();
       app.clotures = []; app.clotureFond = 150; app.clOpen = null; clViderSaisie(); app.salleResas = null; app.salleSeq = 1; app.deb = null; app.cperm = null; app.hs = {}; app.mm = {}; app.plTool = null; app.chan = null;
@@ -14136,7 +14160,7 @@
       if (d.login !== moi || d.applique || d.statut === "attente" || d.statut === "annulee" || TPE.encours[d.id]) return;
       var r = resParId(d.resId); if (!r) return;
       TPE.encours[d.id] = true;
-      var qui = d.client + " · chambre " + d.room, appl = function(rendu){ tpePost("appliquer", rendu != null ? {id:d.id, rendu:rendu} : {id:d.id}).catch(function(){}); };
+      var qui = d.client + " · chambre " + d.room, appl = function(rendu, trop){ var c = {id:d.id}; if (rendu != null) c.rendu = rendu; if (trop != null) c.trop = trop; tpePost("appliquer", c).catch(function(){}); };
       if (d.statut === "valide"){
         if (tpeEnregistrer(r, d, d.montant, "Carte bancaire")) refreshAll();
         appl();
@@ -14151,6 +14175,22 @@
         $("tpeOk").onclick = tpeFermer;
       } else if (d.statut === "remis"){
         var donne = d.donne, diff = Math.round((donne - d.montant) * 100) / 100, lib = tpeMoyenLib(d.moyen);
+        if (diff > 0.001 && d.moyen === "ANCV"){
+          tpeModal("<h3 id='tpeModalT'>🎫 Le client vous remet " + eur(donne) + " en chèques-vacances ANCV</h3><p>" + clEsc(qui) + " : montant à régler <b>" + eur(d.montant) + "</b>.</p>" +
+            "<p><b>On ne rend pas la monnaie sur les chèques-vacances.</b> Le dossier est réglé de " + eur(d.montant) + " ; l'excédent de <b>" + eur(diff) + "</b> va dans la caisse des trop-perçus (onglet Caisse › Trop-perçu).</p>",
+            "<button type='button' class='btn btn-primary' id='tpeTropOk'>Mettre " + eur(diff) + " en trop-perçu</button>");
+          $("tpeTropOk").onclick = function(){
+            var ok1 = tpeEnregistrer(r, d, d.montant, "ANCV");
+            if (ok1){
+              app.tropPercu = (app.tropPercu || []).concat([{id:d.id, j:CONFIG.today, h:new Date().toTimeString().slice(0, 5), resId:r.id, room:r.room, client:d.client, moyen:"ANCV", montant:diff, par:postQui()}]);
+              app.journal.push({resId:r.id, client:d.client, room:r.room, moyen:"ANCV", montant:diff, kind:"tropPercu"});
+              refreshAll();
+            }
+            appl(null, diff); tpeFermer();
+            toast(eur(diff) + " rangés dans la caisse des trop-perçus. Le dossier est réglé de " + eur(d.montant) + ".");
+          };
+          return;
+        }
         if (diff > 0.001){
           var box = tpeModal("<h3 id='tpeModalT'>💶 Le client vous remet " + eur(donne) + "</h3><p>" + clEsc(qui) + " : montant à régler <b>" + eur(d.montant) + "</b>, reçu <b>" + eur(donne) + "</b> en " + lib + ".</p>" +
             "<p>Il y a trop : rendez la monnaie au client, puis notez le montant rendu.</p>" +
@@ -14190,7 +14230,7 @@
     if (!tpeEnLigne() || !estFormatrice()){ if (box) box.hidden = true; return; }
     if (!box){ box = document.createElement("section"); box.id = "tpeBox"; box.className = "tpe-box"; box.setAttribute("aria-label", "Terminal de paiement"); document.body.appendChild(box); }
     var att = (app.tpe || []).filter(function(d){ return d.statut === "attente"; });
-    var rendus = (app.tpe || []).filter(function(d){ return d.applique && d.rendu > 0 && !TPE.rendusVus[d.id] && Date.now() - d.t < 3600 * 1000; });
+    var rendus = (app.tpe || []).filter(function(d){ return d.applique && (d.rendu > 0 || d.trop > 0) && !TPE.rendusVus[d.id] && Date.now() - d.t < 3600 * 1000; });
     var neuf = att.some(function(d){ return !TPE.vus[d.id]; });
     att.forEach(function(d){ TPE.vus[d.id] = true; });
     if (neuf){ tpeBip(); TPE.reduit = false; }
@@ -14210,6 +14250,8 @@
                    "<button type='button' class='btn btn-primary btn-sm' data-tpe='" + d.id + "' data-st='remis'>Remettre</button></div>") + "</div>";
       }).join("") + rendus.map(function(d){
         var attendu = Math.round(((d.donne || 0) - d.montant) * 100) / 100;
+        if (d.trop > 0) return "<div class='tpe-d tpe-rendu'><div><b>" + clEsc(d.nom) + "</b> a mis <b>" + eur(d.trop) + "</b> d'ANCV en trop-perçu (pas de rendu de monnaie) ✓</div>" +
+          "<button type='button' class='btn btn-ghost btn-sm' data-tpevu='" + d.id + "'>Vu</button></div>";
         return "<div class='tpe-d tpe-rendu'><div><b>" + clEsc(d.nom) + "</b> vous rend <b>" + eur(d.rendu) + "</b> (monnaie attendue : " + eur(attendu) + ")" + (Math.abs(attendu - d.rendu) > 0.001 ? " ⚠" : " ✓") + "</div>" +
           "<button type='button' class='btn btn-ghost btn-sm' data-tpevu='" + d.id + "'>Vu</button></div>";
       }).join(""));
