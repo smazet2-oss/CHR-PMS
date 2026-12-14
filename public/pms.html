@@ -750,6 +750,8 @@
   .fe-choix{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; display:flex; gap:18px; flex-wrap:wrap; }
   .fe-choix legend{ font-weight:700; padding:0 4px; }
   .fe-apercu{ margin-top:12px; border-left:3px solid var(--accent); padding:4px 10px; }
+  .ff-h{ margin:14px 0 4px; font-size:15px; }
+  .ff-act{ display:flex; gap:4px; flex-wrap:wrap; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
   .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
   .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
@@ -14095,6 +14097,54 @@
     if (cible) cible.recus = (cible.recus || []).filter(function(x){ return !(x.de === src.id && x.key === key); });
     refreshAll(); toast("Transfert annulé : la prestation revient sur la chambre " + src.room + ".");
   }
+  /* Une facture par folio, générée l'une après l'autre. */
+  function folioFacturesHtml(r, ids){
+    var rows = ids.map(function(f){
+      var b = folioBal(r, f), fa = folioFacture(r, f), etat = fa && fa.numero ? "<span class='chip chip-good'>" + clEsc(fa.numero) + "</span>" : (fa ? "<span class='chip chip-accent'>Pro forma</span>" : "<span class='chip chip-muted'>Aucune</span>");
+      var peut = b.due <= 0.001 && b.due >= -0.001 && !(fa && fa.numero);
+      return "<tr><td><b>" + clEsc(folioNom(r, f)) + "</b></td><td class='num'>" + eur(b.total) + "</td><td class='num'>" + eur(b.paid) + "</td><td class='num'" + (b.due > 0.001 ? " style='color:var(--bad);font-weight:700;'" : "") + ">" + eur(b.due) + "</td><td>" + etat + "</td>" +
+        "<td class='ff-act'><button type='button' class='btn " + (peut ? "btn-primary" : "btn-ghost") + " btn-sm' data-ffact='" + f + "' data-fact='gen'" + (fa && fa.numero ? " disabled" : "") + ">Générer la facture</button>" +
+        "<button type='button' class='btn btn-ghost btn-sm' data-ffact='" + f + "' data-fact='voir'>Visualiser</button>" +
+        "<button type='button' class='btn btn-ghost btn-sm' data-ffact='" + f + "' data-fact='print'>🖨️</button>" +
+        "<button type='button' class='btn btn-ghost btn-sm' data-ffact='" + f + "' data-fact='mail'>✉️</button></td></tr>";
+    }).join("");
+    return "<h3 class='ff-h'>Factures par folio</h3><p class='hint' style='margin:0 0 6px;'>Chaque folio a sa propre facture : réglez-le, puis générez sa facture. Recommencez folio par folio.</p>" +
+      "<div class='twrap'><table class='ff-tab'><thead><tr><th>Folio</th><th class='num'>Total</th><th class='num'>Réglé</th><th class='num'>Reste</th><th>Facture</th><th>Actions</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+  }
+  function folioGenerer(r, f){
+    if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting)."); showDTab("posting"); return; }
+    if (!canInvoice(r)){ toast("La facture ne peut être générée qu'à partir du jour d'arrivée du client."); return; }
+    var b = folioBal(r, f);
+    if (b.due < -0.001){ toast(folioNom(r, f) + " : trop-perçu de " + eur(-b.due) + ". Déplacez ou remboursez le règlement avant de facturer."); return; }
+    var fa;
+    if (f === "1"){ fa = r.facture || (r.facture = {numero:null, date:CONFIG.dateLabels[r.arr]}); }
+    else { r.factFolios = r.factFolios || {}; fa = r.factFolios[f] || (r.factFolios[f] = {numero:null, date:CONFIG.dateLabels[CONFIG.today]}); }
+    if (b.due <= 0.001 && !fa.numero){ fa.numero = faNumero(app.nextInvoiceSeq); fa.jour = CONFIG.today; fa.date = CONFIG.dateLabels[CONFIG.today]; app.nextInvoiceSeq++; toast("Facture " + fa.numero + " émise pour " + folioNom(r, f) + "."); }
+    else if (b.due > 0.001) toast(folioNom(r, f) + " : reste " + eur(b.due) + " à régler. Facture pro forma enregistrée, sans numéro.");
+    refreshAll();
+  }
+  /* Déplacer un règlement déjà encaissé d'un folio à l'autre (pas sur un folio déjà facturé). */
+  function payMovePanel(r, ids){
+    var pnl = $("d-trfPanel"); pnl.hidden = false;
+    var opts = function(sel){ return ids.map(function(f){ return "<option value='" + f + "'" + (f === sel ? " selected" : "") + ">" + clEsc(folioNom(r, f)) + "</option>"; }).join(""); };
+    pnl.innerHTML = "<p style='margin:0 0 6px;'><b>↔ Déplacer les règlements</b> entre la facture principale et les factures secondaires.</p>" +
+      "<div class='twrap'><table><thead><tr><th>Règlement</th><th class='num'>Montant</th><th>Sur le folio</th><th>Déplacer vers</th></tr></thead><tbody>" +
+      r.paiements.map(function(p, i){
+        var f = p.folio || "1", fige = folioFige(r, f);
+        return "<tr><td>" + clEsc((p.type === "arrhes" ? "Arrhes · " : p.type === "prepaiement" ? "Prépaiement · " : "") + p.moyen) + (p.date ? " · " + frOf(p.date) : "") + "</td><td class='num'>" + eur(p.montant) + "</td><td>" + clEsc(folioNom(r, f)) + "</td>" +
+          "<td>" + (fige ? "<span class='hint'>folio déjà facturé</span>" : "<select data-pmf='" + i + "' aria-label='Folio de destination'>" + opts(f) + "</select> <button type='button' class='btn btn-primary btn-sm' data-pmgo='" + i + "'>Déplacer</button>") + "</td></tr>";
+      }).join("") + "</tbody></table></div>" +
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='d-pmClose'>Fermer</button></div>";
+    $("d-pmClose").onclick = function(){ pnl.hidden = true; pnl.innerHTML = ""; };
+    Array.prototype.forEach.call(pnl.querySelectorAll("[data-pmgo]"), function(b){ b.onclick = function(){
+      var i = +b.getAttribute("data-pmgo"), p = r.paiements[i], cible = pnl.querySelector("[data-pmf='" + i + "']").value, avant = p.folio || "1";
+      if (cible === avant){ toast("Ce règlement est déjà sur " + folioNom(r, cible) + "."); return; }
+      if (folioFige(r, cible)){ toast(folioNom(r, cible) + " est déjà facturé : impossible d'y ajouter un règlement."); return; }
+      if (cible === "1") delete p.folio; else p.folio = cible;
+      refreshAll(); toast("Règlement de " + eur(p.montant) + " déplacé de " + folioNom(r, avant) + " vers " + folioNom(r, cible) + ".");
+      payMovePanel(r, ids);
+    }; });
+  }
   function renderFolios(r){
     var host = $("d-folios"); if (!host) return;
     if (r.status === "annulee" || r.status === "noshow"){ host.innerHTML = ""; return; }
@@ -14115,10 +14165,19 @@
         "<td><button type='button' class='btn btn-ghost btn-sm' data-lretour='" + clEsc(l.key) + "'>Annuler le transfert</button></td></tr>";
     }).join("");
     host.innerHTML = "<div class='folios-h'><h3>Folios et prestations</h3><div>" + chips + "</div>" +
-        "<button type='button' class='btn btn-ghost btn-sm' id='d-folioNew'>＋ Créer un folio</button></div>" +
+        "<button type='button' class='btn btn-ghost btn-sm' id='d-folioNew'>＋ Créer un folio</button>" +
+        (ids.length > 1 && (r.paiements || []).length ? "<button type='button' class='btn btn-ghost btn-sm' id='d-payMove'>↔ Déplacer les règlements</button>" : "") + "</div>" +
       "<div class='twrap'><table class='folio-tab'><thead><tr><th>Prestation</th><th class='num'>Montant</th><th>Folio</th><th>Transfert</th></tr></thead><tbody>" + rows + partis + "</tbody></table></div>" +
-      "<div class='trf-panel' id='d-trfPanel' hidden></div>";
+      "<div class='trf-panel' id='d-trfPanel' hidden></div>" +
+      (ids.length > 1 ? folioFacturesHtml(r, ids) : "");
     $("d-folioNew").onclick = function(){ folioCreer(r); };
+    if ($("d-payMove")) $("d-payMove").onclick = function(){ payMovePanel(r, ids); };
+    Array.prototype.forEach.call(host.querySelectorAll("[data-ffact]"), function(b){ b.onclick = function(){
+      var f = b.getAttribute("data-ffact"), act = b.getAttribute("data-fact");
+      if (act === "gen") return folioGenerer(r, f);
+      openInvoiceModal(r, balanceOf(r), f);
+      if (act === "print") factImprimer(r, f); else if (act === "mail") factMailForm(r, f);
+    }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-lfolio]"), function(s){ s.onchange = function(){ ligneDeplacer(r, lignes[+s.getAttribute("data-lfolio")], s.value); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-lannul]"), function(bt){ bt.onclick = function(){ var x = lignes[+bt.getAttribute("data-lannul")].recu, src = resParId(x.de); if (src) ligneAnnulerTrf(src, x.key); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-lretour]"), function(bt){ bt.onclick = function(){ ligneAnnulerTrf(r, bt.getAttribute("data-lretour")); }; });
@@ -14667,11 +14726,12 @@
     }
 
     var list = $("d-payList"); list.innerHTML = "";
+    var multiF = folioIds(r).length > 1;
     r.paiements.forEach(function(p){
       var div = el("div","payitem");
       var label = (p.type === "arrhes" ? "Arrhes · " + p.moyen + (p.date ? " · versées le " + frOf(p.date) : "") :
                    p.type === "prepaiement" ? "Prépaiement · " + p.moyen : p.moyen) + (p.montant<0 ? (p.rendu ? " (monnaie rendue)" : " (remboursement)") : "");
-      div.innerHTML = "<span>"+label+"</span><span class='num'>"+eur(p.montant)+"</span>";
+      div.innerHTML = "<span>"+clEsc(label)+(multiF ? " <span class='chip chip-muted'>"+clEsc(folioNom(r, p.folio || "1"))+"</span>" : "")+"</span><span class='num'>"+eur(p.montant)+"</span>";
       list.appendChild(div);
     });
     (r.recouvrements||[]).forEach(function(p){
