@@ -3954,6 +3954,7 @@
     {id:"z1", niveau:"Débutant", sheet:"Ticket Z 1", titre:"Carte seule",
      consigne:"Saisissez le ticket Z dans la clôture et comparez-le au total carte du journal.",
      fiche:{fond:150, depot:0, compte:150, z:670}, zRemb:0,
+     zNum:"0412", zLignes:[["Carte bleue (CB)",450,11],["Visa",150,3],["Mastercard",0,0],["American Express",70,2],["Remboursements",0,0]],
      dossiers:[
        {nom:"Chauvin Éric", total:450, pay:[["Carte bancaire",450]]},
        {nom:"Royer Camille", total:150, pay:[["Carte bancaire",150]]},
@@ -3962,6 +3963,7 @@
     {id:"z2", niveau:"Intermédiaire", sheet:"Ticket Z 2", titre:"Journée chargée",
      consigne:"Plusieurs clients ont payé par carte. Vérifiez que le total du journal correspond au Z, client par client si besoin.",
      fiche:{fond:150, depot:0, compte:150, z:2298}, zRemb:0,
+     zNum:"0418", zLignes:[["Carte bleue (CB)",1620,27],["Visa",540,9],["Mastercard",0,0],["American Express",138,3],["Remboursements",0,0]],
      dossiers:[
        {nom:"Arnaud Claire", total:900, pay:[["Carte bancaire",900]]},
        {nom:"Morel Théo", total:598, pay:[["Carte bancaire",598]]},
@@ -3971,6 +3973,7 @@
     {id:"z3", niveau:"Avancé", sheet:"Ticket Z 3", titre:"Un remboursement absent du PMS",
      consigne:"Le ticket Z comporte une ligne de remboursement. Cherchez-la dans les dossiers : si elle n'y est pas, c'est une piste de l'écart.",
      fiche:{fond:150, depot:0, compte:150, z:1220}, zVentes:1255, zRemb:-35,
+     zNum:"0419", zLignes:[["Carte bleue (CB)",880,17],["Visa",300,6],["Mastercard",0,0],["American Express",75,2],["Remboursements",-35,1]],
      dossiers:[
        {nom:"Berthier Ugo", total:500, pay:[["Carte bancaire",500]]},
        {nom:"Caron Eva", total:380, pay:[["Carte bancaire",380]]},
@@ -3979,6 +3982,7 @@
     {id:"z4", niveau:"Avancé", sheet:"Ticket Z 4", titre:"Une double saisie",
      consigne:"Le journal carte est plus élevé que le Z. Repérez le dossier dont le solde est négatif dans la Main courante.",
      fiche:{fond:150, depot:0, compte:150, z:1046}, zRemb:0,
+     zNum:"0420", zLignes:[["Carte bleue (CB)",640,13],["Visa",290,5],["Mastercard",0,0],["American Express",116,2],["Remboursements",0,0]],
      dossiers:[
        {nom:"Bonnet Claire", total:522, pay:[["Carte bancaire",522]]},
        {nom:"Vidal Tom", total:290, pay:[["Carte bancaire",290]]},
@@ -4048,6 +4052,12 @@
       var theo = Math.round((f.fond + esp - f.depot) * 100) / 100, ecartEsp = Math.round((f.compte - theo) * 100) / 100, ecartCB = Math.round((f.z - carte) * 100) / 100;
       var fondLib = c.id === "c2" ? "Fond remis par l'équipe de nuit (feuille de remise)" : "Fond de caisse à l'ouverture";
       var zLib = "Ticket Z du terminal carte (total net)" + (c.zRemb ? " · dont remboursement " + eur(c.zRemb) : "");
+      var recu = "";
+      if (c.zLignes){
+        var lg = c.zLignes.map(function(l){ return "<tr><td>" + l[0] + "</td><td class='num'>" + (l[2] ? l[2] + " op." : "") + "</td><td class='num'>" + eur(l[1]) + "</td></tr>"; }).join("");
+        recu = "<div class='tz-ticket'><div class='tz-c'><b>TERMINAL CARTE BANCAIRE</b><br>New Hôtel Europa · Terminal 01<br>Z n° " + c.zNum + " · 14/12/2026</div>" +
+          "<table class='tz-t'>" + lg + "<tr class='tz-tot'><td><b>TOTAL NET</b></td><td></td><td class='num'><b>" + eur(f.z) + "</b></td></tr></table></div>";
+      }
       var fiche = "<table class='tz-t'>" +
         "<tr><td>" + fondLib + "</td><td class='num'>" + eur(f.fond) + "</td></tr>" +
         "<tr><td>Dépôt en banque</td><td class='num'>" + eur(f.depot) + "</td></tr>" +
@@ -4067,7 +4077,7 @@
         "<h3>Main courante attendue</h3><table class='tz-t'><tr><th>Dossier</th><th class='num'>Séjour</th><th class='num'>Réglé</th><th class='num'>Solde</th></tr>" + mc + "</table>";
       return "<article class='exo'>" +
         "<div class='exo-head'><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + chargé + "</h3></div>" +
-        "<p>" + c.consigne + "</p>" + fiche +
+        "<p>" + c.consigne + "</p>" + recu + fiche +
         "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-cas='" + c.id + "'>Charger ce cas dans le PMS</button></div>" +
         "<details style='margin-top:8px;'><summary>Corrigé formateur (caisse et main courante attendues)</summary>" + corrige + "</details>" +
         "</article>";
