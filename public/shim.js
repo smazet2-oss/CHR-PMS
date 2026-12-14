@@ -11,7 +11,12 @@
   function snap(e) { return { exists: !!e.exists, data: function () { return e.data; } }; }
   function relancer() {
     var es = new EventSource('/api/events');
-    es.addEventListener('hello', function (e) { peer = JSON.parse(e.data).peer; pretPeer(peer); if (moiPres) envoyerPres(); });
+    es.addEventListener('hello', function (e) {
+      var reconnexion = !!peer;
+      peer = JSON.parse(e.data).peer; pretPeer(peer); if (moiPres) envoyerPres();
+      /* Connexion revenue après une coupure : on relit tout ce qui est suivi, pour ne rien manquer de ce qui a changé entre-temps. */
+      if (reconnexion) Object.keys(abonnes).forEach(recharger);
+    });
     es.addEventListener('doc', function (e) { var d = JSON.parse(e.data); (abonnes[d.path] || []).forEach(function (f) { try { f(snap({ exists: true, data: d.data })); } catch (x) { console.error(x); } }); });
     es.addEventListener('peers', function (e) {
       var d = JSON.parse(e.data);
@@ -25,7 +30,7 @@
 
   var moiPres = null;
   function envoyerPres() {
-    return attente.then(function (p) { return fetch('/api/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ peer: p, patch: moiPres }) }); });
+    return attente.then(function () { var p = peer; return fetch('/api/presence', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ peer: p, patch: moiPres }) }); });
   }
 
   function recharger(chemin) {
@@ -36,7 +41,7 @@
     doc: function (chemin) {
       return {
         set: function (v) {
-          return attente.then(function (p) {
+          return attente.then(function () { var p = peer;
             var reset = window.__CHR_RESET ? '&reset=' + encodeURIComponent(window.__CHR_RESET) : '';
             return fetch('/api/doc?path=' + encodeURIComponent(chemin) + '&peer=' + p + reset, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) });
           }).then(function (r) {

@@ -434,6 +434,14 @@
   .jr-filtres button[data-jf]{ font:inherit; font-size:12.5px; font-weight:600; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:4px 12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
   .jr-filtres button[data-jf] i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
   .jr-filtres button.on{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .jr-live{ display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:13px; color:var(--good); }
+  .jr-live.off{ color:var(--ink-soft); }
+  .jr-dot{ width:9px; height:9px; border-radius:50%; background:var(--good); flex:none; animation:jrPulse 2s ease-in-out infinite; }
+  @keyframes jrPulse{ 50%{ opacity:.35; } }
+  @media (prefers-reduced-motion:reduce){ .jr-dot{ animation:none; } }
+  .jr-tab tr.jr-neuf td{ animation:jrNeuf 6s ease-out 1; }
+  @keyframes jrNeuf{ 0%,40%{ background:var(--warn-bg); } 100%{ background:transparent; } }
+  @media (prefers-reduced-motion:reduce){ .jr-tab tr.jr-neuf td{ animation:none; background:var(--warn-bg); } }
   .jr-cartes{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; margin:0 0 12px; }
   .jr-carte{ display:flex; flex-direction:column; gap:2px; text-align:left; font-family:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-left:5px solid; border-radius:10px; padding:8px 11px; cursor:pointer; }
   .jr-carte.on{ outline:2px solid var(--accent); }
@@ -12028,13 +12036,16 @@
      au prénom de la participante connectée. La formatrice voit le journal de tout le monde, en direct.
      Un document par personne : deux postes qui travaillent en même temps ne s'écrasent pas. */
   var ACT_KEYS = ["formatrice", "floriane", "soukayna", "yasmine", "inconnu"];
+  /* Comptes vus connectés mais absents de la liste chargée à l'ouverture (compte créé pendant la séance). */
+  var ACT_EXTRA = [], ACT_ECOUTE = {};
   /* Site en ligne : chaque compte créé par la formatrice a son propre journal. */
   function actMajCles(){
     var L = window.__CHR_COMPTES;
     if (L && L.length){ /* une ligne par compte créé dans l'administration, ni plus ni moins */
       var cles = ["formatrice"]; L.forEach(function(c){ if (!c.proprio && c.login && cles.indexOf(c.login) < 0) cles.push(c.login); });
+      ACT_EXTRA.forEach(function(k){ if (cles.indexOf(k) < 0) cles.push(k); });
       cles.push("inconnu"); ACT_KEYS.length = 0; Array.prototype.push.apply(ACT_KEYS, cles);
-    }
+    } else ACT_EXTRA.forEach(function(k){ if (ACT_KEYS.indexOf(k) < 0) ACT_KEYS.splice(ACT_KEYS.length - 1, 0, k); });
     var pal = ["#2b6cb0","#8e44ad","#00897b","#d35400","#6d4c41","#c2185b","#558b2f","#3949ab"], i = 0;
     ACT_KEYS.forEach(function(k){ if (!ACT_COUL[k]) ACT_COUL[k] = pal[i++ % pal.length]; });
   }
@@ -12104,14 +12115,54 @@
   /* Filet de sécurité : certaines actions ne passent pas par refreshAll ; on compare aussi toutes les 2 s. */
   setTimeout(function(){ try { if (!app._actSnap) actDiff(); } catch(e){} }, 0);
   setInterval(function(){ try { actDiff(); } catch(e){} }, 2000);
+  /* Écoute en direct du journal de chaque participante. Une clé apparue en cours de séance
+     (compte créé dans l'administration, poste qui se connecte) est écoutée dès qu'on la voit. */
+  function actAbonner(k){
+    if (!SYNC.db || ACT_ECOUTE[k]) return;
+    ACT_ECOUTE[k] = {premier:true};
+    SYNC.db.doc("journal/" + k).onSnapshot(function(snap){
+      var avant = (app.actAll[k] || []).length, st = ACT_ECOUTE[k];
+      if (!snap.exists){ app.actAll[k] = []; } else { var d = snap.data() || {}; if (Array.isArray(d.v)) app.actAll[k] = d.v; }
+      var apres = (app.actAll[k] || []).length;
+      if (!st.premier && k !== actKey() && apres > avant){
+        app.actRecu = Date.now();
+        if (app.view !== "journal"){ app.actNonLus = (app.actNonLus || 0) + (apres - avant); actBadge(); }
+      }
+      st.premier = false;
+      if (app.view === "journal") renderJournal();
+    });
+  }
+  function actAjouterCle(k){
+    if (!k || ACT_KEYS.indexOf(k) >= 0) { actAbonner(k); return; }
+    ACT_EXTRA.push(k); actMajCles(); actAbonner(k);
+    if (app.view === "journal") renderJournal();
+    /* Compte créé après l'ouverture de la page : on recharge la liste des comptes pour afficher son vrai prénom. */
+    fetch("/api/me", {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(m){
+      if (m && Array.isArray(m.comptes)){ window.__CHR_COMPTES = m.comptes; actMajCles(); if (app.view === "journal") renderJournal(); }
+    }).catch(function(){});
+  }
+  function actBadge(){
+    var t = $("journalTab"); if (!t) return;
+    var b = $("journalNew");
+    if (!b){ b = document.createElement("span"); b.id = "journalNew"; b.className = "count num"; t.appendChild(b); }
+    var n = app.actNonLus || 0;
+    b.textContent = n ? "(+" + n + ")" : "";
+    t.setAttribute("aria-label", "Journal des manipulations" + (n ? ", " + n + " nouvelle" + (n > 1 ? "s" : "") + " manipulation" + (n > 1 ? "s" : "") : ""));
+  }
   function actEcouter(){
     if (!SYNC.db) return;
     actMajCles();
-    ACT_KEYS.forEach(function(k){
-      SYNC.db.doc("journal/" + k).onSnapshot(function(snap){
-        if (!snap.exists){ app.actAll[k] = []; } else { var d = snap.data() || {}; if (Array.isArray(d.v)) app.actAll[k] = d.v; }
-        if (app.view === "journal") renderJournal();
-      });
+    ACT_KEYS.forEach(actAbonner);
+    actEcouterConnexions();
+  }
+  /* La formatrice écoute aussi les comptes qui se connectent après l'ouverture de sa page. */
+  function actEcouterConnexions(){
+    if (ACT_ECOUTE._peers || !SYNC.room || !SYNC.room.onPeers || !estFormatrice()) return;
+    ACT_ECOUTE._peers = true;
+    SYNC.room.onPeers(function(e){
+      ((e && e.peers) || []).forEach(function(p){ var l = String(p.by || "").replace(/^u_/, "");
+        var c = (window.__CHR_COMPTES || []).filter(function(x){ return x.login === l; })[0];
+        if (l && !p.isMe && !(c && c.proprio) && l !== (SYNC.moi && SYNC.moi.login)) actAjouterCle(l); });
     });
   }
   function actEffacer(){
@@ -12188,6 +12239,17 @@
           (x.e.id && app.reservations.some(function(r){ return r.id === x.e.id; }) ? "<span class='namelink' data-jid='" + clEsc(x.e.id) + "'>" + clEsc(x.e.a) + "</span>" : clEsc(x.e.a)) + "</td></tr>"; }).join("") +
         "</tbody></table></div>" + (rows.length > 500 ? "<p class='hint'>Seules les 500 plus récentes sont affichées : l'export Excel contient les " + rows.length + ".</p>" : "")
         : "<p class='hint'>Aucune manipulation ne correspond" + (filtre ? " à ces filtres." : " : rien n'a encore été enregistré.") + "</p>");
+    var connecte = SYNC.actif && SYNC.db;
+    host.insertAdjacentHTML("afterbegin", "<p class='jr-live" + (connecte ? "" : " off") + "' role='status'>" + (connecte ?
+      "<span class='jr-dot' aria-hidden='true'></span> En direct : les manipulations des participantes s'affichent ici dans les secondes qui suivent." +
+        (app.actRecu ? " Dernière reçue à " + new Date(app.actRecu).toLocaleTimeString("fr-FR") + "." : "")
+      : "Poste seul : seul le journal de ce poste est affiché.") + "</p>");
+    var vus = app.actVus, neufs = {};
+    all.forEach(function(x){ neufs[x.k + "@" + x.e.t + "@" + x.e.a] = 1; });
+    if (vus){ var trs = host.querySelectorAll(".jr-tab tbody tr");
+      rows.slice(0, 500).forEach(function(x, i){ if (!vus[x.k + "@" + x.e.t + "@" + x.e.a] && trs[i]) trs[i].classList.add("jr-neuf"); }); }
+    app.actVus = neufs;
+    app.actNonLus = 0; actBadge();
     Array.prototype.forEach.call(host.querySelectorAll("[data-jf]"), function(b){ b.onclick = function(){ app.actF = b.getAttribute("data-jf"); renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-js]"), function(b){ b.onclick = function(){ app.actFs = b.getAttribute("data-js"); renderJournal(); }; });
     Array.prototype.forEach.call(host.querySelectorAll("[data-jall]"), function(b){ b.onclick = function(){ app.actF = ""; app.actFs = ""; app.actFd = ""; app.actFt = ""; app.actQ = ""; renderJournal(); }; });
@@ -12357,6 +12419,7 @@
     try { SYNC.room = await claude.use("room"); } catch(e){ SYNC.room = null; }
     if (SYNC.room){
       SYNC.room.presence(SYNC.moi ? {ouvert: Date.now(), qui: SYNC.moi.nom} : {ouvert: Date.now()});
+      try { actEcouterConnexions(); } catch(e){ console.error(e); }
       SYNC.room.onPeers(function(peers){
         SYNC.peers = (peers && peers.length) ? peers.length : 1;
         syncBadgeEtat();
