@@ -13999,12 +13999,12 @@
     else { r.lgn = r.lgn || {}; r.lgn[l.key] = {folio:f}; }
     refreshAll(); toast("« " + l.label.split(" · ")[0] + " » déplacé dans " + folioNom(r, f) + ".");
   }
-  /* chambres qui peuvent recevoir un transfert : dossiers actifs (en séjour ou attendus), autres que celui-ci */
+  /* chambres qui peuvent recevoir un transfert : uniquement les chambres en séjour (check-in fait), autres que celle-ci */
   function trfCibles(r){
-    return app.reservations.filter(function(x){ return x.id !== r.id && (x.status === "encours" || (x.status === "confirmee" && x.arr <= CONFIG.today)) && x.room; })
+    return app.reservations.filter(function(x){ return x.id !== r.id && x.status === "encours" && x.room; })
       .sort(function(a, b){ return String(a.room).localeCompare(String(b.room)); });
   }
-  function trfLibCible(x){ return x.room + " · " + (x.client.civ + " " + x.client.prenom + " " + x.client.nom.toUpperCase()).trim() + (x.status === "encours" ? " (en séjour)" : " (arrivée attendue)"); }
+  function trfLibCible(x){ return x.room + " · " + (x.client.civ + " " + x.client.prenom + " " + x.client.nom.toUpperCase()).trim() + " (en séjour)"; }
   function trfTrouver(r, saisie){
     var q = exoNorm(saisie), L = trfCibles(r);
     if (!q) return [];
@@ -14055,15 +14055,18 @@
       var l = lignes[+bt.getAttribute("data-ltrf")], pnl = $("d-trfPanel");
       pnl.hidden = false;
       pnl.innerHTML = "<p style='margin:0 0 6px;'><b>Transférer « " + clEsc(l.label) + " » (" + eur(l.total) + ")</b> sur la note d'une autre chambre.</p>" +
-        "<div class='field'><label for='d-trfQ'>Numéro de chambre ou nom du client</label><input id='d-trfQ' list='d-trfList' autocomplete='off' placeholder='Ex. 104 ou Lambert'>" +
+        "<div class='field'><label for='d-trfQ'>Numéro de chambre ou nom du client (chambres en séjour uniquement)</label><input id='d-trfQ' list='d-trfList' autocomplete='off' placeholder='Ex. 104 ou Lambert'>" +
         "<datalist id='d-trfList'>" + trfCibles(r).map(function(x){ return "<option value='" + clEsc(trfLibCible(x)) + "'>"; }).join("") + "</datalist></div>" +
         "<div id='d-trfRes' class='hint'></div>" +
         "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='d-trfOk'>Transférer</button><button type='button' class='btn btn-ghost btn-sm' id='d-trfNon'>Annuler</button></div>";
       var q = $("d-trfQ"); q.focus();
-      q.oninput = function(){ var m = trfTrouver(r, q.value); $("d-trfRes").textContent = !q.value.trim() ? "" : (m.length === 1 ? "Chambre trouvée : " + trfLibCible(m[0]) : (m.length ? m.length + " chambres correspondent : précisez." : "Aucune chambre active ne correspond.")); };
+      q.oninput = function(){ var m = trfTrouver(r, q.value); $("d-trfRes").textContent = !q.value.trim() ? "" : (m.length === 1 ? "Chambre trouvée : " + trfLibCible(m[0]) : (m.length ? m.length + " chambres correspondent : précisez." : "Aucune chambre en séjour ne correspond (seules les chambres avec check-in fait peuvent recevoir un transfert).")); };
       $("d-trfNon").onclick = function(){ pnl.hidden = true; pnl.innerHTML = ""; };
       $("d-trfOk").onclick = function(){ var m = trfTrouver(r, q.value);
-        if (m.length !== 1){ toast(m.length ? "Plusieurs chambres correspondent : choisissez-en une dans la liste." : "Aucune chambre active ne correspond à « " + q.value + " »."); return; }
+        if (m.length !== 1){
+          var horsSejour = !m.length && app.reservations.some(function(x){ return x.id !== r.id && x.status !== "encours" && (exoNorm(x.room) === exoNorm(q.value) || exoNorm(x.client.nom) === exoNorm(q.value)); });
+          toast(m.length ? "Plusieurs chambres correspondent : choisissez-en une dans la liste." : (horsSejour ? "Transfert impossible : cette chambre n'est pas en séjour (check-in non fait ou client parti)." : "Aucune chambre en séjour ne correspond à « " + q.value + " »."));
+          return; }
         ligneTransferer(r, l, m[0]); };
     }; });
     /* sélecteurs de folio pour l'encaissement et la facture */
