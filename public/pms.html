@@ -734,6 +734,14 @@
   .tpe-b{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .tpe-b input{ width:110px; font:inherit; padding:4px 6px; }
   .tpe-rendu{ color:var(--good); flex-direction:row; justify-content:space-between; align-items:center; }
   .tpe-modal h3{ margin:0 0 8px; } .tpe-modal p{ margin:6px 0; }
+  .tz-zone{ display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; margin:0 0 12px; }
+  .tz-ticket{ font-family:"Courier New", ui-monospace, monospace; font-size:12.5px; background:#fffef8; color:#222; border:1px dashed #999; border-radius:4px; padding:10px 12px; width:min(300px, 100%); box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  .tz-ticket .tz-c{ text-align:center; margin:2px 0 6px; line-height:1.4; }
+  .tz-ticket table.tz-t{ width:100%; border-collapse:collapse; }
+  .tz-ticket .tz-t td{ padding:1px 2px; border:0; background:transparent; color:#222; }
+  .tz-ticket .tz-sep td{ border-top:1px dashed #999; padding-top:4px; }
+  .tz-ticket .tz-tot td{ border-top:1px solid #222; padding-top:4px; }
+  .tz-aide{ flex:1; min-width:220px; font-size:13.5px; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
   .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
   .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
@@ -1778,6 +1786,7 @@
         </div>
         <div class="cl-step" id="clStep5">
           <div class="cl-step-h"><h3><span class="cl-n">5</span>Contrôle de caisse</h3><span class="chip cl-state"></span></div>
+          <div id="clTicketZ"></div>
           <div class="cl-fields">
             <div class="field"><label for="cl-fond">Fond de caisse à l'ouverture (€)</label><input id="cl-fond" type="text" inputmode="decimal" autocomplete="off"></div>
             <div class="field"><label for="cl-depot">Dépôt en banque de la journée (€)</label><input id="cl-depot" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
@@ -3466,7 +3475,8 @@
     app.journal.push({
       resId: r.id,
       client: r.client.civ+" "+r.client.prenom+" "+r.client.nom+(r.client.societe?" — "+r.client.societe:""),
-      room: r.room, moyen: moyen, montant: montant, kind: kind
+      room: r.room, moyen: moyen, montant: montant, kind: kind,
+      ts: new Date().toTimeString().slice(0, 5), user: (typeof edOp === "function" ? edOp() : ""), jour: hotelISO()
     });
   }
 
@@ -4591,8 +4601,51 @@
       (lk.length ? "<p class='cl-small'>"+lk.length+" arrivée"+(lk.length>1?"s":"")+" tardive"+(lk.length>1?"s":"")+" gardée"+(lk.length>1?"s":"")+" : comptée"+(lk.length>1?"s":"")+" dans la clôture, mais pas encore dans le bandeau (pas de check-in). C'est pourquoi les deux colonnes diffèrent.</p>" : "")+
       (pa.length ? "<p class='cl-small'>"+pa.length+" arrivée"+(pa.length>1?"s":"")+" non traitée"+(pa.length>1?"s":"")+" : pas encore comptée"+(pa.length>1?"s":"")+", ni dans le bandeau ni dans la clôture.</p>" : "");
 
+    renderTicketZ(!pa.length && !pd.length);
     clMajCaisse();
     renderClHisto();
+  }
+  /* ---------- Ticket Z du terminal carte ----------
+     Édité en fin de journée, quand les arrivées et les départs sont traités : la liste des paiements carte
+     passés au terminal depuis la dernière clôture, les remboursements et le total net, que la réceptionniste
+     reporte dans « Ticket Z du terminal carte » pour le contrôle de caisse. */
+  function ticketZData(){
+    edStampJournal();
+    var ops = (app.journal || []).filter(function(m){ return m.moyen === "Carte bancaire" && m.kind !== "tropPercu"; });
+    var deb = ops.filter(function(m){ return m.montant > 0; }), remb = ops.filter(function(m){ return m.montant < 0; });
+    var s = function(L){ return Math.round(L.reduce(function(x, m){ return x + m.montant; }, 0) * 100) / 100; };
+    var d = CONFIG.dateObjs[CONFIG.today];
+    return {num:String(400 + app.clotures.length + 1).padStart(4, "0"), date:d ? d.toLocaleDateString("fr-FR") : clLbl(CONFIG.today),
+      ops:ops, nbDeb:deb.length, totDeb:s(deb), nbRemb:remb.length, totRemb:s(remb), net:s(ops)};
+  }
+  function ticketZHtml(z, heure){
+    var lignes = z.ops.map(function(m){ return "<tr><td>" + clEsc(m.ts || "") + "</td><td>Ch. " + clEsc(m.room || "—") + "</td><td class='num'>" + (m.montant < 0 ? "−" + eur(-m.montant) : eur(m.montant)) + "</td></tr>"; }).join("");
+    return "<div class='tz-ticket' role='document' aria-label='Ticket Z du terminal carte'><div class='tz-c'><b>TERMINAL CARTE BANCAIRE</b><br>" + clEsc(CONFIG.hotel) + " · Terminal 01<br>" +
+      "<b>TICKET Z n° " + z.num + "</b><br>Clôture du " + z.date + (heure ? " à " + heure : "") + "</div>" +
+      "<table class='tz-t'>" + (lignes || "<tr><td colspan='3'>Aucune opération carte</td></tr>") +
+      "<tr class='tz-sep'><td colspan='2'>Débits · " + z.nbDeb + " op.</td><td class='num'>" + eur(z.totDeb) + "</td></tr>" +
+      "<tr><td colspan='2'>Remboursements · " + z.nbRemb + " op.</td><td class='num'>" + (z.totRemb ? "−" + eur(-z.totRemb) : eur(0)) + "</td></tr>" +
+      "<tr class='tz-tot'><td colspan='2'><b>TOTAL NET</b></td><td class='num'><b>" + eur(z.net) + "</b></td></tr></table>" +
+      "<div class='tz-c'>Remise en banque automatique · À CONSERVER</div></div>";
+  }
+  function renderTicketZ(pret){
+    var host = $("clTicketZ"); if (!host) return;
+    if (!pret){
+      host.innerHTML = "<p class='cl-small'>🧾 Le <b>ticket Z du terminal carte</b> s'édite en fin de journée : il apparaîtra ici dès que les arrivées et les départs du jour seront traités (étapes 1 et 2).</p>";
+      return;
+    }
+    if (!app.zEdite || app.zEdite.jour !== CONFIG.today) app.zEdite = {jour:CONFIG.today, h:new Date().toTimeString().slice(0, 5)};
+    var z = ticketZData();
+    host.innerHTML = "<div class='tz-zone'>" + ticketZHtml(z, app.zEdite.h) +
+      "<div class='tz-aide'><p><b>Ticket Z édité.</b> Il récapitule les " + z.ops.length + " opération" + (z.ops.length > 1 ? "s" : "") + " carte passée" + (z.ops.length > 1 ? "s" : "") + " au terminal depuis la dernière clôture.</p>" +
+      "<p>Reportez son <b>TOTAL NET</b> dans le champ « Ticket Z du terminal carte » ci-dessous, puis comparez avec la carte du journal.</p>" +
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='clZPrint'>Imprimer le ticket Z</button></div></div></div>";
+    $("clZPrint").onclick = function(){
+      var box = $("invoiceModalBox");
+      box.innerHTML = ticketZHtml(z, app.zEdite.h) + "<div class='modal-actions'><button type='button' class='btn btn-ghost btn-sm' id='zPrintBtn'>Imprimer</button><button type='button' class='btn btn-primary btn-sm' id='zCloseBtn'>Fermer</button></div>";
+      $("zPrintBtn").onclick = function(){ window.print(); }; $("zCloseBtn").onclick = closeInvoiceModal;
+      $("invoiceModalOverlay").hidden = false;
+    };
   }
 
   function clMajCaisse(){
@@ -4663,6 +4716,7 @@
       retards: clLateKept().map(who),
       mouvements: (edStampJournal(), app.journal.map(function(m){ return {room:m.room, client:m.client, moyen:m.moyen, montant:m.montant, kind:m.kind, ts:m.ts, user:m.user}; })),
       debiteurs: debEncours(),
+      ticketZ: (function(){ var z = ticketZData(); return {num:z.num, nb:z.ops.length, net:z.net}; })(),
       sales: CONFIG.rooms.filter(function(rm){ return roomIsDirty(rm.n); }).length
     };
     app.clotures.push(rec);
