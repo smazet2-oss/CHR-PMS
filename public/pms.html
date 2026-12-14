@@ -648,6 +648,8 @@
   .exo-som .som-st.ok{ color:var(--good); }
   .exo-som .som-dur{ color:var(--ink-soft); font-size:12.5px; white-space:nowrap; }
   @media (max-width:560px){ .exo-som li a{ grid-template-columns:1.6em 1fr auto; } .exo-som .som-dur{ display:none; } }
+  .clo-niv{ margin:16px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); }
+  #exoTickets .exo + .exo{ margin-top:12px; }
   .exo-obj{ margin:0; font-size:13.5px; line-height:1.5; border-left:3px solid var(--accent); padding:2px 0 2px 10px; }
   .exo-obj p{ margin:2px 0; }
   .exo-src{ font-size:12px; color:var(--ink-soft); margin:2px 0 0; }
@@ -4101,9 +4103,144 @@
     host.innerHTML = "<section class='panel panel-accent' style='margin-top:16px;'><h2>Cas de clôture et de caisse</h2>" +
       "<p class='hint' style='max-width:760px;'>Chaque cas crée des dossiers clients (un par client, séjour terminé aujourd'hui) avec leurs paiements. Chargez un cas, puis ouvrez l'onglet Caisse et la Main courante pour retrouver les encaissements. Saisissez la fiche à l'étape 5 de la clôture, et cherchez l'erreur dans les dossiers si l'écart ne tombe pas juste. Le corrigé est réservé au formateur.</p>" +
       cards +
-      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoCasClear'>Retirer le cas chargé</button></div></section>";
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoCasClear'>Retirer le cas chargé</button></div></section>" + cloHtml();
     host.querySelectorAll("[data-cas]").forEach(function(b){ b.onclick = function(){ casLoad(b.getAttribute("data-cas")); }; });
+    host.querySelectorAll("[data-clo]").forEach(function(b){ b.onclick = function(){ cloLoad(b.getAttribute("data-clo")); }; });
+    host.querySelectorAll("[data-clo-ouvrir]").forEach(function(b){ b.onclick = function(){ showMainTab("cloture"); }; });
     $("exoCasClear").onclick = function(){ casClear(false); };
+  }
+
+  /* ---------- Exercices de clôture (séance 51) : mêmes codes et mêmes textes que les feuilles imprimables ----------
+     « Exercices PMS · caisse, clôture et ménage » (P-L2, P-L3) et « Clôture journalière · exercices supplémentaires »
+     (P-L4 à P-L12). P-L1 et P-L7 sont dans les cas de caisse ci-dessus. Pour P-L2, P-L8 et P-L9, un bouton crée le
+     dossier de la situation ; P-L11 reprend la caisse de P-L7 (écart de −10 €). Les autres se font à l'écrit, écran ouvert. */
+  var FEUILLE_PMS = "Exercices PMS · caisse, clôture et ménage", FEUILLE_SUP = "Clôture journalière · exercices supplémentaires";
+  var CAS_CLOTURE = [
+    {id:"l4", niveau:"Débutant", sheet:"P-L4", titre:"Remettre les étapes dans l’ordre", feuille:FEUILLE_SUP,
+     situation:"Un stagiaire a noté, dans le désordre, les actions de sa clôture : « Valider la clôture ; Lire les indicateurs de la nuit ; Vérifier que les départs sont réglés ; Contrôler la caisse (fond, espèces, ticket Z) ; Traiter les arrivées du jour ; Rédiger la note de transmission ; Repérer les points de vigilance ».",
+     questions:["Remettez ces sept actions dans l’ordre de l’onglet « Clôture du jour ».", "Pourquoi « Valider la clôture » vient-elle en dernier, et pas après la lecture des indicateurs ?"],
+     aide:"une fois la clôture validée, la journée est figée. Il faut donc avoir tout contrôlé avant.",
+     corrige:"a) Ordre : 1) Traiter les arrivées du jour ; 2) Vérifier que les départs sont réglés ; 3) Repérer les points de vigilance ; 4) Lire les indicateurs de la nuit ; 5) Contrôler la caisse ; 6) Rédiger la note de transmission ; 7) Valider la clôture.<br>b) Parce que la validation fige la journée. Tout ce qui précède doit être contrôlé avant, y compris les chiffres lus à l’étape 4."},
+    {id:"l5", niveau:"Débutant", sheet:"P-L5", titre:"Le jour hôtelier n’est pas la date du calendrier", feuille:FEUILLE_SUP,
+     situation:"Vous pensiez avoir clôturé hier soir. En ouvrant l’onglet « Clôture du jour », le titre affiche encore le 13 décembre, alors que nous sommes le 14 au matin.",
+     ou:"en-tête de l’onglet « Clôture du jour ».",
+     questions:["Que faites-vous avant de valider ? Modifiez-vous la date ?", "Pourquoi la date du PMS ne suit-elle pas l’horloge ?"],
+     corrige:"a) Ne pas modifier la date. Vérifier que le 13 est bien la journée à arrêter (arrivées, départs, caisse du 13), puis la clôturer. Si quelque chose semble faux, on en parle au responsable avant de valider.<br>b) Le jour hôtelier avance seulement au moment de la clôture. Une clôture oubliée reste donc sur le jour précédent, même si l’horloge a changé de date."},
+    {id:"l6", niveau:"Débutant", sheet:"P-L6", titre:"Ce qui change après la clôture", feuille:FEUILLE_SUP,
+     situation:"Vous venez de clôturer la journée du 14. Le lendemain matin, vous ouvrez le PMS.",
+     questions:["Quelle date le PMS affiche-t-il maintenant comme jour en cours ?", "Un encaissement du 14 a été oublié. Peut-il encore être saisi au 14 ? Où le saisissez-vous, et que faites-vous en plus ?"],
+     aide:"la journée close ne se rouvre pas. Une saisie tardive se fait sur le jour en cours, avec une note justifiée, et le responsable est prévenu.",
+     corrige:"a) Le PMS affiche le 15 décembre, jour suivant la clôture.<br>b) Non, la journée du 14 est close. La saisie se fait sur le jour en cours (le 15), avec une note qui indique la date réelle de l’encaissement et la justification. On prévient le responsable : la correction ne se fait jamais en remontant la journée sans trace."},
+    {id:"l2", niveau:"Intermédiaire", sheet:"P-L2", titre:"Un départ avec solde ouvert", feuille:FEUILLE_PMS, charge:"l2",
+     situation:"À l’étape 2 « Départs du jour », la chambre 007 apparaît : le client est parti, mais son check-out n’est pas fait, et son solde est de 40 € (extras minibar). Les autres départs sont réglés.",
+     ou:"étape 2 de la clôture, puis Arrivées & départs pour le dossier 007.",
+     questions:["Listez, dans l’ordre de l’onglet Clôture du jour, ce que vous contrôlez avant de valider.", "Le solde de 40 € reste ouvert. Quelles sont les options, et qui décide ?"],
+     corrige:"a) Ordre de l’onglet Clôture du jour : 1) arrivées du jour traitées ; 2) départs facturés et sortis, ou soldes identifiés ; 3) points de vigilance ; 4) indicateurs ; 5) contrôle de caisse ; 6) transmission, puis validation.<br>b) Options : régler (espèces ou carte) ; transférer sur un compte débiteur validé par le responsable ; noter le solde ouvert dans la transmission pour le suivi. La décision revient au responsable de l’établissement, pas à la personne qui clôture."},
+    {id:"l8", niveau:"Intermédiaire", sheet:"P-L8", titre:"Le petit-déjeuner oublié sur un folio", feuille:FEUILLE_SUP, charge:"l8",
+     situation:"La chambre 007 (Twin, une personne) part aujourd’hui. Son folio affiche une nuit à 84 € et la taxe de séjour de 1 €, mais pas le petit-déjeuner du matin (12 €), que le client a pris et confirmé au départ.",
+     ou:"Arrivées & départs, dossier de la chambre 007, cases « petit-déjeuner » jour par jour.",
+     questions:["Avant la clôture, que faites-vous dans le dossier ? Que doit-il se passer avant le check-out ?", "Quel chiffre de la journée serait faux si vous clôturiez sans l’ajouter ?"],
+     aide:"le petit-déjeuner s’ajoute case par case au jour où il est pris. Un départ se facture et se règle avant le check-out.",
+     corrige:"a) Ajouter le petit-déjeuner (12 €) à la case du matin concerné, vérifier le total du dossier, puis régler avant le check-out. On ne sort pas un client avec un solde non justifié.<br>b) Le chiffre d’affaires des petits-déjeuners de la journée, et le total facturé du dossier."},
+    {id:"l9", niveau:"Intermédiaire", sheet:"P-L9", titre:"Le no-show à traiter avant la clôture", feuille:FEUILLE_SUP, charge:"l9",
+     situation:"Une réservation d’une nuit, garantie par carte, devait arriver aujourd’hui. Le client ne s’est pas présenté, n’a pas annulé, et ne répond pas au téléphone. La réservation est une offre flexible.",
+     ou:"étape 1 « Arrivées du jour », puis fiche du dossier (bouton « Marquer en no-show »).",
+     questions:["Quelles démarches faites-vous avant de marquer le no-show ? Que dit la réservation sur la facturation ?", "Pourquoi la clôture ne peut-elle pas se faire tant que ce dossier n’est pas traité ?"],
+     aide:"les conditions de l’offre flexible sont affichées sur la réservation. Le formateur précise la politique de l’établissement de stage.",
+     corrige:"a) Tenter de joindre le client, consulter la garantie et les conditions de l’offre flexible : la première nuit, sans les extras, est facturée et non remboursable. Puis marquer en no-show depuis la fiche du dossier : la chambre est libérée pour les nuits suivantes.<br>b) La clôture refuse tant qu’une arrivée n’est pas traitée (check-in, no-show ou arrivée tardive). Traiter le no-show le jour même évite une journée ouverte et des indicateurs faux."},
+    {id:"l3", niveau:"Avancé", sheet:"P-L3", titre:"Une clôture faite trop tôt", feuille:FEUILLE_PMS,
+     situation:"La clôture a été validée à 17 h. Après coup, vous retrouvez deux encaissements oubliés : 120 € (carte) et 85 € (espèces). Le rapport de clôture affiche donc 1 262 € encaissés au lieu de 1 467 €.",
+     ou:"rapport de clôture et onglet Caisse du jour.",
+     questions:["Calculez le total encaissé réel et l’écart avec l’affichage.", "Quelle action est la bonne : modifier discrètement le total, ou noter, justifier et prévenir le responsable ? Justifiez.", "Quel impact ce décalage a-t-il sur la caisse du lendemain ? Et sur le chiffre d’affaires hébergement ?"],
+     corrige:"a) Total réel : 1 262 € + 120 € + 85 € = 1 467 €. Écart d’affichage : 205 €.<br>b) Ne pas modifier discrètement le total. Noter l’oubli, justifier chaque encaissement (ticket, terminal), prévenir le responsable, puis appliquer la procédure de correction de l’établissement.<br>c) La caisse du lendemain et le rapport du jour sont faux tant que la correction n’est pas faite. Le chiffre d’affaires hébergement, lui, ne change pas : il est calculé sur les nuitées, pas sur les encaissements. C’est la raison de la règle « clôturer en dernier »."},
+    {id:"l10", niveau:"Avancé", sheet:"P-L10", titre:"Le taux d’occupation du PMS", feuille:FEUILLE_SUP,
+     situation:"Étape 4 « Indicateurs de la nuit » : 30 chambres occupées, 2 chambres hors service (009 et 210), 10 chambres disponibles à la vente, chiffre d’affaires hébergement de 3 300 €. Le PMS affiche un taux d’occupation de 71 %.",
+     ou:"étape 4 de la clôture, bandeau des indicateurs.",
+     questions:["Calculez le taux affiché par le PMS, puis le taux d’occupation calculé sans les chambres hors service. Expliquez l’écart.", "Calculez le RevPAR selon les deux méthodes.", "Expliquez à un collègue, en deux phrases, pourquoi il faut connaître la règle de calcul avant de commenter un chiffre."],
+     aide:"le PMS divise par les 42 chambres de l’hôtel. La méthode standard retire les chambres hors service. Le stage doit présenter les deux et dire laquelle est retenue.",
+     corrige:"a) Calcul du PMS : 30 ÷ 42 = 71 %. Calcul standard, hors service retirées : 30 ÷ 40 = 75 %. L’écart vient du dénominateur : le PMS compte les 42 chambres de l’hôtel.<br>b) RevPAR selon le PMS : 3 300 ÷ 42 = 78,57 €. RevPAR standard : 3 300 ÷ 40 = 82,50 € (vérification : 75 % × 110 € = 82,50 €).<br>c) Exemple de réponse : « Le taux de 71 % est exact selon le PMS, mais il compte les chambres hors service. En stage, on retient la méthode standard et on le dit. »"},
+    {id:"l11", niveau:"Avancé", sheet:"P-L11", titre:"Transmettre un écart non résolu", feuille:FEUILLE_SUP, charge:"l7",
+     situation:"Il est 23 h. Vous clôturez avec un écart de −10 € sur les espèces : le ticket de caisse et le bordereau de dépôt sont justes, mais le comptage est peut-être erroné. Votre collègue de nuit prend le relais.",
+     ou:"étape 5 (justification des écarts, obligatoire en cas d’écart) puis étape 6 (transmission à l’équipe du matin).",
+     questions:["Rédigez la note de transmission : huit lignes maximum, avec le montant, les vérifications faites et l’action demandée.", "Que dites-vous à l’oral, en trois phrases, pour vous assurer que votre collègue a bien compris ?"],
+     corrige:"a) Modèle : « Écart −10 € sur les espèces, clôture du 14. Ticket de caisse et bordereau vérifiés, justes. Comptage à refaire demain à l’ouverture, avant le premier encaissement. Aucune correction faite. Action demandée : refaire le comptage avec le responsable et signaler si l’écart persiste. »<br>b) « Can you confirm that the cash count is 10 euros short, and that you will recount the float first thing tomorrow? » Attendre la reformulation du collègue."},
+    {id:"l12", niveau:"Avancé", sheet:"P-L12", titre:"Construire sa propre check-list", feuille:FEUILLE_SUP,
+     situation:"Vous devez former un nouvel arrivant à la clôture. Il ne doit oublier aucune étape, même le jour où le PMS est lent et où un client attend.",
+     questions:["Écrivez une check-list de clôture de quinze lignes maximum, dans l’ordre de l’onglet « Clôture du jour ».", "Pour chaque ligne, indiquez ce qu’il faut voir à l’écran ou sur le document pour dire « c’est fait ».", "Quelle ligne ajoutez-vous pour éviter la clôture précipitée ?"],
+     grille:"Grille de correction (sur 9) : couverture des six étapes du PMS (3) · précision des contrôles visuels (3) · règle de prudence explicite (3).",
+     corrige:"a) Exemple de check-list dans l’ordre du PMS : 1) arrivées du jour traitées (check-in, no-show ou arrivée tardive) ; 2) départs facturés et sortis, ou soldes identifiés ; 3) points de vigilance lus ; 4) indicateurs contrôlés contre les dossiers ; 5) fond et dépôt saisis ; 6) espèces comptées saisies ; 7) ticket Z saisi et égal au total carte ; 8) écart cherché puis justifié ; 9) note de transmission rédigée ; 10) clôture validée ; 11) rapport conservé ; 12) date du jour hôtelier vérifiée avant de valider ; 13) hors service et ménage à jour ; 14) consignes transmises à l’oral ; 15) « Si un chiffre semble faux, on ne valide pas » (règle de prudence).<br>b) Exemple : ligne 7 : « le ticket Z du terminal est égal au total carte du journal ». Ligne 12 : « la date affichée en tête est celle de la journée à arrêter ».<br>c) La ligne 15, qui autorise à reporter la validation plutôt que de la faire vite."}
+  ];
+  /* Chambre pour le cas : la 007 si elle est libre (chambre des feuilles), sinon une autre de la catégorie, puis des autres.
+     Si l'hôtel était complet la nuit dernière, on prend une chambre libre ce soir, comme les cas de caisse. */
+  function cloChambre(cat, arr, dep){
+    var t = CONFIG.today, ordre = [cat].concat(PLANNING_CATS.filter(function(c){ return c !== cat; }));
+    function choisir(ok){
+      for (var i = 0; i < ordre.length; i++){
+        var libres = CONFIG.rooms.filter(function(rm){ return rm.cat === ordre[i] && !plIsHS(rm.n) && ok(rm.n); });
+        var pref = libres.filter(function(rm){ return rm.n === "007"; })[0] || libres[0];
+        if (pref) return pref;
+      }
+      return null;
+    }
+    return choisir(function(n){ return roomFreeRange(n, arr, dep, null); }) ||
+           choisir(function(n){ return roomFreeRange(n, Math.max(arr, t), Math.max(dep, t + 1), null); });
+  }
+  function cloLoad(id){
+    var c = CAS_CLOTURE.filter(function(x){ return x.id === id; })[0]; if (!c || !c.charge) return;
+    if (c.charge === "l7"){ casLoad("l7"); app.casCur = id; renderExoTickets(); return; }
+    casClear(true);
+    var t = CONFIG.today, arr = c.charge === "l9" ? t : t - 1, dep = arr + 1;
+    var ch = cloChambre(c.charge === "l9" ? "Double" : "Twin", arr, dep);
+    if (!ch){ toast("Aucune chambre libre pour ce cas : réinitialisez la simulation."); return; }
+    var rm = ch.n, cat = ch.cat;
+    var nom = {l2:["M.", "Hugo", "Lambert"], l8:["M.", "Marc", "Petit"], l9:["M.", "Paul", "Girard"]}[c.charge];
+    var heb = c.charge === "l9" ? 95 : (cat === "Suite" ? CONFIG.rack.Suite[1] : 84);
+    var r = {id:"CAS-" + c.sheet.replace("-", "") + "-1", room:rm, cat:cat, arr:arr, dep:dep,
+      client:{civ:nom[0], prenom:nom[1], nom:nom[2], seg:"Loisirs individuel", email:"", mobile:"06 00 00 00 00", adresse:"", ville:"", societe:""},
+      adults:1, kids:0, pdj:false, park:false, pdjDays:[0], parkDays:[0],
+      tarif:{heberg:heb, pdjTotal:0, parkTotal:0, taxe:1, total:heb + 1, n:1},
+      paiements:[], recouvrements:[], commentaires:[], extras:[], facture:null, dossierType:"reservation", optionDate:null,
+      status:c.charge === "l9" ? "confirmee" : "encours", origin:"cas", cas:id, canal:"Appel téléphonique",
+      carteCredit:{titulaire:nom[1] + " " + nom[2], last4:"1111", expiry:"12/28", type:"Visa"}};
+    if (c.charge !== "l9") r.checkinJour = arr;
+    if (c.charge === "l2"){
+      /* nuit réglée à l'arrivée ; restent 40 € de minibar */
+      r.paiements.push({montant:85, moyen:"Carte bancaire", type:"paiement", date:hotelISO(), note:"Cas " + c.sheet});
+      app.journal.push({resId:r.id, client:nom[2], room:rm, moyen:"Carte bancaire", montant:85, kind:"encaissement", cas:id});
+      [["MCHA", 1], ["MGIN", 1], ["MSCH", 1], ["MBIE", 1], ["MEVI", 1], ["MTOB", 1]].forEach(function(x, j){
+        var p = EX_CATALOGUE.filter(function(b){ return b.c === x[0]; })[0];
+        r.extras.push({id:"XC" + r.id + "-" + j, day:arr, code:p.c, lib:p.lib, fam:p.fam, pu:p.pu, qte:x[1], h:"22:" + (10 + j * 5), par:"Étages"});
+      });
+    }
+    if (c.charge === "l9") r.commentaires.push({ts:hotelISO() + " 08:00", user:"PMS", auto:true, txt:"Offre flexible : annulation gratuite jusqu'à J-1. Annulation le jour même ou non-présentation : première nuit facturée (sans les extras), non remboursable."});
+    app.reservations.push(r);
+    app.casCur = id;
+    refreshAll(); renderExoTickets();
+    toast("Cas " + c.sheet + " chargé : dossier de M. " + nom[2] + ", chambre " + rm + (rm !== "007" && c.charge !== "l9" ? " (la 007 était occupée)" : "") + ".");
+  }
+  function cloHtml(){
+    var forma = estFormatrice(), niveaux = ["Débutant", "Intermédiaire", "Avancé"];
+    var cartes = niveaux.map(function(niv){
+      return "<h3 class='clo-niv'>Niveau " + (niveaux.indexOf(niv) + 1) + " · " + niv + "</h3>" + CAS_CLOTURE.filter(function(c){ return c.niveau === niv; }).map(function(c){
+        var charge = app.casCur === c.id ? " <span class='exo-tag'>chargé</span>" : "";
+        var bouton = c.charge ? "<button type='button' class='btn btn-primary btn-sm' data-clo='" + c.id + "'>" + (c.charge === "l7" ? "Charger la caisse de P-L7 (écart −10 €)" : "Charger ce cas dans le PMS") + "</button>" : "";
+        return "<article class='exo'>" +
+          "<div class='exo-head'><div><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + charge + "</h3><p class='exo-src'>Feuille « " + c.feuille + " »</p></div>" +
+            "<div class='exo-tags'><span class='exo-tag " + exoLvlCls(c.niveau) + "'>" + c.niveau + "</span></div></div>" +
+          "<p style='margin:0;'><b>Situation.</b> " + c.situation + "</p>" +
+          (c.ou ? "<p style='margin:0;'><b>Où :</b> " + c.ou + "</p>" : "") +
+          "<ol type='a' style='margin:0 0 0 20px;'>" + c.questions.map(function(q){ return "<li>" + q + "</li>"; }).join("") + "</ol>" +
+          (c.aide ? "<p class='hint' style='margin:0;'><b>Aide :</b> " + c.aide + "</p>" : "") +
+          (c.grille ? "<p class='hint' style='margin:0;'>" + c.grille + "</p>" : "") +
+          "<div class='actions'>" + bouton + "<button type='button' class='btn btn-ghost btn-sm' data-clo-ouvrir='1'>Ouvrir la clôture du jour</button></div>" +
+          (forma ? "<details class='exo-trainer'><summary>Corrigé " + c.sheet + " (formatrice)</summary><div><p>" + c.corrige + "</p></div></details>" : "") +
+          "</article>";
+      }).join("");
+    }).join("");
+    return "<section class='panel panel-accent' style='margin-top:16px;'><h2>Exercices de clôture journalière (P-L2 à P-L12)</h2>" +
+      "<p class='hint' style='max-width:760px;'>Mêmes codes et mêmes consignes que les feuilles de la séance 51. P-L1 et P-L7 sont dans les cas de caisse ci-dessus. " +
+      "Pour P-L2, P-L8 et P-L9, « Charger ce cas » crée le dossier de la situation (chambre 007 si elle est libre) ; P-L11 reprend la caisse de P-L7. Les autres exercices se font à l'écrit, avec l'onglet « Clôture du jour » ouvert." +
+      (forma ? "" : " Les corrigés sont visibles uniquement par la formatrice.") + "</p>" + cartes + "</section>";
   }
 
   function renderExercices(){
