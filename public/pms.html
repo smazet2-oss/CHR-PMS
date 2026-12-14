@@ -2652,6 +2652,7 @@
             <button class="btn btn-primary" id="d-editClientSave" type="button">Enregistrer les modifications</button>
           </div>
         </section>
+        <section class="panel" id="d-dossierCommun" hidden></section>
         </div>
 
         <div id="dTab-carte" hidden>
@@ -9437,7 +9438,7 @@
     var CAS_GARDES = ["groupeArr", "groupeDep", "tardive", "etranger", "pmr", "arrhes", "vccADebiter", "litige", "erreurCB"];
     (CONFIG.seedClients || []).forEach(function(s, i){ if (s.legacy || CAS_GARDES.indexOf(s.cas) >= 0) garde["19" + String(i + 1).padStart(5, "0")] = 1; });
     app.reservations.forEach(function(r){
-      if (garde[r.id] || r.status !== "encours" || r.dep !== t || !r.room) return;
+      if (garde[r.id] || r.status !== "encours" || r.dep !== t || !r.room || r.dossierMaitre || dcMembres(r).length) return;
       (r.aDebiter || []).forEach(function(d){ if (!d.fait){ d.fait = true; d.faitLe = t; d.moyen = "Carte manuelle"; r.paiements.push({montant:d.montant, moyen:"Carte manuelle", type:"debit", date:hotelISO(), note:d.motif}); logCaisse(r, d.montant, "Carte manuelle", "encaissement"); } });
       var b = balanceOf(r);
       if (b.due < -0.001) return;
@@ -9467,6 +9468,8 @@
   function quickCheckout(id){
     var r = app.reservations.filter(function(x){return x.id===id;})[0];
     if (!r || r.status!=="encours") return;
+    var pmq = dcMaitre(r);
+    if (pmq && !(r.facture && r.facture.numero)){ dcRecopierFacture(pmq); if (!(r.facture && r.facture.numero)){ toast("Chambre intégrée au dossier de la chambre " + pmq.room + " : réglez et facturez d'abord ce dossier principal."); openDetail(pmq.id); showDTab("reglement"); return; } }
     if (postBloque(r, "le check-out et la facturation")) return;
     var b = balanceOf(r);
     if (b.due < -0.001) { openDetail(id); return; }
@@ -13716,6 +13719,7 @@
         refreshAll();
         return;
       }
+      if (dcMaitre(r)){ toast("Chambre intégrée : encaissez sur le dossier principal (chambre " + dcMaitre(r).room + ")."); return; }
       if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting) avant le règlement."); showDTab("posting"); return; }
       var folioSel = ($("d-p-folio") && $("d-p-folio").value) || "1";
       /* séance commune : carte, espèces et ANCV passent par le terminal de la formatrice */
@@ -13746,6 +13750,7 @@
         else if (fb.due > 0.001) toast(folioNom(r, fSel) + " : reste " + eur(fb.due) + " à régler. Facture pro forma enregistrée.");
         refreshAll(); return;
       }
+      if (dcMaitre(r)){ toast("Chambre intégrée : réglez et facturez sur le dossier principal (chambre " + dcMaitre(r).room + ")."); return; }
       var b = folioIds(r).length > 1 ? folioBal(r, "1") : balanceOf(r);
       if (b.due < -0.001) return; // trop-perçu : la génération est bloquée tant qu'il n'est pas régularisé
       if (!canInvoice(r)) return; // avant l'arrivée du client, seul l'encaissement est possible, pas la facture
@@ -13758,6 +13763,7 @@
         r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = CONFIG.today;
         app.nextInvoiceSeq++;
       }
+      dcRecopierFacture(r);
       refreshAll();
     });
     $("d-debtRecoverBtn").addEventListener("click", function(){
@@ -14019,6 +14025,75 @@
 
   /* ================= RESERVATION DETAIL (check-in / paiement / check-out) ================= */
   function currentRes(){ return app.reservations.filter(function(r){return r.id===app.activeResId;})[0] || null; }
+  /* ================= DOSSIER COMMUN : intégrer ou dissocier des réservations =================
+     Une réservation intégrée (« membre ») est réglée et facturée sur la note de la chambre principale :
+     ses prestations y apparaissent (« Chambre 104 · Hébergement »), ses éventuels règlements y comptent.
+     « Dissocier » rend la chambre autonome. Les groupes ont leur propre gestion et ne s'intègrent pas ici. */
+  function dcMaitre(r){
+    if (!r || !r.dossierMaitre) return null;
+    var m = resParId(r.dossierMaitre);
+    return (m && m.status !== "annulee" && m.status !== "noshow" && !m.dossierMaitre) ? m : null;
+  }
+  function dcMembres(r){ return r ? app.reservations.filter(function(x){ return x.dossierMaitre === r.id && x.status !== "annulee" && x.status !== "noshow"; }) : []; }
+  function dcPrincipal(r){ return dcMaitre(r) || r; }
+  function dcCibles(r){
+    var p = dcPrincipal(r);
+    return app.reservations.filter(function(x){ return x.id !== p.id && !x.dossierMaitre && !dcMembres(x).length && !grKey(x) && x.room &&
+      (x.status === "encours" || x.status === "confirmee") && !(x.facture && x.facture.numero); })
+      .sort(function(a, b){ return String(a.room).localeCompare(String(b.room)); });
+  }
+  function dcLib(x){ return x.room + " · " + (x.client.civ + " " + x.client.prenom + " " + x.client.nom.toUpperCase()).trim() + " · " + CONFIG.dateLabels[x.arr] + " → " + CONFIG.dateLabels[x.dep]; }
+  function dcIntegrer(r, x){
+    var p = dcPrincipal(r);
+    if (p.facture && p.facture.numero){ toast("La facture du dossier principal est déjà émise : intégration impossible."); return; }
+    x.dossierMaitre = p.id;
+    p.commentaires = (p.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Réservation " + x.id + " (chambre " + x.room + ", " + x.client.nom.toUpperCase() + ") intégrée au dossier : note unique."}]);
+    refreshAll(); var cr = currentRes(); if (cr) renderDossierCommun(cr); toast("Chambre " + x.room + " intégrée au dossier de la chambre " + p.room + " : une seule note, réglée et facturée ici.");
+  }
+  function dcDissocier(x){
+    var p = dcMaitre(x);
+    if (p && p.facture && p.facture.numero){ toast("La facture du dossier commun est déjà émise : dissociation impossible."); return; }
+    delete x.dossierMaitre;
+    if (p) p.commentaires = (p.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Réservation " + x.id + " (chambre " + x.room + ") dissociée du dossier : elle a de nouveau sa propre note."}]);
+    refreshAll(); var cr2 = currentRes(); if (cr2) renderDossierCommun(cr2); toast("Chambre " + x.room + " dissociée : elle a de nouveau sa propre note et sa propre facture.");
+  }
+  /* la facture du dossier principal vaut pour les chambres intégrées (check-out possible) */
+  function dcRecopierFacture(p){
+    if (!p || !p.facture || !p.facture.numero) return;
+    dcMembres(p).forEach(function(m){ if (!(m.facture && m.facture.numero)) m.facture = {numero:p.facture.numero, date:p.facture.date, jour:p.facture.jour, dossier:p.id}; });
+  }
+  function renderDossierCommun(r){
+    var host = $("d-dossierCommun"); if (!host) return;
+    if (grKey(r) || r.status === "annulee" || r.status === "noshow"){ host.hidden = true; return; }
+    host.hidden = false;
+    var p = dcMaitre(r), mem = dcMembres(r), h = "<h2>Dossier commun</h2>";
+    if (p){
+      h += "<p>Cette chambre est <b>intégrée</b> au dossier de la chambre <b>" + clEsc(p.room) + "</b> (" + clEsc(p.client.civ + " " + p.client.nom.toUpperCase()) + ") : ses prestations sont réglées et facturées sur cette note unique.</p>" +
+        "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='dc-open'>Ouvrir le dossier principal</button>" +
+        "<button type='button' class='btn btn-ghost btn-sm' id='dc-dissocier'>Dissocier la réservation</button></div>";
+    } else {
+      h += "<p class='hint' style='margin:0 0 8px;'>Réunissez dans ce dossier d'autres chambres du même client (famille, collègues) : une seule note, réglée et facturée ici. « Dissocier » rend une chambre autonome.</p>" +
+        (mem.length ? "<div class='twrap'><table><thead><tr><th>Chambre intégrée</th><th>Client</th><th>Séjour</th><th class='num'>Montant</th><th></th></tr></thead><tbody>" + mem.map(function(m){
+          return "<tr><td class='num'>" + clEsc(m.room) + "</td><td>" + clEsc((m.client.civ + " " + m.client.prenom + " " + m.client.nom.toUpperCase()).trim()) + "</td><td>" + CONFIG.dateLabels[m.arr] + " → " + CONFIG.dateLabels[m.dep] + "</td>" +
+            "<td class='num'>" + eur(m.tarif.total + extrasTotal(m)) + "</td><td><button type='button' class='btn btn-ghost btn-sm' data-dcop='" + m.id + "'>Ouvrir</button> <button type='button' class='btn btn-ghost btn-sm' data-dcdis='" + m.id + "'>Dissocier la réservation</button></td></tr>"; }).join("") + "</tbody></table></div>" : "") +
+        "<div class='field' style='max-width:520px;margin-top:8px;'><label for='dc-q'>Intégrer une réservation (numéro de chambre ou nom du client)</label><input id='dc-q' list='dc-list' autocomplete='off' placeholder='Ex. 104 ou Martin'>" +
+        "<datalist id='dc-list'>" + dcCibles(r).map(function(x){ return "<option value='" + clEsc(dcLib(x)) + "'>"; }).join("") + "</datalist></div>" +
+        "<p class='hint' id='dc-res'></p><div class='actions'><button type='button' class='btn btn-primary btn-sm' id='dc-integrer'>Intégrer la réservation</button></div>";
+    }
+    host.innerHTML = h;
+    if ($("dc-open")) $("dc-open").onclick = function(){ openDetail(p.id); };
+    if ($("dc-dissocier")) $("dc-dissocier").onclick = function(){ dcDissocier(r); };
+    Array.prototype.forEach.call(host.querySelectorAll("[data-dcop]"), function(b){ b.onclick = function(){ openDetail(b.getAttribute("data-dcop")); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-dcdis]"), function(b){ b.onclick = function(){ var m = resParId(b.getAttribute("data-dcdis")); if (m) dcDissocier(m); }; });
+    var trouver = function(v){ var q = exoNorm(v), L = dcCibles(r); if (!q) return [];
+      var ex = L.filter(function(x){ return exoNorm(dcLib(x)) === q || exoNorm(x.room) === q; }); if (ex.length) return ex;
+      return L.filter(function(x){ return exoNorm(x.client.nom).indexOf(q) >= 0 || exoNorm(x.client.prenom + " " + x.client.nom).indexOf(q) >= 0; }); };
+    if ($("dc-q")) $("dc-q").oninput = function(){ var m = trouver(this.value); $("dc-res").textContent = !this.value.trim() ? "" : (m.length === 1 ? "Réservation trouvée : " + dcLib(m[0]) : (m.length ? m.length + " réservations correspondent : précisez." : "Aucune réservation disponible ne correspond (en séjour ou attendue, non facturée, hors groupe).")); };
+    if ($("dc-integrer")) $("dc-integrer").onclick = function(){ var m = trouver($("dc-q").value);
+      if (m.length !== 1){ toast(m.length ? "Plusieurs réservations correspondent : choisissez-en une dans la liste." : "Aucune réservation disponible ne correspond."); return; }
+      dcIntegrer(r, m[0]); };
+  }
+
   /* ---------- Folios et transferts de prestations ----------
      Chaque ligne du dossier (hébergement, petit-déjeuner, garage, taxe, chaque article du bar…) appartient à un folio
      (« 1 » par défaut) : on peut ouvrir d'autres folios pour facturer à part les extras ou une partie du séjour.
@@ -14037,6 +14112,18 @@
   function folioIds(r){ return ["1"].concat((r.folios || []).map(function(x){ return x.id; })); }
   /* Lignes facturables de ce dossier : les siennes non transférées, plus celles reçues d'autres chambres. */
   function lignesFolio(r){
+    if (dcMaitre(r)) return [];
+    var out = lignesBrutes(r), dep = r.lgn || {};
+    dcMembres(r).forEach(function(m){
+      lignesBrutes(m).forEach(function(l){
+        var k = "d:" + m.id + ":" + l.key, L = {}; for (var x in l) L[x] = l[x];
+        L.key = k; L.label = "Chambre " + m.room + " · " + l.label; L.folio = (dep[k] || {}).folio || "1"; L.dc = m.id; delete L.recu;
+        out.push(L);
+      });
+    });
+    return out;
+  }
+  function lignesBrutes(r){
     var dep = r.lgn || {}, out = [];
     lignesPropres(r).forEach(function(l){
       var d = dep[l.key] || {};
@@ -14054,15 +14141,14 @@
   }
   /* Écart entre le total « simple » du dossier et ses lignes réelles (transferts reçus moins transferts envoyés). */
   function trfNet(r){
-    if (!r || (!r.lgn && !(r.recus && r.recus.length))) return 0;
-    var dep = r.lgn || {}, net = 0;
-    lignesPropres(r).forEach(function(l){ if ((dep[l.key] || {}).vers) net -= l.total; });
-    lignesFolio(r).forEach(function(l){ if (l.recu) net += l.total; });
-    return Math.round(net * 100) / 100;
+    if (!r || (!r.lgn && !(r.recus && r.recus.length) && !r.dossierMaitre && !dcMembres(r).length)) return 0;
+    var tot = lignesFolio(r).reduce(function(s, l){ return s + l.total; }, 0);
+    return Math.round((tot - r.tarif.total - extrasTotal(r)) * 100) / 100;
   }
   function folioBal(r, f){
     var tot = lignesFolio(r).filter(function(l){ return l.folio === f; }).reduce(function(s, l){ return s + l.total; }, 0);
     var paid = (r.paiements || []).filter(function(p){ return (p.folio || "1") === f; }).reduce(function(s, p){ return s + p.montant; }, 0);
+    if (f === "1") dcMembres(r).forEach(function(m){ paid += (m.paiements || []).reduce(function(s, p){ return s + p.montant; }, 0); });
     tot = Math.round(tot * 100) / 100; paid = Math.round(paid * 100) / 100;
     return {total:tot, paid:paid, due:Math.round((tot - paid) * 100) / 100};
   }
@@ -14121,6 +14207,7 @@
       "<div class='twrap'><table class='ff-tab'><thead><tr><th>Folio</th><th class='num'>Total</th><th class='num'>Réglé</th><th class='num'>Reste</th><th>Facture</th><th>Actions</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
   function folioGenerer(r, f){
+    if (dcMaitre(r)){ toast("Chambre intégrée : facturez sur le dossier principal (chambre " + dcMaitre(r).room + ")."); return; }
     if (postBloque(r)) return;
     if (!canInvoice(r)){ toast("La facture ne peut être générée qu'à partir du jour d'arrivée du client."); return; }
     var b = folioBal(r, f);
@@ -14128,7 +14215,7 @@
     var fa;
     if (f === "1"){ fa = r.facture || (r.facture = {numero:null, date:CONFIG.dateLabels[r.arr]}); }
     else { r.factFolios = r.factFolios || {}; fa = r.factFolios[f] || (r.factFolios[f] = {numero:null, date:CONFIG.dateLabels[CONFIG.today]}); }
-    if (b.due <= 0.001 && !fa.numero){ fa.numero = faNumero(app.nextInvoiceSeq); fa.jour = CONFIG.today; fa.date = CONFIG.dateLabels[CONFIG.today]; app.nextInvoiceSeq++; toast("Facture " + fa.numero + " émise pour " + folioNom(r, f) + "."); }
+    if (b.due <= 0.001 && !fa.numero){ fa.numero = faNumero(app.nextInvoiceSeq); fa.jour = CONFIG.today; fa.date = CONFIG.dateLabels[CONFIG.today]; app.nextInvoiceSeq++; if (f === "1") dcRecopierFacture(r); toast("Facture " + fa.numero + " émise pour " + folioNom(r, f) + "."); }
     else if (b.due > 0.001) toast(folioNom(r, f) + " : reste " + eur(b.due) + " à régler. Facture pro forma enregistrée, sans numéro.");
     refreshAll();
   }
@@ -14156,6 +14243,9 @@
   }
   function renderFolios(r){
     var host = $("d-folios"); if (!host) return;
+    var pm = dcMaitre(r);
+    if (pm){ host.innerHTML = "<div class='post-alerte' style='background:var(--info-bg);border-color:var(--info-line);color:var(--info);'>🔗 Chambre intégrée au dossier de la chambre " + clEsc(pm.room) + " (" + clEsc(pm.client.nom.toUpperCase()) + ") : le règlement et la facture se font sur ce dossier. <button type='button' class='btn btn-primary btn-sm' id='dc-goMaitre'>Ouvrir le dossier principal</button></div>";
+      $("dc-goMaitre").onclick = function(){ openDetail(pm.id); showDTab("reglement"); }; return; }
     if (r.status === "annulee" || r.status === "noshow"){ host.innerHTML = ""; return; }
     var ids = folioIds(r), lignes = lignesFolio(r), dep = r.lgn || {};
     var chips = ids.map(function(f){ var b = folioBal(r, f), fa = folioFacture(r, f);
@@ -14166,7 +14256,7 @@
       return "<tr><td>" + clEsc(l.label) + (l.recu ? " <span class='chip chip-accent'>reçu</span>" : "") + "</td><td class='num'>" + eur(l.total) + "</td>" +
         "<td>" + (ids.length > 1 ? "<select data-lfolio='" + i + "' aria-label='Folio de " + clEsc(l.label) + "'" + (fige ? " disabled" : "") + ">" + opts(l.folio) + "</select>" : clEsc(folioNom(r, l.folio))) + "</td>" +
         "<td>" + (l.recu ? "<button type='button' class='btn btn-ghost btn-sm' data-lannul='" + i + "'>Annuler le transfert</button>"
-                         : "<button type='button' class='btn btn-ghost btn-sm' data-ltrf='" + i + "'" + (fige ? " disabled" : "") + ">Transférer vers une chambre…</button>") + "</td></tr>";
+                         : (l.dc ? "<span class='hint'>chambre intégrée</span>" : "<button type='button' class='btn btn-ghost btn-sm' data-ltrf='" + i + "'" + (fige ? " disabled" : "") + ">Transférer vers une chambre…</button>")) + "</td></tr>";
     }).join("");
     var partis = lignesPropres(r).filter(function(l){ return (dep[l.key] || {}).vers; }).map(function(l){
       var c = resParId(dep[l.key].vers);
@@ -14678,6 +14768,8 @@
   }
   /* Facturation sans posting : message bloquant qui renvoie vers l'onglet Posting. */
   function postBloque(r, action){
+    var autre = dcMembres(r).filter(function(m){ return postRequis(m).length; })[0];
+    if (!postRequis(r).length && autre) r = autre;
     var req = postRequis(r); if (!req.length) return false;
     tpeModal("<h3 id='tpeModalT'>⛔ Facturation impossible : posting à faire</h3>" +
       "<p>La chambre <b>" + clEsc(r.room) + "</b> (" + clEsc((r.client.civ + " " + r.client.nom).trim()) + ") doit être mise en <b>posting</b> avant " + (action || "la facturation") + ".</p>" +
@@ -14725,6 +14817,8 @@
   function sansTaxe(total, taxe){ return Math.round(((total || 0) - (taxe || 0)) * 100) / 100; }
   function balanceOf(r){
     var paid = r.paiements.reduce(function(s,p){return s+p.montant;},0);
+    if (r.dossierMaitre && dcMaitre(r)) paid = 0;
+    else dcMembres(r).forEach(function(m){ paid += (m.paiements || []).reduce(function(s, p){ return s + p.montant; }, 0); });
     var tot = Math.round((r.tarif.total + extrasTotal(r) + trfNet(r)) * 100) / 100;
     return {total:tot, paid:paid, due: tot - paid};
   }
@@ -14889,6 +14983,7 @@
     renderPosting(r);
     renderFolios(r);
     if (!($("d-factEdit") && $("d-factEdit").contains(document.activeElement))) renderFactEdit(r);
+    if (!($("d-dossierCommun") && $("d-dossierCommun").contains(document.activeElement))) renderDossierCommun(r);
     // Pré-remplit le montant à encaisser avec le solde courant (négatif = trop-perçu à rembourser),
     // tout en laissant le champ modifiable par la personne qui saisit le règlement.
     var dueRounded = Math.round(b.due*100)/100;
@@ -14916,6 +15011,7 @@
     $("d-factureBtn").disabled = (b.due < -0.001) || !canInv;
     $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow") || postRequis(r).length > 0;
     tpeRenderDossier(r);
+    if (dcMaitre(r)){ $("d-encaisserBtn").disabled = true; $("d-factureBtn").disabled = true; }
 
     var dAmt = debtorAmount(r);
     var debtRow = $("d-debtRow");
@@ -14989,7 +15085,7 @@
       (isProforma ? "<p class='hint' style='color:var(--accent); margin:0 0 12px;'>"+(LG ? tr(LG, "proformaNote") : "Document provisoire, sans valeur comptable définitive : le numéro de facture n'est attribué que si toutes les conditions sont réunies — solde à 0 € et client arrivé (jour d'arrivée atteint ou séjour en cours).")+"</p>" : "")+
       "<div class='invoice-parties'>"+
         "<div><div class='lbl'>"+S("Facturé à","billedTo")+"</div>"+billee+"<br>"+(dest.adresse?clEsc(dest.adresse)+"<br>":"")+clEsc(dest.ville||"")+"<br>"+clEsc(dest.email||"")+"</div>"+
-        "<div><div class='lbl'>"+S("Séjour","stay")+"</div>"+S("Chambre","room")+" "+r.room+" · "+r.cat+"<br>"+(LG ? dateL(r.arr, LG)+" → "+dateL(r.dep, LG) : CONFIG.dateLabels[r.arr]+" → "+CONFIG.dateLabels[r.dep])+"<br>"+
+        "<div><div class='lbl'>"+S("Séjour","stay")+"</div>"+S("Chambre","room")+" "+r.room+" · "+r.cat+dcMembres(r).map(function(m){ return " + "+m.room+" · "+m.cat; }).join("")+"<br>"+(LG ? dateL(r.arr, LG)+" → "+dateL(r.dep, LG) : CONFIG.dateLabels[r.arr]+" → "+CONFIG.dateLabels[r.dep])+"<br>"+
           (LG ? tr(LG, "guestsA")+" : "+r.adults+(r.kids ? " · "+tr(LG, "guestsC")+" : "+r.kids : "") : r.adults+" adulte"+(r.adults>1?"s":"")+(r.kids?" · "+r.kids+" enfant"+(r.kids>1?"s":""):""))+"</div>"+
       "</div>"+
       "<div class='twrap'><table><thead><tr><th>"+S("Prestation","service")+"</th><th class='num'>"+S("Qté","qty")+"</th><th class='num'>"+S("Prix unitaire TTC","unitPrice")+"</th><th class='num'>"+S("Montant TTC","amount")+"</th><th class='num'>"+S("TVA","vat")+"</th></tr></thead><tbody>"+rowsHtml+"</tbody></table></div>"+
