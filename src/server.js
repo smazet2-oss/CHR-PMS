@@ -355,7 +355,7 @@ const serveur = http.createServer(async (req, res) => {
       let b; try { b = JSON.parse(await corps(req, 16 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
       const t = (x, n) => String(x == null ? '' : x).slice(0, n);
       const mode = b.mode === 'mail' ? 'mail' : 'print';
-      const e = { id: crypto.randomBytes(6).toString('hex'), t: Date.now(), login: moi.login, nom: moi.nom, mode, resId: t(b.resId, 40), folio: t(b.folio || '1', 4),
+      const e = { id: crypto.randomBytes(6).toString('hex'), t: Date.now(), login: moi.login, nom: moi.nom, mode, lang: /^[a-z]{2}$/.test(String(b.lang || '')) ? b.lang : 'fr', resId: t(b.resId, 40), folio: t(b.folio || '1', 4),
         numero: t(b.numero, 30), room: t(b.room, 10), client: t(b.client, 120), total: Number(b.total) || 0,
         email: mode === 'mail' ? t(b.email, 120) : '', objet: mode === 'mail' ? t(b.objet, 200) : '', message: mode === 'mail' ? t(b.message, 3000) : '' };
       const doc = docs['fact/envois'] && Array.isArray(docs['fact/envois'].v) ? docs['fact/envois'].v : [];
