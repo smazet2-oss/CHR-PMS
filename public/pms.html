@@ -719,6 +719,12 @@
   }
   .dtab:hover{color:var(--ink);}
   .dtab[data-active="1"]{color:var(--accent); border-bottom-color:var(--accent);}
+  .folios{ margin:0 0 12px; }
+  .folios-h{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 6px; }
+  .folios-h h3{ margin:0; font-size:15px; }
+  .folio-tab select{ font:inherit; font-size:13px; max-width:220px; }
+  .folio-tab tr.trf-out td{ color:var(--ink-soft); font-style:italic; }
+  .trf-panel{ border:1.5px solid var(--accent); border-radius:10px; padding:10px 12px; margin-top:8px; max-width:520px; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
   .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
   .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
@@ -2661,12 +2667,15 @@
             <span class="chip chip-bad">Compte débiteur — <span id="d-debtAmount"></span> à recouvrer</span>
             <button class="btn btn-ghost btn-sm" id="d-debtRecoverBtn" type="button">Ouvrir le compte débiteur</button>
           </div>
+          <div class="folios" id="d-folios"></div>
           <div class="paylist" id="d-payList"></div>
           <div class="grid">
             <div class="field"><label for="d-p-montant">Montant du règlement (€) <span class="opt-note">— pré-rempli avec le solde, modifiable</span></label><input id="d-p-montant" type="number" step="0.01" placeholder="0.00"></div>
             <div class="field"><label for="d-p-moyen">Moyen de paiement</label><select id="d-p-moyen"><option>Carte bancaire</option><option value="Carte manuelle">Carte manuelle (vente à distance, n° saisis au TPE)</option><option>Espèces</option><option>Virement</option><option>Débiteur</option></select></div>
+              <div class="field" hidden><label for="d-p-folio">Folio réglé</label><select id="d-p-folio"></select></div>
               <div class="field" id="d-p-compteField" hidden><label for="d-p-compte">Compte débiteur</label><select id="d-p-compte"></select><span class="opt-note">Pas de compte ? Onglet Débiteurs › Créer un compte.</span></div>
           </div>
+          <div class="field" hidden style="max-width:320px;"><label for="d-fFolio">Folio à facturer</label><select id="d-fFolio"></select></div>
           <div class="actions">
             <button class="btn btn-primary" id="d-encaisserBtn" type="button">Encaisser</button>
             <button class="btn btn-primary" id="d-factureBtn" type="button">Générer la facture définitive</button>
@@ -4865,7 +4874,7 @@
       p.forEach(function(m){ var k = MC_CREDITS.indexOf(m.moyen) >= 0 ? m.moyen : "Carte bancaire"; cr[k] += m.montant; });
       var totDeb = deb.heb + deb.pdj + deb.park + deb.taxe + deb.bar + deb.snack + deb.boutique;
       var totCr = MC_CREDITS.reduce(function(s, k){ return s + cr[k]; }, 0);
-      var report = mcR(avant - (payTot - payToday));
+      var report = mcR(avant + trfNet(r) - (payTot - payToday));
       rows.push({r:r, report:report, deb:deb, cr:cr, totDeb:mcR(totDeb), totCr:mcR(totCr), solde:mcR(report + totDeb - totCr), occupe:occupe, parti:parti});
     });
     rows.sort(function(a, b){ return String(a.r.room).localeCompare(String(b.r.room)); });
@@ -8201,7 +8210,7 @@
     return ordre.map(function(k){
       var x = g[k], f = EX_FAM[x.e.fam];
       var det = Object.keys(x.jours).map(Number).sort(function(a, b){ return a - b; }).map(function(d){ return CONFIG.dateLabels[d] + " × " + x.jours[d]; }).join(" · ");
-      return {label:x.e.lib, qty:x.q + (x.q > 1 ? " unités" : " unité"), pu:x.e.pu, puLabel:"/ unité", total:exR(x.t), tva:f.tva, detail:f.lib + " · " + det, extra:true};
+      return {label:x.e.lib, qty:x.q + (x.q > 1 ? " unités" : " unité"), pu:x.e.pu, puLabel:"/ unité", total:exR(x.t), tva:f.tva, detail:f.lib + " · " + det, extra:true, code:k};
     });
   }
   /* imputation sur une chambre */
@@ -13582,7 +13591,7 @@
         var compte = $("d-p-compte").value;
         if (!compte){ toast("Choisissez le compte débiteur qui recevra le transfert."); $("d-p-compte").focus(); return; }
         if (montant < 0){ toast("Saisissez un montant positif : un transfert en débiteur ne peut pas être négatif."); return; }
-        r.paiements.push({montant:montant, moyen:moyen, compte:compte});
+        r.paiements.push({montant:montant, moyen:moyen, compte:compte, folio:($("d-p-folio") && $("d-p-folio").value !== "1") ? $("d-p-folio").value : undefined});
         debTransfer(r, montant, compte);
         logCaisse(r, montant, moyen, "encaissement");
         toast(eur(montant) + " transféré sur le compte " + compte + " · " + debAcc(compte).raison + ".");
@@ -13591,6 +13600,7 @@
       }
       if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting) avant le règlement."); showDTab("posting"); return; }
       var pay = {montant:montant, moyen:moyen};
+      if ($("d-p-folio") && $("d-p-folio").value && $("d-p-folio").value !== "1") pay.folio = $("d-p-folio").value;
       /* versé avant l'arrivée du client : ce sont des arrhes, déduites du total au règlement */
       if (r.status === "confirmee" && montant > 0){ pay.type = "arrhes"; pay.date = hotelISO(); pay.note = "Arrhes encaissées avant l'arrivée"; }
       r.paiements.push(pay);
@@ -13600,7 +13610,19 @@
     $("d-factureBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r) return;
       if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting)."); showDTab("posting"); return; }
-      var b = balanceOf(r);
+      var fSel = $("d-fFolio") ? ($("d-fFolio").value || "1") : "1";
+      if (folioIds(r).length > 1 && fSel !== "1"){
+        /* folio supplémentaire : sa propre facture, numérotée quand ce folio est soldé */
+        var fb = folioBal(r, fSel);
+        if (fb.due < -0.001){ toast("Trop-perçu sur ce folio : régularisez avant de facturer."); return; }
+        if (!canInvoice(r)) return;
+        r.factFolios = r.factFolios || {};
+        var ff = r.factFolios[fSel] || (r.factFolios[fSel] = {numero:null, date:CONFIG.dateLabels[CONFIG.today]});
+        if (fb.due <= 0.001 && !ff.numero){ ff.numero = faNumero(app.nextInvoiceSeq); ff.jour = CONFIG.today; app.nextInvoiceSeq++; toast("Facture " + ff.numero + " émise pour " + folioNom(r, fSel) + "."); }
+        else if (fb.due > 0.001) toast(folioNom(r, fSel) + " : reste " + eur(fb.due) + " à régler. Facture pro forma enregistrée.");
+        refreshAll(); return;
+      }
+      var b = folioIds(r).length > 1 ? folioBal(r, "1") : balanceOf(r);
       if (b.due < -0.001) return; // trop-perçu : la génération est bloquée tant qu'il n'est pas régularisé
       if (!canInvoice(r)) return; // avant l'arrivée du client, seul l'encaissement est possible, pas la facture
       if (!r.facture){
@@ -13873,6 +13895,143 @@
 
   /* ================= RESERVATION DETAIL (check-in / paiement / check-out) ================= */
   function currentRes(){ return app.reservations.filter(function(r){return r.id===app.activeResId;})[0] || null; }
+  /* ---------- Folios et transferts de prestations ----------
+     Chaque ligne du dossier (hébergement, petit-déjeuner, garage, taxe, chaque article du bar…) appartient à un folio
+     (« 1 » par défaut) : on peut ouvrir d'autres folios pour facturer à part les extras ou une partie du séjour.
+     Une ligne peut aussi être transférée sur la note d'une autre chambre : elle quitte ce dossier et s'ajoute à l'autre,
+     avec la mention de sa chambre d'origine. Le chiffre d'affaires reste compté là où la prestation a été consommée. */
+  var LIGNE_CLES = {"Hébergement":"heb", "Petit déjeuner":"pdj", "Garage":"park", "Taxe de séjour":"taxe"};
+  function lignesPropres(r){
+    return tarifLines(r).map(function(l){ l.key = l.extra ? "x:" + l.code : (LIGNE_CLES[l.label] || l.label); return l; });
+  }
+  function resParId(id){ return app.reservations.filter(function(x){ return x.id === id; })[0] || null; }
+  function folioNom(r, f){
+    if (f === "1") return "Folio 1 · principal";
+    var x = (r.folios || []).filter(function(y){ return y.id === f; })[0];
+    return x ? x.nom : "Folio " + f;
+  }
+  function folioIds(r){ return ["1"].concat((r.folios || []).map(function(x){ return x.id; })); }
+  /* Lignes facturables de ce dossier : les siennes non transférées, plus celles reçues d'autres chambres. */
+  function lignesFolio(r){
+    var dep = r.lgn || {}, out = [];
+    lignesPropres(r).forEach(function(l){
+      var d = dep[l.key] || {};
+      if (d.vers) return;
+      l.folio = d.folio || "1"; out.push(l);
+    });
+    (r.recus || []).forEach(function(x){
+      var src = resParId(x.de); if (!src || src.status === "annulee") return;
+      var l = lignesPropres(src).filter(function(y){ return y.key === x.key; })[0]; if (!l) return;
+      var nom = src.client ? (src.client.civ + " " + src.client.nom.toUpperCase()).trim() : "";
+      out.push({key:"t:" + x.de + ":" + x.key, label:l.label + " · transféré de la chambre " + src.room + (nom ? " (" + nom + ")" : ""), qty:l.qty, pu:l.pu, puLabel:l.puLabel,
+        total:l.total, tva:l.tva, detail:l.detail, recu:x, folio:x.folio || "1"});
+    });
+    return out;
+  }
+  /* Écart entre le total « simple » du dossier et ses lignes réelles (transferts reçus moins transferts envoyés). */
+  function trfNet(r){
+    if (!r || (!r.lgn && !(r.recus && r.recus.length))) return 0;
+    var dep = r.lgn || {}, net = 0;
+    lignesPropres(r).forEach(function(l){ if ((dep[l.key] || {}).vers) net -= l.total; });
+    lignesFolio(r).forEach(function(l){ if (l.recu) net += l.total; });
+    return Math.round(net * 100) / 100;
+  }
+  function folioBal(r, f){
+    var tot = lignesFolio(r).filter(function(l){ return l.folio === f; }).reduce(function(s, l){ return s + l.total; }, 0);
+    var paid = (r.paiements || []).filter(function(p){ return (p.folio || "1") === f; }).reduce(function(s, p){ return s + p.montant; }, 0);
+    tot = Math.round(tot * 100) / 100; paid = Math.round(paid * 100) / 100;
+    return {total:tot, paid:paid, due:Math.round((tot - paid) * 100) / 100};
+  }
+  function folioFacture(r, f){ return f === "1" ? r.facture : ((r.factFolios || {})[f] || null); }
+  function folioFige(r, f){ var fa = folioFacture(r, f); return !!(fa && fa.numero); }
+  function folioCreer(r){
+    r.folios = r.folios || [];
+    var n = folioIds(r).length + 1, nom = window.prompt("Nom du nouveau folio (par exemple : Extras, Société, Chambre seule) :", n === 2 ? "Extras" : "Folio " + n);
+    if (nom === null) return;
+    nom = String(nom).trim().slice(0, 40) || ("Folio " + n);
+    r.folios.push({id:String(n), nom:"Folio " + n + " · " + nom});
+    refreshAll(); toast("Folio " + n + " ouvert : déplacez-y les prestations à facturer à part.");
+  }
+  function ligneDeplacer(r, l, f){
+    if (l.recu){ l.recu.folio = f; }
+    else { r.lgn = r.lgn || {}; r.lgn[l.key] = {folio:f}; }
+    refreshAll(); toast("« " + l.label.split(" · ")[0] + " » déplacé dans " + folioNom(r, f) + ".");
+  }
+  /* chambres qui peuvent recevoir un transfert : dossiers actifs (en séjour ou attendus), autres que celui-ci */
+  function trfCibles(r){
+    return app.reservations.filter(function(x){ return x.id !== r.id && (x.status === "encours" || (x.status === "confirmee" && x.arr <= CONFIG.today)) && x.room; })
+      .sort(function(a, b){ return String(a.room).localeCompare(String(b.room)); });
+  }
+  function trfLibCible(x){ return x.room + " · " + (x.client.civ + " " + x.client.prenom + " " + x.client.nom.toUpperCase()).trim() + (x.status === "encours" ? " (en séjour)" : " (arrivée attendue)"); }
+  function trfTrouver(r, saisie){
+    var q = exoNorm(saisie), L = trfCibles(r);
+    if (!q) return [];
+    var exact = L.filter(function(x){ return exoNorm(trfLibCible(x)) === q || exoNorm(x.room) === q; });
+    if (exact.length) return exact;
+    return L.filter(function(x){ return exoNorm(x.client.nom).indexOf(q) >= 0 || exoNorm(x.client.prenom + " " + x.client.nom).indexOf(q) >= 0; });
+  }
+  function ligneTransferer(r, l, cible){
+    if (l.recu){ toast("Cette ligne vient déjà d'une autre chambre : annulez d'abord ce transfert."); return; }
+    r.lgn = r.lgn || {}; r.lgn[l.key] = {vers:cible.id};
+    cible.recus = (cible.recus || []).filter(function(x){ return !(x.de === r.id && x.key === l.key); }).concat([{de:r.id, key:l.key, folio:"1", par:postQui(), j:CONFIG.today}]);
+    refreshAll(); toast("« " + l.label + " » (" + eur(l.total) + ") transféré sur la chambre " + cible.room + " · " + cible.client.nom.toUpperCase() + ".");
+  }
+  function ligneAnnulerTrf(src, key){
+    var d = src.lgn && src.lgn[key], cible = d && d.vers ? resParId(d.vers) : null;
+    if (src.lgn) delete src.lgn[key];
+    if (cible) cible.recus = (cible.recus || []).filter(function(x){ return !(x.de === src.id && x.key === key); });
+    refreshAll(); toast("Transfert annulé : la prestation revient sur la chambre " + src.room + ".");
+  }
+  function renderFolios(r){
+    var host = $("d-folios"); if (!host) return;
+    if (r.status === "annulee" || r.status === "noshow"){ host.innerHTML = ""; return; }
+    var ids = folioIds(r), lignes = lignesFolio(r), dep = r.lgn || {};
+    var chips = ids.map(function(f){ var b = folioBal(r, f), fa = folioFacture(r, f);
+      return "<span class='chip " + (b.due > 0.001 ? "chip-bad" : "chip-good") + "'>" + clEsc(folioNom(r, f)) + " : " + (b.due > 0.001 ? "reste " + eur(b.due) : "soldé") + (fa && fa.numero ? " · " + fa.numero : "") + "</span>"; }).join(" ");
+    var opts = function(sel){ return ids.map(function(f){ return "<option value='" + f + "'" + (f === sel ? " selected" : "") + ">" + clEsc(folioNom(r, f)) + "</option>"; }).join(""); };
+    var rows = lignes.map(function(l, i){
+      var fige = folioFige(r, l.folio);
+      return "<tr><td>" + clEsc(l.label) + (l.recu ? " <span class='chip chip-accent'>reçu</span>" : "") + "</td><td class='num'>" + eur(l.total) + "</td>" +
+        "<td>" + (ids.length > 1 ? "<select data-lfolio='" + i + "' aria-label='Folio de " + clEsc(l.label) + "'" + (fige ? " disabled" : "") + ">" + opts(l.folio) + "</select>" : clEsc(folioNom(r, l.folio))) + "</td>" +
+        "<td>" + (l.recu ? "<button type='button' class='btn btn-ghost btn-sm' data-lannul='" + i + "'>Annuler le transfert</button>"
+                         : "<button type='button' class='btn btn-ghost btn-sm' data-ltrf='" + i + "'" + (fige ? " disabled" : "") + ">Transférer vers une chambre…</button>") + "</td></tr>";
+    }).join("");
+    var partis = lignesPropres(r).filter(function(l){ return (dep[l.key] || {}).vers; }).map(function(l){
+      var c = resParId(dep[l.key].vers);
+      return "<tr class='trf-out'><td>" + clEsc(l.label) + "</td><td class='num'>" + eur(l.total) + "</td><td colspan='1'>→ transféré vers la chambre " + (c ? c.room + " · " + clEsc(c.client.nom.toUpperCase()) : "?") + "</td>" +
+        "<td><button type='button' class='btn btn-ghost btn-sm' data-lretour='" + clEsc(l.key) + "'>Annuler le transfert</button></td></tr>";
+    }).join("");
+    host.innerHTML = "<div class='folios-h'><h3>Folios et prestations</h3><div>" + chips + "</div>" +
+        "<button type='button' class='btn btn-ghost btn-sm' id='d-folioNew'>＋ Créer un folio</button></div>" +
+      "<div class='twrap'><table class='folio-tab'><thead><tr><th>Prestation</th><th class='num'>Montant</th><th>Folio</th><th>Transfert</th></tr></thead><tbody>" + rows + partis + "</tbody></table></div>" +
+      "<div class='trf-panel' id='d-trfPanel' hidden></div>";
+    $("d-folioNew").onclick = function(){ folioCreer(r); };
+    Array.prototype.forEach.call(host.querySelectorAll("[data-lfolio]"), function(s){ s.onchange = function(){ ligneDeplacer(r, lignes[+s.getAttribute("data-lfolio")], s.value); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-lannul]"), function(bt){ bt.onclick = function(){ var x = lignes[+bt.getAttribute("data-lannul")].recu, src = resParId(x.de); if (src) ligneAnnulerTrf(src, x.key); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-lretour]"), function(bt){ bt.onclick = function(){ ligneAnnulerTrf(r, bt.getAttribute("data-lretour")); }; });
+    Array.prototype.forEach.call(host.querySelectorAll("[data-ltrf]"), function(bt){ bt.onclick = function(){
+      var l = lignes[+bt.getAttribute("data-ltrf")], pnl = $("d-trfPanel");
+      pnl.hidden = false;
+      pnl.innerHTML = "<p style='margin:0 0 6px;'><b>Transférer « " + clEsc(l.label) + " » (" + eur(l.total) + ")</b> sur la note d'une autre chambre.</p>" +
+        "<div class='field'><label for='d-trfQ'>Numéro de chambre ou nom du client</label><input id='d-trfQ' list='d-trfList' autocomplete='off' placeholder='Ex. 104 ou Lambert'>" +
+        "<datalist id='d-trfList'>" + trfCibles(r).map(function(x){ return "<option value='" + clEsc(trfLibCible(x)) + "'>"; }).join("") + "</datalist></div>" +
+        "<div id='d-trfRes' class='hint'></div>" +
+        "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='d-trfOk'>Transférer</button><button type='button' class='btn btn-ghost btn-sm' id='d-trfNon'>Annuler</button></div>";
+      var q = $("d-trfQ"); q.focus();
+      q.oninput = function(){ var m = trfTrouver(r, q.value); $("d-trfRes").textContent = !q.value.trim() ? "" : (m.length === 1 ? "Chambre trouvée : " + trfLibCible(m[0]) : (m.length ? m.length + " chambres correspondent : précisez." : "Aucune chambre active ne correspond.")); };
+      $("d-trfNon").onclick = function(){ pnl.hidden = true; pnl.innerHTML = ""; };
+      $("d-trfOk").onclick = function(){ var m = trfTrouver(r, q.value);
+        if (m.length !== 1){ toast(m.length ? "Plusieurs chambres correspondent : choisissez-en une dans la liste." : "Aucune chambre active ne correspond à « " + q.value + " »."); return; }
+        ligneTransferer(r, l, m[0]); };
+    }; });
+    /* sélecteurs de folio pour l'encaissement et la facture */
+    ["d-p-folio", "d-fFolio"].forEach(function(id){
+      var s = $(id); if (!s) return; var v = s.value || "1";
+      s.innerHTML = opts(ids.indexOf(v) >= 0 ? v : "1");
+      s.closest(".field").hidden = ids.length < 2;
+    });
+  }
+
   /* Règlement : total du séjour, arrhes déduites, autres règlements, reste à payer. */
   function reglRecap(r, b){
     var host = $("d-reglRecap"); if (!host) return;
@@ -13935,7 +14094,7 @@
   }
   function balanceOf(r){
     var paid = r.paiements.reduce(function(s,p){return s+p.montant;},0);
-    var tot = Math.round((r.tarif.total + extrasTotal(r)) * 100) / 100;
+    var tot = Math.round((r.tarif.total + extrasTotal(r) + trfNet(r)) * 100) / 100;
     return {total:tot, paid:paid, due: tot - paid};
   }
   function openDetail(id){
@@ -13987,7 +14146,7 @@
     if (optLock) $("d-occPanel").hidden = true;
     $("d-optLockHint").hidden = !optLock; $("d-optLockHint").textContent = optLock;
     if (optLock){ optEdit = null; $("d-optPanel").hidden = true; }
-    $("d-tarifTotal").textContent = eur(r.tarif.total + extrasTotal(r));
+    $("d-tarifTotal").textContent = eur(r.tarif.total + extrasTotal(r) + trfNet(r));
     try { renderDossierExtras(r); } catch(e){ console.error(e); }
 
     // Le check-in n'est permis que le jour d'arrivée du client (jour hôtelier en cours) : pour une réservation
@@ -14086,6 +14245,7 @@
     reglRecap(r, b);
     postGate(r);
     renderPosting(r);
+    renderFolios(r);
     // Pré-remplit le montant à encaisser avec le solde courant (négatif = trop-perçu à rembourser),
     // tout en laissant le champ modifiable par la personne qui saisit le règlement.
     var dueRounded = Math.round(b.due*100)/100;
@@ -14121,7 +14281,7 @@
     $("d2-status").textContent = meta.label + (isDebtor(r) ? " · débiteur" : "");
     $("d2-arr").textContent = CONFIG.dateLabels[r.arr];
     $("d2-dep").textContent = CONFIG.dateLabels[r.dep];
-    $("d2-total").textContent = eur(r.tarif.total + extrasTotal(r));
+    $("d2-total").textContent = eur(r.tarif.total + extrasTotal(r) + trfNet(r));
 
     renderInvoice(r, b);
   }
@@ -14133,13 +14293,16 @@
      (FA-2026-xxxx) n'apparaît que sur une facture réglée (solde à 0 €) et explicitement générée via le
      bouton « Générer la facture » ; tant que ce n'est pas le cas, seule une facture proforma sans numéro
      est présentée. */
-  function buildInvoiceHtml(r, b){
+  function buildInvoiceHtml(r, b, folio){
     // Facture officiellement enregistrée sur le dossier, ou aperçu virtuel construit à la volée si l'on
-    // consulte simplement la facture sans l'avoir générée.
-    var fac = r.facture || {numero:null, date: CONFIG.dateLabels[CONFIG.today]};
+    // consulte simplement la facture sans l'avoir générée. Avec plusieurs folios : la facture du folio choisi.
+    folio = folio || "1";
+    var multi = folioIds(r).length > 1;
+    var fac = (multi ? folioFacture(r, folio) : r.facture) || {numero:null, date: CONFIG.dateLabels[CONFIG.today]};
+    if (multi || trfNet(r)) b = multi ? folioBal(r, folio) : b;
     var isProforma = !fac.numero;
     // null = taxe de séjour, hors champ d'application de la TVA (pas un taux à 0 %, mais une non-soumission).
-    var lines = tarifLines(r);
+    var lines = lignesFolio(r).filter(function(l){ return !multi || l.folio === folio; });
     var rows = lines.map(function(l){ return [l.label, l.total, l.tva]; });
     var rowsHtml = lines.map(function(l){
       return "<tr><td>"+tarifLabelHtml(l)+"</td><td class='num'>"+l.qty+"</td><td class='num'>"+eur(l.pu)+" <span style='font-size:12px; color:var(--ink-soft);'>"+l.puLabel+"</span></td><td class='num'>"+eur(l.total)+"</td><td class='num'>"+(l.tva===null?"Non soumise":pct(l.tva))+"</td></tr>";
@@ -14172,7 +14335,7 @@
 
     return "<div class='invoice'>"+
       "<div class='invoice-head'>"+
-        "<div><h3>"+(isProforma?"Facture proforma":"Facture")+"</h3><div class='invoice-num'>"+numLabel+"</div></div>"+
+        "<div><h3>"+(isProforma?"Facture proforma":"Facture")+"</h3><div class='invoice-num'>"+numLabel+"</div>"+(multi?"<div class='hint'>"+clEsc(folioNom(r, folio))+"</div>":"")+"</div>"+
         "<div class='invoice-meta'>"+etabLogoHtml(48)+CONFIG.hotel+"<br>Émise le "+fac.date+"<br>Dossier n° "+r.id+"</div>"+
       "</div>"+
       (isProforma ? "<p class='hint' style='color:var(--accent); margin:0 0 12px;'>Document provisoire, sans valeur comptable définitive : le numéro de facture n'est attribué que si toutes les conditions sont réunies — solde à 0 € et client arrivé (jour d'arrivée atteint ou séjour en cours).</p>" : "")+
@@ -14209,12 +14372,12 @@
     box.innerHTML =
       "<p class='hint' style='margin:0 0 10px;'>"+statusLine+"</p>"+
       "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='viewInvBtn'>Visualiser la facture</button></div>";
-    $("viewInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b); });
+    $("viewInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, $("d-fFolio") ? $("d-fFolio").value || "1" : "1"); });
   }
 
-  function openInvoiceModal(r, b){
+  function openInvoiceModal(r, b, folio){
     var box = $("invoiceModalBox");
-    box.innerHTML = buildInvoiceHtml(r, b) +
+    box.innerHTML = buildInvoiceHtml(r, b, folio) +
       "<div class='modal-actions'>"+
         "<button type='button' class='btn btn-ghost btn-sm' id='invPrintBtn'>Imprimer</button>"+
         "<button type='button' class='btn btn-primary btn-sm' id='invCloseBtn'>Fermer</button>"+
