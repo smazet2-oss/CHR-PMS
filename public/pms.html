@@ -742,6 +742,14 @@
   .tz-ticket .tz-sep td{ border-top:1px dashed #999; padding-top:4px; }
   .tz-ticket .tz-tot td{ border-top:1px solid #222; padding-top:4px; }
   .tz-aide{ flex:1; min-width:220px; font-size:13.5px; }
+  .fact-mail{ border:1.5px solid var(--accent); border-radius:10px; padding:10px 12px; margin:0 0 12px; }
+  .fact-mail h3{ margin:0 0 4px; } .fact-mail textarea{ width:100%; font:inherit; }
+  .fact-pop{ max-width:min(880px, calc(100vw - 32px)); }
+  .fact-mailvu{ background:var(--surface-2); border-radius:8px; padding:8px 12px; margin:0 0 10px; font-size:13.5px; }
+  .fact-mailvu pre{ white-space:pre-wrap; font:inherit; margin:6px 0 0; }
+  .fe-choix{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; display:flex; gap:18px; flex-wrap:wrap; }
+  .fe-choix legend{ font-weight:700; padding:0 4px; }
+  .fe-apercu{ margin-top:12px; border-left:3px solid var(--accent); padding:4px 10px; }
   .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
   .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
   .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
@@ -2680,6 +2688,13 @@
           <div id="d-posting"></div>
         </section>
         </div>
+        <div id="dTab-factedit" hidden>
+        <section class="panel">
+          <h2>Modifier la facture</h2>
+          <p class="hint" style="max-width:760px;">Changez le nom du client sur la facture, ou mettez-la au nom de la société. La fiche client ne change pas : seule la facture est modifiée.</p>
+          <div id="d-factEdit"></div>
+        </section>
+        </div>
         <div id="dTab-reglement" hidden>
         <section class="panel">
           <h2>Règlement</h2>
@@ -2720,6 +2735,7 @@
           <li class="dtab" data-dtab="carte">💳 Carte bancaire<span class="dtab-badge" id="dTabCardBadge" hidden>!</span></li>
           <li class="dtab" data-dtab="posting">📮 Posting<span class="dtab-badge" id="dTabPostBadge" hidden>!</span></li>
           <li class="dtab" data-dtab="reglement">🧾 Règlement</li>
+          <li class="dtab" data-dtab="factedit">✏️ Modifier la facture</li>
           <li class="dtab" data-dtab="roomlist" hidden>👥 Rooming list</li>
         </ul>
       </div>
@@ -3646,7 +3662,7 @@
   /* Onglets internes de la fiche dossier (Dossier / Carte bancaire / Règlement) — comme dans un PMS réel,
      chaque volet se consulte séparément sans tout faire défiler sur une seule page. */
   function showDTab(name){
-    ["dossier","carte","posting","reglement","roomlist"].forEach(function(v){ var e = $("dTab-"+v); if (e) e.hidden = (v!==name); });
+    ["dossier","carte","posting","reglement","factedit","roomlist"].forEach(function(v){ var e = $("dTab-"+v); if (e) e.hidden = (v!==name); });
     if (name === "roomlist") try { renderRoomList(); } catch(e){}
     Array.prototype.forEach.call($("dTabs").children, function(li){
       li.setAttribute("data-active", li.dataset.dtab===name ? "1" : "0");
@@ -12700,6 +12716,7 @@
     try { await idInit(); } catch(e){ console.error(e); }
     try { actEcouter(); } catch(e){ console.error(e); }
     try { tpeEcouter(); } catch(e){ console.error(e); }
+    try { factEcouter(); } catch(e){ console.error(e); }
     syncBadgeEtat();
 
     exSubscribe("session/");
@@ -14323,6 +14340,129 @@
     }; });
   }
 
+  /* ================= FACTURE : modification, impression, envoi par e-mail =================
+     « Modifier la facture » : au nom du client, de la société ou d'un autre nom, avec l'adresse de facturation.
+     Impression et envoi par e-mail (simulation : aucun e-mail réel) : chaque fois, la formatrice reçoit un avis
+     et reconstruit la facture depuis le dossier partagé pour la vérifier. */
+  function factDest(r){
+    var c = r.client || {}, f = r.factInfo || {}, mode = f.mode || (c.societe ? "societe" : "client");
+    var personne = ((f.civ != null ? f.civ : c.civ) + " " + (f.prenom != null ? f.prenom : c.prenom) + " " + (f.nom != null ? f.nom : c.nom)).replace(/\s+/g, " ").trim();
+    var soc = f.societe != null ? f.societe : (c.societe || "");
+    return {mode:mode, personne:personne, societe:soc, adresse:f.adresse != null ? f.adresse : (c.adresse || ""), ville:f.ville != null ? f.ville : (c.ville || ""), email:f.email != null ? f.email : (c.email || "")};
+  }
+  function factBilleeHtml(r){
+    var d = factDest(r);
+    if (d.mode === "societe" && d.societe) return clEsc(d.societe) + (d.personne ? "<br>À l'attention de " + clEsc(d.personne) : "");
+    return clEsc(d.personne || d.societe || "—");
+  }
+  function factNumero(r, folio){ var f = folioIds(r).length > 1 ? folioFacture(r, folio || "1") : r.facture; return (f && f.numero) || ""; }
+  function factAvertir(r, folio, mode, mail){
+    if (!tpeEnLigne() || estFormatrice()) return;
+    var c = r.client || {}, b = folioIds(r).length > 1 ? folioBal(r, folio || "1") : balanceOf(r);
+    fetch("/api/facture", {method:"POST", credentials:"same-origin", headers:{"X-CHR":"1", "Content-Type":"application/json"},
+      body:JSON.stringify({mode:mode, resId:r.id, folio:folio || "1", numero:factNumero(r, folio), room:r.room, client:(c.civ + " " + c.prenom + " " + c.nom).trim(), total:b.total,
+        email:mail && mail.email, objet:mail && mail.objet, message:mail && mail.message})}).catch(function(){});
+  }
+  function factImprimer(r, folio){
+    (r.envoisFacture = r.envoisFacture || []).push({mode:"print", j:CONFIG.today, h:new Date().toTimeString().slice(0, 5), par:postQui(), numero:factNumero(r, folio), folio:folio || "1"});
+    factAvertir(r, folio, "print");
+    refreshAll();
+    window.print();
+  }
+  function factMailForm(r, folio){
+    var d = factDest(r), num = factNumero(r, folio), box = $("invoiceModalBox");
+    var objet = (num ? "Votre facture n° " + num : "Votre facture pro forma") + " · " + CONFIG.hotel;
+    var msg = "Bonjour " + (d.mode === "societe" && d.societe ? "Madame, Monsieur" : d.personne) + ",\n\nVeuillez trouver ci-joint " + (num ? "votre facture n° " + num : "votre facture pro forma") +
+      " pour votre séjour du " + CONFIG.dateLabels[r.arr] + " au " + CONFIG.dateLabels[r.dep] + " (chambre " + r.room + ").\n\nNous vous remercions de votre confiance et restons à votre disposition.\n\nBien cordialement,\nLa réception · " + CONFIG.hotel;
+    var zone = document.createElement("div"); zone.className = "fact-mail"; zone.id = "factMail";
+    zone.innerHTML = "<h3>✉️ Envoyer la facture par e-mail</h3><p class='hint'>Simulation : aucun e-mail réel n'est envoyé. La formatrice reçoit l'envoi pour vérification.</p>" +
+      "<div class='field'><label for='fm-to'>Destinataire</label><input id='fm-to' type='email' value='" + clEsc(d.email) + "'></div>" +
+      "<div class='field'><label for='fm-obj'>Objet</label><input id='fm-obj' type='text' value='" + clEsc(objet) + "'></div>" +
+      "<div class='field'><label for='fm-msg'>Message</label><textarea id='fm-msg' rows='7'>" + clEsc(msg) + "</textarea></div>" +
+      "<p class='hint' id='fm-err' hidden></p>" +
+      "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='fm-send'>Envoyer</button><button type='button' class='btn btn-ghost btn-sm' id='fm-cancel'>Annuler</button></div>";
+    var old = $("factMail"); if (old) old.remove();
+    box.insertBefore(zone, box.firstChild); $("fm-to").focus();
+    $("fm-cancel").onclick = function(){ zone.remove(); };
+    $("fm-send").onclick = function(){
+      var to = $("fm-to").value.trim(), err = $("fm-err");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)){ err.hidden = false; err.textContent = "Adresse e-mail invalide : vérifiez le destinataire."; $("fm-to").focus(); return; }
+      var mail = {email:to, objet:$("fm-obj").value.trim(), message:$("fm-msg").value};
+      (r.envoisFacture = r.envoisFacture || []).push({mode:"mail", email:to, j:CONFIG.today, h:new Date().toTimeString().slice(0, 5), par:postQui(), numero:factNumero(r, folio), folio:folio || "1"});
+      factAvertir(r, folio, "mail", mail);
+      refreshAll(); closeInvoiceModal();
+      toast("Facture envoyée à " + to + " (simulation).");
+    };
+  }
+  /* ----- onglet « Modifier la facture » ----- */
+  function renderFactEdit(r){
+    var host = $("d-factEdit"); if (!host) return;
+    var d = factDest(r), c = r.client || {}, f = r.factInfo || {};
+    var num = r.facture && r.facture.numero;
+    host.innerHTML = (num ? "<p class='post-alerte' style='display:block;'>La facture n° " + clEsc(num) + " est déjà émise. Une modification du nom de facturation est notée dans le dossier (en vrai, on émet un avoir puis une nouvelle facture).</p>" : "") +
+      "<fieldset class='fe-choix'><legend>Facturer au nom de</legend>" +
+        "<label><input type='radio' name='fe-mode' value='client'" + (d.mode !== "societe" ? " checked" : "") + "> du client (personne)</label>" +
+        "<label><input type='radio' name='fe-mode' value='societe'" + (d.mode === "societe" ? " checked" : "") + "> de la société</label></fieldset>" +
+      "<div class='grid'>" +
+        "<div class='field'><label for='fe-civ'>Civilité</label><select id='fe-civ'>" + ["M.", "Mme", "Mr", "Mrs", "Ms", ""].map(function(x){ return "<option" + ((f.civ != null ? f.civ : c.civ) === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></div>" +
+        "<div class='field'><label for='fe-prenom'>Prénom</label><input id='fe-prenom' type='text' value='" + clEsc(f.prenom != null ? f.prenom : c.prenom) + "'></div>" +
+        "<div class='field'><label for='fe-nom'>Nom</label><input id='fe-nom' type='text' value='" + clEsc(f.nom != null ? f.nom : c.nom) + "'></div>" +
+        "<div class='field'><label for='fe-soc'>Société</label><input id='fe-soc' type='text' value='" + clEsc(d.societe) + "' placeholder='Raison sociale'></div>" +
+        "<div class='field'><label for='fe-adr'>Adresse de facturation</label><input id='fe-adr' type='text' value='" + clEsc(d.adresse) + "'></div>" +
+        "<div class='field'><label for='fe-ville'>Code postal et ville</label><input id='fe-ville' type='text' value='" + clEsc(d.ville) + "'></div>" +
+        "<div class='field'><label for='fe-mail'>E-mail de facturation</label><input id='fe-mail' type='email' value='" + clEsc(d.email) + "'></div>" +
+      "</div><p class='hint' id='fe-err' hidden></p>" +
+      "<div class='actions'><button type='button' class='btn btn-primary' id='fe-save'>Enregistrer la facture</button>" +
+        "<button type='button' class='btn btn-ghost' id='fe-reset'>Revenir à la fiche client</button>" +
+        "<button type='button' class='btn btn-ghost' id='fe-voir'>Visualiser la facture</button></div>" +
+      "<div class='fe-apercu'><div class='lbl'>Aperçu « Facturé à »</div><div id='fe-billee'>" + factBilleeHtml(r) + "</div></div>";
+    var get = function(){ var m = host.querySelector("input[name='fe-mode']:checked"); return {mode:m ? m.value : "client", civ:$("fe-civ").value, prenom:$("fe-prenom").value.trim(), nom:$("fe-nom").value.trim(),
+      societe:$("fe-soc").value.trim(), adresse:$("fe-adr").value.trim(), ville:$("fe-ville").value.trim(), email:$("fe-mail").value.trim()}; };
+    $("fe-save").onclick = function(){
+      var v = get(), err = $("fe-err");
+      if (v.mode === "societe" && !v.societe){ err.hidden = false; err.textContent = "Indiquez le nom de la société, ou choisissez « du client »."; $("fe-soc").focus(); return; }
+      if (v.mode === "client" && !v.nom){ err.hidden = false; err.textContent = "Indiquez le nom du client."; $("fe-nom").focus(); return; }
+      var avant = factDest(r);
+      r.factInfo = v;
+      var apres = factDest(r);
+      if (num){ r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(),
+        txt:"Facture " + num + " : nom de facturation modifié (« " + (avant.mode === "societe" ? avant.societe : avant.personne) + " » → « " + (apres.mode === "societe" ? apres.societe : apres.personne) + " »)."}]); }
+      refreshAll(); renderFactEdit(r); toast("Facture enregistrée au nom de " + (apres.mode === "societe" ? apres.societe : apres.personne) + ".");
+    };
+    $("fe-reset").onclick = function(){ delete r.factInfo; refreshAll(); renderFactEdit(r); toast("La facture reprend les informations de la fiche client."); };
+    $("fe-voir").onclick = function(){ openInvoiceModal(r, balanceOf(r), $("d-fFolio") ? $("d-fFolio").value || "1" : "1"); };
+  }
+  /* ----- côté formatrice : avis de facture imprimée ou envoyée ----- */
+  var FACT = {vus:null, file:[]};
+  function factEcouter(){
+    if (!SYNC.db || FACT.ecoute || !estFormatrice()) return; FACT.ecoute = true;
+    SYNC.db.doc("fact/envois").onSnapshot(function(snap){
+      var L = snap.exists && Array.isArray((snap.data() || {}).v) ? snap.data().v : [];
+      if (!FACT.vus){ FACT.vus = {}; L.forEach(function(e){ FACT.vus[e.id] = true; }); return; }
+      L.forEach(function(e){ if (!FACT.vus[e.id]){ FACT.vus[e.id] = true; FACT.file.push(e); } });
+      factMontrer();
+    });
+  }
+  function factMontrer(){
+    var o = $("factPop"); if (o && !o.hidden) return;
+    var e = FACT.file.shift(); if (!e) return;
+    if (!o){ o = document.createElement("div"); o.id = "factPop"; o.className = "modal-overlay"; o.innerHTML = "<div class='modal-box fact-pop' role='dialog' aria-modal='true' aria-labelledby='factPopT'></div>"; document.body.appendChild(o); }
+    var r = resParId(e.resId), h = new Date(e.t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    var titre = e.mode === "mail" ? "✉️ " + clEsc(e.nom) + " a envoyé une facture par e-mail" : "🖨️ " + clEsc(e.nom) + " a imprimé une facture";
+    var info = "<p>" + (e.numero ? "Facture n° <b>" + clEsc(e.numero) + "</b>" : "Facture <b>pro forma</b> (sans numéro)") + " · chambre " + clEsc(e.room) + " · " + clEsc(e.client) + " · " + eur(e.total) + " · à " + h + "</p>" +
+      (e.mode === "mail" ? "<div class='fact-mailvu'><div><b>À :</b> " + clEsc(e.email) + "</div><div><b>Objet :</b> " + clEsc(e.objet) + "</div><pre>" + clEsc(e.message) + "</pre></div>" : "");
+    o.hidden = false;
+    o.firstChild.innerHTML = "<h3 id='factPopT'>" + titre + "</h3>" + info +
+      (r ? buildInvoiceHtml(r, balanceOf(r), e.folio || "1") : "<p class='hint'>Le dossier n'existe plus sur ce poste : facture impossible à afficher.</p>") +
+      "<div class='modal-actions'>" + (FACT.file.length ? "<span class='hint'>" + FACT.file.length + " autre" + (FACT.file.length > 1 ? "s" : "") + " en attente</span>" : "") +
+        (r ? "<button type='button' class='btn btn-ghost btn-sm' id='factPopOpen'>Ouvrir le dossier</button>" : "") +
+        "<button type='button' class='btn btn-primary btn-sm' id='factPopOk'>Vérifiée</button></div>";
+    try { tpeBip(); } catch(x){}
+    $("factPopOk").focus();
+    $("factPopOk").onclick = function(){ o.hidden = true; factMontrer(); };
+    if ($("factPopOpen")) $("factPopOpen").onclick = function(){ o.hidden = true; openDetail(e.resId); showDTab("reglement"); };
+  }
+
   /* Règlement : total du séjour, arrhes déduites, autres règlements, reste à payer. */
   function reglRecap(r, b){
     var host = $("d-reglRecap"); if (!host) return;
@@ -14542,6 +14682,7 @@
     postGate(r);
     renderPosting(r);
     renderFolios(r);
+    if (!($("d-factEdit") && $("d-factEdit").contains(document.activeElement))) renderFactEdit(r);
     // Pré-remplit le montant à encaisser avec le solde courant (négatif = trop-perçu à rembourser),
     // tout en laissant le champ modifiable par la personne qui saisit le règlement.
     var dueRounded = Math.round(b.due*100)/100;
@@ -14605,7 +14746,7 @@
       return "<tr><td>"+tarifLabelHtml(l)+"</td><td class='num'>"+l.qty+"</td><td class='num'>"+eur(l.pu)+" <span style='font-size:12px; color:var(--ink-soft);'>"+l.puLabel+"</span></td><td class='num'>"+eur(l.total)+"</td><td class='num'>"+(l.tva===null?"Non soumise":pct(l.tva))+"</td></tr>";
     }).join("");
     var numLabel = isProforma ? "PROFORMA — sans numéro" : fac.numero;
-    var billee = (r.client.societe ? r.client.societe+"<br>À l'attention de "+r.client.civ+" "+r.client.prenom+" "+r.client.nom : r.client.civ+" "+r.client.prenom+" "+r.client.nom);
+    var billee = factBilleeHtml(r), dest = factDest(r);
 
     // Ventilation légale de la TVA par taux (obligatoire sur une facture française dès lors que plusieurs
     // taux s'appliquent) : on regroupe les lignes par taux, chacune étant exprimée en TTC, pour en déduire
@@ -14637,7 +14778,7 @@
       "</div>"+
       (isProforma ? "<p class='hint' style='color:var(--accent); margin:0 0 12px;'>Document provisoire, sans valeur comptable définitive : le numéro de facture n'est attribué que si toutes les conditions sont réunies — solde à 0 € et client arrivé (jour d'arrivée atteint ou séjour en cours).</p>" : "")+
       "<div class='invoice-parties'>"+
-        "<div><div class='lbl'>Facturé à</div>"+billee+"<br>"+(r.client.adresse?r.client.adresse+"<br>":"")+(r.client.ville||"")+"<br>"+r.client.email+"</div>"+
+        "<div><div class='lbl'>Facturé à</div>"+billee+"<br>"+(dest.adresse?clEsc(dest.adresse)+"<br>":"")+clEsc(dest.ville||"")+"<br>"+clEsc(dest.email||"")+"</div>"+
         "<div><div class='lbl'>Séjour</div>Chambre "+r.room+" · "+r.cat+"<br>"+CONFIG.dateLabels[r.arr]+" → "+CONFIG.dateLabels[r.dep]+"<br>"+r.adults+" adulte"+(r.adults>1?"s":"")+(r.kids?" · "+r.kids+" enfant"+(r.kids>1?"s":""):"")+"</div>"+
       "</div>"+
       "<div class='twrap'><table><thead><tr><th>Prestation</th><th class='num'>Qté</th><th class='num'>Prix unitaire TTC</th><th class='num'>Montant TTC</th><th class='num'>TVA</th></tr></thead><tbody>"+rowsHtml+"</tbody></table></div>"+
@@ -14668,18 +14809,28 @@
     else { statusLine = "Aucune facture générée pour l'instant. Vous pouvez tout de même en visualiser un aperçu proforma à tout moment."; }
     box.innerHTML =
       "<p class='hint' style='margin:0 0 10px;'>"+statusLine+"</p>"+
-      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='viewInvBtn'>Visualiser la facture</button></div>";
-    $("viewInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, $("d-fFolio") ? $("d-fFolio").value || "1" : "1"); });
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='viewInvBtn'>Visualiser la facture</button>"+
+        "<button type='button' class='btn btn-ghost btn-sm' id='printInvBtn'>🖨️ Imprimer la facture</button>"+
+        "<button type='button' class='btn btn-ghost btn-sm' id='mailInvBtn'>✉️ Envoyer par e-mail</button>"+
+        "<button type='button' class='btn btn-ghost btn-sm' id='editInvBtn'>✏️ Modifier la facture</button></div>"+
+      ((r.envoisFacture || []).length ? "<p class='hint' style='margin:8px 0 0;'>Envois : " + r.envoisFacture.slice(-4).map(function(e){ return (e.mode === "mail" ? "e-mail à " + clEsc(e.email) : "impression") + " le " + clEsc(CONFIG.dateLabels[e.j] || "") + " à " + e.h + " (" + clEsc(e.par || "") + ")"; }).join(" · ") + "</p>" : "");
+    var fo = function(){ return $("d-fFolio") ? $("d-fFolio").value || "1" : "1"; };
+    $("viewInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); });
+    $("printInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); factImprimer(r, fo()); });
+    $("mailInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); factMailForm(r, fo()); });
+    $("editInvBtn").addEventListener("click", function(){ showDTab("factedit"); });
   }
 
   function openInvoiceModal(r, b, folio){
     var box = $("invoiceModalBox");
     box.innerHTML = buildInvoiceHtml(r, b, folio) +
       "<div class='modal-actions'>"+
-        "<button type='button' class='btn btn-ghost btn-sm' id='invPrintBtn'>Imprimer</button>"+
+        "<button type='button' class='btn btn-ghost btn-sm' id='invPrintBtn'>🖨️ Imprimer la facture</button>"+
+        "<button type='button' class='btn btn-ghost btn-sm' id='invMailBtn'>✉️ Envoyer par e-mail</button>"+
         "<button type='button' class='btn btn-primary btn-sm' id='invCloseBtn'>Fermer</button>"+
       "</div>";
-    $("invPrintBtn").addEventListener("click", function(){ window.print(); });
+    $("invPrintBtn").addEventListener("click", function(){ factImprimer(r, folio); });
+    $("invMailBtn").addEventListener("click", function(){ factMailForm(r, folio); });
     $("invCloseBtn").addEventListener("click", closeInvoiceModal);
     $("invoiceModalOverlay").hidden = false;
   }

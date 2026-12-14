@@ -118,6 +118,7 @@ function enExamen(nom) { const l = docs['session/examens'] && docs['session/exam
 function peutLire(chemin, qui) {
   /* Journal des manipulations : chaque participante lit et complète le sien ; la formatrice lit tout. */
   if (chemin.startsWith('journal/')) return !!qui.proprio || chemin.slice(8) === qui.login;
+  if (chemin.startsWith('fact/')) return !!qui.proprio; /* factures imprimées ou envoyées : vues par la formatrice */
   if (!chemin.startsWith('exam-')) return true;
   return qui.proprio || chemin.slice(5, chemin.indexOf('/')) === cleNom(qui.nom);
 }
@@ -125,7 +126,7 @@ function peutEcrire(chemin, qui) {
   if (chemin === 'session/examens') return !!qui.proprio;
   /* Journal : chacune complète le sien ; seule la formatrice (admin) peut écrire celui des autres (l'effacer). */
   if (chemin.startsWith('journal/')) return chemin.slice(8) === qui.login || !!qui.admin;
-  if (chemin.startsWith('tpe/')) return false; /* terminal de paiement : seulement par /api/tpe/... */
+  if (chemin.startsWith('tpe/') || chemin.startsWith('fact/')) return false; /* terminal de paiement : seulement par /api/tpe/... */
   if (chemin.startsWith('session/') && !qui.proprio && enExamen(qui.nom)) return false;
   return peutLire(chemin, qui);
 }
@@ -349,6 +350,20 @@ const serveur = http.createServer(async (req, res) => {
     /* Terminal de paiement simulé : la réceptionniste envoie une demande, la formatrice répond
        (carte : acceptée, refusée ou carte muette ; espèces et ANCV : montant remis), puis le poste
        de la réceptionniste enregistre le règlement et signale la monnaie rendue. */
+    /* Facture imprimée ou envoyée par e-mail (simulation) : la formatrice reçoit un avis pour vérifier. */
+    if (p === '/api/facture' && req.method === 'POST') {
+      let b; try { b = JSON.parse(await corps(req, 16 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
+      const t = (x, n) => String(x == null ? '' : x).slice(0, n);
+      const mode = b.mode === 'mail' ? 'mail' : 'print';
+      const e = { id: crypto.randomBytes(6).toString('hex'), t: Date.now(), login: moi.login, nom: moi.nom, mode, resId: t(b.resId, 40), folio: t(b.folio || '1', 4),
+        numero: t(b.numero, 30), room: t(b.room, 10), client: t(b.client, 120), total: Number(b.total) || 0,
+        email: mode === 'mail' ? t(b.email, 120) : '', objet: mode === 'mail' ? t(b.objet, 200) : '', message: mode === 'mail' ? t(b.message, 3000) : '' };
+      const doc = docs['fact/envois'] && Array.isArray(docs['fact/envois'].v) ? docs['fact/envois'].v : [];
+      docs['fact/envois'] = { v: doc.concat([e]).slice(-100), maj: Date.now() }; sauverDocs();
+      diffuser('doc', { path: 'fact/envois', data: docs['fact/envois'] });
+      console.log(`[chr-pms] facture : ${mode} ${e.numero || 'pro forma'} (${moi.login})`);
+      return json(res, 200, { ok: true });
+    }
     if (p.startsWith('/api/tpe/') && req.method === 'POST') {
       let b; try { b = JSON.parse(await corps(req, 16 * 1024)); } catch { return json(res, 400, { erreur: 'corps' }); }
       const doc = docs['tpe/demandes'] && Array.isArray(docs['tpe/demandes'].v) ? docs['tpe/demandes'] : { v: [] };

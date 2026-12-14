@@ -210,3 +210,12 @@ test('terminal de paiement : demande de la réceptionniste, réponse de la forma
   assert.strictEqual((await r.json()).demande.rendu, 20);
   assert.strictEqual((await fetch(base + '/api/doc?path=tpe/demandes', { method: 'PUT', headers: h(a.cookie), body: '{"v":[]}' })).status, 403);
 });
+test('facture imprimée ou envoyée : avis lisible par la formatrice seule', async () => {
+  const s = await login('stephanie', 'a', '10.4.4.1'); const a = await login('mae', 'secret3', '10.4.4.2');
+  const h = (c) => ({ cookie: c, 'content-type': 'application/json', 'x-chr': '1' });
+  const r = await fetch(base + '/api/facture', { method: 'POST', headers: h(a.cookie), body: JSON.stringify({ mode: 'mail', resId: '1', email: 'x@exemple.fr', objet: 'Facture', message: 'Bonjour' }) });
+  assert.strictEqual(r.status, 200);
+  const lu = await (await fetch(base + '/api/doc?path=fact/envois', { headers: { cookie: s.cookie } })).json();
+  assert.strictEqual(lu.data.v.at(-1).email, 'x@exemple.fr');
+  assert.strictEqual((await fetch(base + '/api/doc?path=fact/envois', { headers: { cookie: a.cookie } })).status, 403);
+});
