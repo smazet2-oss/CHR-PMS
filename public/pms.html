@@ -3902,67 +3902,182 @@
   }
 
 
-  /* ---------- Tickets Z : cas de contrôle de caisse ----------
-     Chaque cas charge dans le journal de caisse du jour les encaissements carte qui correspondent
-     au ticket Z papier de l'énoncé. Les lignes apparaissent dans la Caisse et la Main courante. */
-  var TZ_CASES = [
-    {id:"z1", titre:"Ticket Z 1 · Débutant", zNum:"0412", zTot:670,
-     zLignes:[["Carte bleue (CB)",450,11],["Visa",150,3],["Mastercard",0,0],["American Express",70,2],["Remboursements",0,0]],
-     journal:[["Carte bleue (CB)",450],["Visa",150],["American Express",70]],
-     corr:"Détail 450 + 150 + 70 = 670 €, égal au total net. Journal carte 670 €. Écart 0 € : la carte est juste."},
-    {id:"z2", titre:"Ticket Z 2 · Intermédiaire", zNum:"0418", zTot:2298,
-     zLignes:[["Carte bleue (CB)",1620,27],["Visa",540,9],["Mastercard",0,0],["American Express",138,3],["Remboursements",0,0]],
-     journal:[["Carte bleue (CB)",1620],["Visa",540],["American Express",138]],
-     corr:"Détail 1 620 + 540 + 138 = 2 298 €. Journal 2 298 €. Écart 0 €."},
-    {id:"z3", titre:"Ticket Z 3 · Avancé", zNum:"0419", zTot:1220,
-     zLignes:[["Carte bleue (CB)",880,17],["Visa",300,6],["Mastercard",0,0],["American Express",75,2],["Remboursements",-35,1]],
-     journal:[["Carte bleue (CB)",880],["Visa",300],["American Express",75]],
-     corr:"Journal 1 255 €, ticket Z 1 220 €. Écart −35 € : le remboursement (1 opération) n'a pas été saisi au PMS. Vérifier le motif sur le folio, saisir la correction selon la procédure, justifier dans la clôture."},
-    {id:"z4", titre:"Ticket Z 4 · Avancé", zNum:"0420", zTot:1046,
-     zLignes:[["Carte bleue (CB)",640,13],["Visa",290,5],["Mastercard",0,0],["American Express",116,2],["Remboursements",0,0]],
-     journal:[["Carte bleue (CB)",640],["Visa",290],["American Express",116],["Carte bleue (CB)",18]],
-     corr:"Journal 1 064 €, ticket Z 1 046 €. Écart −18 € : une écriture carte de 18 € figure au journal sans correspondance sur le Z. Chercher une double saisie ou un paiement de 18 € encaissé en espèces. Ne jamais modifier le ticket Z, qui est la référence du terminal."}
+  /* ---------- Cas de caisse (séance 51) ----------
+     Chaque cas crée, à la demande, de vrais séjours terminés aujourd'hui (un dossier par client) avec leurs
+     paiements. La caisse et la main courante se construisent ensuite comme pour les vrais clients.
+     Le stagiaire saisit la fiche à l'étape 5 de la clôture, puis cherche l'erreur dans les dossiers. */
+  var CAS_CAISSE = [
+    {id:"c1", niveau:"Débutant", sheet:"P-C1", titre:"Retrouver les chiffres de la caisse",
+     consigne:"Relevez les espèces encaissées dans l'onglet Caisse, calculez le solde théorique, puis comparez-le au comptage.",
+     fiche:{fond:150, depot:250, compte:280, z:0}, zRemb:0,
+     dossiers:[
+       {nom:"Lefèvre Anne", total:120, pay:[["Espèces",120]]},
+       {nom:"Girard Paul", total:150, pay:[["Espèces",150]]},
+       {nom:"Moreau Lina", total:110, pay:[["Espèces",110]]}],
+     attendu:"Aucune erreur dans le PMS : les trois dossiers sont soldés en espèces. La caisse est juste, l'écart est nul."},
+    {id:"c2", niveau:"Intermédiaire", sheet:"P-C2", titre:"Le fond saisi n'est pas le bon",
+     consigne:"Vous avez d'abord saisi 150 € de fond à l'étape 5. L'équipe de nuit a remis la caisse avec un autre montant : retrouvez-le dans la feuille de remise avant de calculer.",
+     fiche:{fond:100, depot:250, compte:238, z:0}, zRemb:0,
+     dossiers:[
+       {nom:"Roux Julien", total:138, pay:[["Espèces",138]]},
+       {nom:"Petit Camille", total:150, pay:[["Espèces",150]]},
+       {nom:"Bernard Théo", total:100, pay:[["Espèces",100]]}],
+     attendu:"Avec le fond réel de 100 €, le théorique est de 238 € et l'écart est nul. Avec 150 € saisis par erreur, l'écart serait de −50 €. On corrige la ligne « fond », pas les espèces : le tiroir n'a rien perdu."},
+    {id:"c3", niveau:"Avancé", sheet:"P-C3", titre:"Carte, débiteurs et ticket Z",
+     consigne:"Comparez le ticket Z à la carte du journal. Distinguez ensuite ce qui entre dans la caisse de ce qui part sur un compte débiteur.",
+     fiche:{fond:150, depot:0, compte:150, z:2298}, zRemb:0,
+     dossiers:[
+       {nom:"Blanc Sophie", total:620, pay:[["Carte bancaire",620]]},
+       {nom:"Mercier Hugo", total:540, pay:[["Carte bancaire",540]]},
+       {nom:"Faure Nadia", total:690, pay:[["Carte bancaire",690]]},
+       {nom:"Garnier Luc", total:448, pay:[["Carte bancaire",448]]},
+       {nom:"Atelier Voltaire SAS", societe:true, total:1565, pay:[["Débiteur",1565]]}],
+     attendu:"La carte du journal (2 298 €) est égale au ticket Z : écart carte nul. Le débiteur de 1 565 € n'est pas un encaissement de caisse : il ne se compte pas dans le tiroir et il est suivi jusqu'au recouvrement."},
+    {id:"l1", niveau:"Débutant", sheet:"P-L1", titre:"Un encaissement carte oublié",
+     consigne:"Un client a réglé 120 € par carte à la réception, mais l'encaissement n'est pas saisi. Retrouvez son dossier dans la Main courante, saisissez le paiement, puis contrôlez la caisse.",
+     fiche:{fond:150, depot:0, compte:150, z:120}, zRemb:0,
+     dossiers:[
+       {nom:"Rousseau Aurélie", total:120, pay:[]}],
+     attendu:"Avant la saisie, le ticket Z (120 €) dépasse la carte du journal (0 €) : écart carte de +120 €. La Main courante montre un solde de 120 € à régler sur ce dossier. Après la saisie d'un encaissement carte de 120 €, l'écart est nul. Ne pas clôturer avant."},
+    {id:"l7", niveau:"Intermédiaire", sheet:"P-L7", titre:"Le contrôle de caisse qui ne tombe pas juste",
+     consigne:"Calculez le solde théorique des espèces et l'écart, puis l'écart carte. Dites ensuite quels montants entrent dans le tiroir.",
+     fiche:{fond:150, depot:250, compte:302, z:670}, zRemb:0,
+     dossiers:[
+       {nom:"Andrieu Maud", total:200, pay:[["Espèces",200]]},
+       {nom:"Chevalier Marc", total:130, pay:[["Espèces",130]]},
+       {nom:"Lambert Inès", total:82, pay:[["Espèces",82]]},
+       {nom:"Benoît Clara", total:300, pay:[["Carte bancaire",300]]},
+       {nom:"Fontaine Yanis", total:250, pay:[["Carte bancaire",250]]},
+       {nom:"Mallet Iris", total:120, pay:[["Carte bancaire",120]]},
+       {nom:"Transports Lemaire SARL", societe:true, total:180, pay:[["Débiteur",180]]}],
+     attendu:"Aucun dossier ne montre d'anomalie : tous sont soldés. L'écart de −10 € sur les espèces ne vient donc pas d'une saisie du PMS. Il faut refaire le comptage, puis noter l'écart et le transmettre. Les 180 € de débiteurs ne sont pas dans le tiroir."},
+    {id:"z1", niveau:"Débutant", sheet:"Ticket Z 1", titre:"Ticket Z 1 · Carte seule",
+     consigne:"Saisissez le ticket Z dans la clôture et comparez-le au total carte du journal.",
+     fiche:{fond:150, depot:0, compte:150, z:670}, zRemb:0,
+     dossiers:[
+       {nom:"Chauvin Éric", total:450, pay:[["Carte bancaire",450]]},
+       {nom:"Royer Camille", total:150, pay:[["Carte bancaire",150]]},
+       {nom:"Ferrand Léo", total:70, pay:[["Carte bancaire",70]]}],
+     attendu:"Carte du journal 670 € = ticket Z 670 €. Écart nul. La carte est juste."},
+    {id:"z2", niveau:"Intermédiaire", sheet:"Ticket Z 2", titre:"Ticket Z 2 · Journée chargée",
+     consigne:"Plusieurs clients ont payé par carte. Vérifiez que le total du journal correspond au Z, client par client si besoin.",
+     fiche:{fond:150, depot:0, compte:150, z:2298}, zRemb:0,
+     dossiers:[
+       {nom:"Arnaud Claire", total:900, pay:[["Carte bancaire",900]]},
+       {nom:"Morel Théo", total:598, pay:[["Carte bancaire",598]]},
+       {nom:"Pereira Inès", total:500, pay:[["Carte bancaire",500]]},
+       {nom:"Simon Marc", total:300, pay:[["Carte bancaire",300]]}],
+     attendu:"Carte du journal 2 298 € = ticket Z 2 298 €. Écart nul : tous les dossiers sont soldés."},
+    {id:"z3", niveau:"Avancé", sheet:"Ticket Z 3", titre:"Ticket Z 3 · Un remboursement absent du PMS",
+     consigne:"Le ticket Z comporte une ligne de remboursement. Cherchez-la dans les dossiers : si elle n'y est pas, c'est une piste de l'écart.",
+     fiche:{fond:150, depot:0, compte:150, z:1220}, zVentes:1255, zRemb:-35,
+     dossiers:[
+       {nom:"Berthier Ugo", total:500, pay:[["Carte bancaire",500]]},
+       {nom:"Caron Eva", total:380, pay:[["Carte bancaire",380]]},
+       {nom:"Diallo Ismaël", total:375, pay:[["Carte bancaire",375]]}],
+     attendu:"Journal carte 1 255 €, ticket Z 1 220 € : écart de −35 €. Le Z contient un remboursement de 35 € (1 opération) qui n'a pas été saisi au PMS. Retrouver le dossier concerné (folio, motif, ticket de remboursement), saisir la correction selon la procédure de l'établissement et la justifier. Ne jamais modifier le ticket Z."},
+    {id:"z4", niveau:"Avancé", sheet:"Ticket Z 4", titre:"Ticket Z 4 · Une double saisie",
+     consigne:"Le journal carte est plus élevé que le Z. Repérez le dossier dont le solde est négatif dans la Main courante.",
+     fiche:{fond:150, depot:0, compte:150, z:1046}, zRemb:0,
+     dossiers:[
+       {nom:"Bonnet Claire", total:522, pay:[["Carte bancaire",522]]},
+       {nom:"Vidal Tom", total:290, pay:[["Carte bancaire",290]]},
+       {nom:"Perrin Anaïs", total:134, pay:[["Carte bancaire",134]]},
+       {nom:"Gauthier Pauline", total:100, pay:[["Carte bancaire",100],["Carte bancaire",18]]}],
+     attendu:"Journal carte 1 064 €, ticket Z 1 046 € : écart de −18 €. Le dossier de Pauline Gauthier affiche un solde de −18 € (trop-perçu) : son paiement de 18 € a été saisi deux fois. Corriger la double saisie avec une justification. Ne jamais modifier le ticket Z, qui est la référence du terminal."}
   ];
 
-  function tzLoad(id){
-    var c = TZ_CASES.filter(function(x){ return x.id === id; })[0]; if (!c) return;
-    app.journal = app.journal.filter(function(m){ return !m.tz; });
-    c.journal.forEach(function(l){
-      app.journal.push({resId:"PASSAGE", client:"Encaissement carte · " + l[0], room:"Comptoir", moyen:"Carte bancaire", montant:l[1], kind:"encaissement", tz:true});
+  function casCompteDeb(){ var a = deb().accounts[0]; return a ? a.code : "CAS"; }
+
+  /* Chambres libres cette nuit : les séjours de cas sont terminés ce matin, ils ne touchent donc que la nuit d'hier. */
+  function casFreeRooms(n){
+    var t = CONFIG.today, out = [];
+    CONFIG.rooms.forEach(function(rm){
+      if (out.length >= n) return;
+      var busy = app.reservations.some(function(r){ return r.room === rm.n && r.status !== "annulee" && r.arr <= t && r.dep > t; });
+      if (!busy) out.push(rm.n);
     });
-    app.tzCase = id;
-    refreshAll(); renderExoTickets();
-    toast("Encaissements du " + c.titre + " chargés dans la caisse et la main courante.");
+    return out;
   }
 
-  function tzClear(){
-    app.journal = app.journal.filter(function(m){ return !m.tz; });
-    app.tzCase = null;
+  function casClear(silent){
+    app.reservations = app.reservations.filter(function(r){ return !r.cas; });
+    if (app.deb && app.deb.transferts) app.deb.transferts = app.deb.transferts.filter(function(x){ return !(x.ref && String(x.ref).indexOf("CAS-") === 0); });
+    app.journal = app.journal.filter(function(m){ return !m.cas && !m.tz; });
+    app.casCur = null;
+    if (!silent){ refreshAll(); renderExoTickets(); toast("Cas retiré : dossiers et encaissements de test supprimés."); }
+  }
+
+  function casLoad(id){
+    var c = CAS_CAISSE.filter(function(x){ return x.id === id; })[0]; if (!c) return;
+    casClear(true);
+    var t = CONFIG.today, rooms = casFreeRooms(c.dossiers.length);
+    if (rooms.length < c.dossiers.length){ toast("Pas assez de chambres libres pour ce cas : réinitialisez la simulation."); return; }
+    c.dossiers.forEach(function(d, i){
+      var rm = rooms[i], rd = CONFIG.rooms.filter(function(x){ return x.n === rm; })[0];
+      var r = grsMkRes({id:"CAS-" + c.id.toUpperCase() + "-" + (i + 1), key:"CAS" + c.id, room:rm, cat:rd.cat, arr:t - 1, dep:t,
+        adults:1, kids:0, pdj:false, seg:"Individuel", email:"", mobile:"", societe:d.societe ? d.nom : "", type:"Individuel", canal:"Direct", info:""});
+      var parts = d.nom.split(" ");
+      r.client = d.societe ? {civ:"", prenom:"", nom:d.nom, seg:"Entreprise", email:"", mobile:"", adresse:"", ville:"", societe:d.nom}
+                           : {civ:"", prenom:parts.slice(1).join(" "), nom:parts[0], seg:"Individuel", email:"", mobile:"", adresse:"", ville:"", societe:""};
+      r.tarif = {heberg:Math.round((d.total - 1) * 100) / 100, pdjTotal:0, parkTotal:0, taxe:1, total:d.total, n:1};
+      r.adults = 1; r.pdj = false; r.pdjDays = [0]; r.parkDays = [0]; r.extras = [];
+      r.status = "terminee"; r.checkoutJour = t; r.origin = "cas"; r.cas = c.id;
+      r.unnamed = false; r.auto = false; delete r.masterId; delete r.groupeId; delete r.masterInfo;
+      r.facture = null; r.recouvrements = []; r.commentaires = []; r.paiements = [];
+      r.carteCredit = {titulaire:d.nom, last4:"····", expiry:"—", type:"Cas de caisse"};
+      d.pay.forEach(function(p){
+        var moyen = p[0], m = p[1];
+        r.paiements.push({montant:m, moyen:moyen, type:"paiement", date:hotelISO(), note:"Cas de caisse " + c.sheet});
+        if (moyen === "Débiteur"){ r.compteDeb = casCompteDeb(); debTransfer(r, m, r.compteDeb); }
+        app.journal.push({resId:r.id, client:d.nom, room:rm, moyen:moyen, montant:m, kind:"encaissement", cas:c.id});
+      });
+      app.reservations.push(r);
+    });
+    app.casCur = id;
     refreshAll(); renderExoTickets();
-    toast("Encaissements de test retirés de la caisse.");
+    toast("Cas « " + c.titre + " » chargé : dossiers, caisse et main courante à jour.");
   }
 
   function renderExoTickets(){
     var host = $("exoTickets"); if (!host) return;
-    var cards = TZ_CASES.map(function(c){
-      var lignes = c.zLignes.map(function(l){
-        return "<tr><td>" + l[0] + "</td><td class='num'>" + (l[2] ? l[2] + " op." : "") + "</td><td class='num'>" + eur(l[1]) + "</td></tr>";
-      }).join("");
-      var chargé = app.tzCase === c.id ? " <span class='exo-tag'>chargé</span>" : "";
+    var cards = CAS_CAISSE.map(function(c){
+      var f = c.fiche, esp = 0, carte = 0, deb = 0;
+      c.dossiers.forEach(function(d){ d.pay.forEach(function(p){
+        if (p[0] === "Espèces") esp += p[1]; else if (p[0] === "Carte bancaire") carte += p[1]; else deb += p[1]; }); });
+      var theo = Math.round((f.fond + esp - f.depot) * 100) / 100, ecartEsp = Math.round((f.compte - theo) * 100) / 100, ecartCB = Math.round((f.z - carte) * 100) / 100;
+      var fondLib = c.id === "c2" ? "Fond remis par l'équipe de nuit (feuille de remise)" : "Fond de caisse à l'ouverture";
+      var zLib = "Ticket Z du terminal carte (total net)" + (c.zRemb ? " · dont remboursement " + eur(c.zRemb) : "");
+      var fiche = "<table class='tz-t'>" +
+        "<tr><td>" + fondLib + "</td><td class='num'>" + eur(f.fond) + "</td></tr>" +
+        "<tr><td>Dépôt en banque</td><td class='num'>" + eur(f.depot) + "</td></tr>" +
+        "<tr><td>Espèces comptées dans le tiroir</td><td class='num'>" + eur(f.compte) + "</td></tr>" +
+        "<tr><td>" + zLib + "</td><td class='num'>" + eur(f.z) + "</td></tr></table>";
+      var chargé = app.casCur === c.id ? " <span class='exo-tag'>chargé</span>" : "";
+      var jr = c.dossiers.map(function(d){ return d.pay.map(function(p){
+        return "<tr><td>" + d.nom + "</td><td>" + p[0] + "</td><td class='num'>" + eur(p[1]) + "</td></tr>"; }).join(""); }).join("");
+      var mc = c.dossiers.map(function(d){
+        var pa = d.pay.reduce(function(s, p){ return s + p[1]; }, 0), solde = Math.round((d.total - pa) * 100) / 100;
+        return "<tr><td>" + d.nom + "</td><td class='num'>" + eur(d.total) + "</td><td class='num'>" + eur(pa) + "</td><td class='num'>" + eur(solde) + "</td></tr>"; }).join("");
+      var corrige = "<p>Espèces encaissées : <b>" + eur(esp) + "</b> · Carte : <b>" + eur(carte) + "</b> · Débiteurs (hors caisse) : <b>" + eur(deb) + "</b>.<br>" +
+        "Solde théorique espèces : " + eur(f.fond) + " + " + eur(esp) + " − " + eur(f.depot) + " = <b>" + eur(theo) + "</b>. Écart espèces : " + eur(f.compte) + " − " + eur(theo) + " = <b>" + eur(ecartEsp) + "</b>.<br>" +
+        "Écart carte : ticket Z " + eur(f.z) + " − carte du journal " + eur(carte) + " = <b>" + eur(ecartCB) + "</b>.</p>" +
+        "<p>" + c.attendu + "</p>" +
+        "<h3>Journal de caisse attendu</h3><table class='tz-t'><tr><th>Client</th><th>Moyen</th><th class='num'>Montant</th></tr>" + jr + "</table>" +
+        "<h3>Main courante attendue</h3><table class='tz-t'><tr><th>Dossier</th><th class='num'>Séjour</th><th class='num'>Réglé</th><th class='num'>Solde</th></tr>" + mc + "</table>";
       return "<article class='exo'>" +
-        "<div class='exo-head'><h3>" + c.titre + chargé + "</h3></div>" +
-        "<div class='tz-ticket'><div class='tz-c'><b>TERMINAL CARTE BANCAIRE</b><br>New Hôtel Europa · Terminal 01<br>Z n° " + c.zNum + " · 14/12/2026</div>" +
-        "<table class='tz-t'>" + lignes + "<tr class='tz-tot'><td><b>TOTAL NET</b></td><td></td><td class='num'><b>" + eur(c.zTot) + "</b></td></tr></table></div>" +
-        "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-tz='" + c.id + "'>Charger ce cas dans la caisse et la main courante</button></div>" +
-        "<details style='margin-top:8px;'><summary>Corrigé formateur</summary><p style='margin:6px 0 0;'>" + c.corr + "</p></details>" +
+        "<div class='exo-head'><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + chargé + "</h3></div>" +
+        "<p>" + c.consigne + "</p>" + fiche +
+        "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-cas='" + c.id + "'>Charger ce cas dans le PMS</button></div>" +
+        "<details style='margin-top:8px;'><summary>Corrigé formateur (caisse et main courante attendues)</summary>" + corrige + "</details>" +
         "</article>";
     }).join("");
-    host.innerHTML = "<section class='panel panel-accent' style='margin-top:16px;'><h2>Contrôle de caisse : tickets Z</h2>" +
-      "<p class='hint' style='max-width:760px;'>Comparez le ticket Z papier au total carte du journal. Chaque bouton charge une journée d'encaissements carte dans la caisse (onglet Caisse) et la main courante, sans toucher aux séjours. Ensuite, saisissez le ticket Z à l'étape 5 de la clôture et justifiez tout écart.</p>" +
+    host.innerHTML = "<section class='panel panel-accent' style='margin-top:16px;'><h2>Cas de clôture et de caisse</h2>" +
+      "<p class='hint' style='max-width:760px;'>Chaque cas crée des dossiers clients (un par client, séjour terminé aujourd'hui) avec leurs paiements. Chargez un cas, puis ouvrez l'onglet Caisse et la Main courante pour retrouver les encaissements. Saisissez la fiche à l'étape 5 de la clôture, et cherchez l'erreur dans les dossiers si l'écart ne tombe pas juste. Le corrigé est réservé au formateur.</p>" +
       cards +
-      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoTzClear'>Retirer les encaissements de test</button></div></section>";
-    host.querySelectorAll("[data-tz]").forEach(function(b){ b.onclick = function(){ tzLoad(b.getAttribute("data-tz")); }; });
-    $("exoTzClear").onclick = tzClear;
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoCasClear'>Retirer le cas chargé</button></div></section>";
+    host.querySelectorAll("[data-cas]").forEach(function(b){ b.onclick = function(){ casLoad(b.getAttribute("data-cas")); }; });
+    $("exoCasClear").onclick = function(){ casClear(false); };
   }
 
   function renderExercices(){
