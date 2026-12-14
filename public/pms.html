@@ -719,6 +719,12 @@
   }
   .dtab:hover{color:var(--ink);}
   .dtab[data-active="1"]{color:var(--accent); border-bottom-color:var(--accent);}
+  .regl-recap{ border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-size:14px; max-width:460px; }
+  .regl-recap .rr{ display:flex; justify-content:space-between; gap:12px; padding:2px 0; }
+  .regl-recap .rr.tot{ border-top:1px solid var(--line); margin-top:4px; padding-top:6px; font-weight:700; }
+  .regl-recap .rr.arr{ color:var(--accent); font-weight:600; }
+  .post-alerte{ background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn); border-radius:10px; padding:8px 12px; margin:0 0 10px; font-weight:600; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .post-tab td.st-ok{ color:var(--good); font-weight:600; } .post-tab td.st-todo{ color:var(--bad); font-weight:600; } .post-tab td.st-fut{ color:var(--ink-soft); }
   .dtab-badge{
     display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px;
     font-size:12px; font-weight:700; border-radius:50%; background:var(--bad); color:#fff; line-height:1;
@@ -2635,9 +2641,18 @@
         </div>
 
         <div id="dTab-roomlist" hidden></div>
+        <div id="dTab-posting" hidden>
+        <section class="panel">
+          <h2>Posting</h2>
+          <p class="hint" style="max-width:760px;">Poster une nuit, c'est passer sur le compte du client ce qu'il a consommé ce jour-là : hébergement, petit-déjeuner, garage et taxe de séjour. Pour un client en séjour, toutes les nuits jusqu'à aujourd'hui doivent être postées avant le règlement.</p>
+          <div id="d-posting"></div>
+        </section>
+        </div>
         <div id="dTab-reglement" hidden>
         <section class="panel">
           <h2>Règlement</h2>
+          <div class="post-alerte" id="d-postAlerte" hidden></div>
+          <div class="regl-recap" id="d-reglRecap"></div>
           <div class="balance-row">
             <span class="chip" id="d-chipRegler"></span>
             <span class="chip" id="d-chipFacture"></span>
@@ -2667,6 +2682,7 @@
         <ul class="dtabs dtabs-bottom" id="dTabs">
           <li class="dtab" data-dtab="dossier">🗂️ Dossier</li>
           <li class="dtab" data-dtab="carte">💳 Carte bancaire<span class="dtab-badge" id="dTabCardBadge" hidden>!</span></li>
+          <li class="dtab" data-dtab="posting">📮 Posting<span class="dtab-badge" id="dTabPostBadge" hidden>!</span></li>
           <li class="dtab" data-dtab="reglement">🧾 Règlement</li>
           <li class="dtab" data-dtab="roomlist" hidden>👥 Rooming list</li>
         </ul>
@@ -3593,7 +3609,7 @@
   /* Onglets internes de la fiche dossier (Dossier / Carte bancaire / Règlement) — comme dans un PMS réel,
      chaque volet se consulte séparément sans tout faire défiler sur une seule page. */
   function showDTab(name){
-    ["dossier","carte","reglement","roomlist"].forEach(function(v){ var e = $("dTab-"+v); if (e) e.hidden = (v!==name); });
+    ["dossier","carte","posting","reglement","roomlist"].forEach(function(v){ var e = $("dTab-"+v); if (e) e.hidden = (v!==name); });
     if (name === "roomlist") try { renderRoomList(); } catch(e){}
     Array.prototype.forEach.call($("dTabs").children, function(li){
       li.setAttribute("data-active", li.dataset.dtab===name ? "1" : "0");
@@ -12196,7 +12212,7 @@
     var c = (window.__CHR_COMPTES || []).filter(function(x){ return x.login === k || exoNorm(x.nom) === k; })[0]; return c ? c.nom : k.charAt(0).toUpperCase() + k.slice(1); }
   function actSession(){ return SYNC.enExamen ? "Examen" : (SYNC.actif ? "Séance commune" : "Poste local"); }
   function actSig(r){ return {st:r.status, room:r.room, arr:r.arr, dep:r.dep, np:(r.paiements || []).length, nc:(r.commentaires || []).length, fac:r.facture && r.facture.numero || "",
-    ne:(r.extras || []).length, nom:(r.client && (r.client.civ + " " + r.client.prenom + " " + r.client.nom)) || "", ad:r.adults, kd:r.kids || 0, tot:r.tarif && r.tarif.total, dt:r.dossierType || ""}; }
+    ne:(r.extras || []).length, nom:(r.client && (r.client.civ + " " + r.client.prenom + " " + r.client.nom)) || "", ad:r.adults, kd:r.kids || 0, tot:r.tarif && r.tarif.total, dt:r.dossierType || "", npo:Object.keys(r.postes || {}).length}; }
   function actQui(r){ return (r.client && (r.client.nom || "").toUpperCase()) || "—"; }
   function actDiff(){
     var snapNew = {}; app.reservations.forEach(function(r){ snapNew[r.id] = actSig(r); });
@@ -12239,6 +12255,7 @@
       if (o.ad !== n.ad || o.kd !== n.kd) ev.push({a:"👥 Occupation modifiée : " + n.ad + " adulte(s), " + n.kd + " enfant(s) — " + ref, id:r.id});
       if ((n.ne || 0) > (o.ne || 0)) (r.extras || []).slice(o.ne || 0).forEach(function(x){ ev.push({a:"🍹 Bar & boutique : " + x.qte + " × " + x.lib + " (" + eur(x.pu * x.qte) + ") imputé — " + ref, id:r.id}); });
       if ((n.ne || 0) < (o.ne || 0)) ev.push({a:"⚠️ Consommation retirée de la note — " + ref, id:r.id});
+      if ((n.npo || 0) > (o.npo || 0)) ev.push({a:"📮 Posting : " + (n.npo - (o.npo || 0)) + " nuit" + (n.npo - (o.npo || 0) > 1 ? "s postées" : " postée") + " — " + ref, id:r.id});
       if (o.dt !== n.dt) ev.push({a:"📌 Type de dossier : " + (n.dt || "réservation") + " — " + ref, id:r.id});
       if (o.tot !== n.tot && o.ad === n.ad && o.kd === n.kd && o.arr === n.arr && o.dep === n.dep) ev.push({a:"🧮 Tarif modifié : total " + eur(o.tot) + " → " + eur(n.tot) + " — " + ref, id:r.id});
     });
@@ -12356,6 +12373,7 @@
     ["Facture", /^🧾/],
     ["Bar & boutique", /^🍹|Consommation retirée/],
     ["Modification de dossier", /^(🔁|📅|✏|👥|📌|🧮|🗑)/],
+    ["Posting", /^📮/],
     ["Commentaire", /^💬/],
     ["Ménage, chambres", /^(🧽|🧹|⛔|✅|🔧)/],
     ["Clôture du jour", /^🌙/],
@@ -13571,12 +13589,17 @@
         refreshAll();
         return;
       }
-      r.paiements.push({montant:montant, moyen:moyen});
+      if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting) avant le règlement."); showDTab("posting"); return; }
+      var pay = {montant:montant, moyen:moyen};
+      /* versé avant l'arrivée du client : ce sont des arrhes, déduites du total au règlement */
+      if (r.status === "confirmee" && montant > 0){ pay.type = "arrhes"; pay.date = hotelISO(); pay.note = "Arrhes encaissées avant l'arrivée"; }
+      r.paiements.push(pay);
       logCaisse(r, montant, moyen, "encaissement");
       refreshAll();
     });
     $("d-factureBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r) return;
+      if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting)."); showDTab("posting"); return; }
       var b = balanceOf(r);
       if (b.due < -0.001) return; // trop-perçu : la génération est bloquée tant qu'il n'est pas régularisé
       if (!canInvoice(r)) return; // avant l'arrivée du client, seul l'encaissement est possible, pas la facture
@@ -13850,6 +13873,66 @@
 
   /* ================= RESERVATION DETAIL (check-in / paiement / check-out) ================= */
   function currentRes(){ return app.reservations.filter(function(r){return r.id===app.activeResId;})[0] || null; }
+  /* Règlement : total du séjour, arrhes déduites, autres règlements, reste à payer. */
+  function reglRecap(r, b){
+    var host = $("d-reglRecap"); if (!host) return;
+    var ar = 0, pr = 0, autres = 0;
+    (r.paiements || []).forEach(function(p){ if (p.type === "arrhes") ar += p.montant; else if (p.type === "prepaiement") pr += p.montant; else autres += p.montant; });
+    (r.recouvrements || []).forEach(function(p){ autres += p.montant || 0; });
+    var ligne = function(k, v, cl){ return "<div class='rr" + (cl ? " " + cl : "") + "'><span>" + k + "</span><span class='num'>" + v + "</span></div>"; };
+    host.innerHTML = ligne("Total du séjour", eur(b.total)) +
+      (ar ? ligne("Arrhes versées (déduites)", "− " + eur(ar), "arr") : "") +
+      (pr ? ligne("Prépaiement (déduit)", "− " + eur(pr), "arr") : "") +
+      (Math.abs(autres) > 0.001 ? ligne("Autres règlements", "− " + eur(autres)) : "") +
+      ligne(b.due < -0.001 ? "Trop-perçu" : "Reste à payer", eur(Math.abs(b.due)), "tot");
+  }
+  /* ---------- Posting : passer jour par jour les consommations sur le compte du client ----------
+     Nuits à poster avant le règlement : pour un client en séjour, de l'arrivée jusqu'à la nuit
+     d'aujourd'hui (ou la dernière nuit s'il part aujourd'hui). */
+  function postFaites(r){ return r.postes || {}; }
+  function postRequis(r){
+    if (!r || r.status !== "encours") return [];
+    var out = [], fin = Math.min(r.dep - 1, CONFIG.today), P = postFaites(r);
+    for (var n = r.arr; n <= fin; n++) if (!P[n]) out.push(n);
+    return out;
+  }
+  function postGate(r){
+    var a = $("d-postAlerte"), req = postRequis(r), badge = $("dTabPostBadge");
+    if (badge) badge.hidden = !req.length;
+    if (!a) return;
+    a.hidden = !req.length;
+    if (req.length) a.innerHTML = "📮 " + req.length + " nuit" + (req.length > 1 ? "s" : "") + " à poster avant le règlement (" + req.map(function(n){ return CONFIG.dateLabels[n]; }).join(", ") + ")." +
+      " <button type='button' class='btn btn-primary btn-sm' id='d-goPost'>Aller au Posting</button>";
+    if ($("d-goPost")) $("d-goPost").onclick = function(){ showDTab("posting"); };
+  }
+  function postQui(){ return (SYNC.moi && SYNC.moi.nom) || edOp(); }
+  function postNuits(r, nuits){
+    r.postes = r.postes || {};
+    var h = new Date().toTimeString().slice(0, 5);
+    nuits.forEach(function(n){ if (!r.postes[n]) r.postes[n] = {par:postQui(), h:h, j:CONFIG.today}; });
+    refreshAll();
+    toast(nuits.length + " nuit" + (nuits.length > 1 ? "s postées" : " postée") + " sur le compte de " + r.client.nom.toUpperCase() + ".");
+  }
+  function renderPosting(r){
+    var host = $("d-posting"); if (!host) return;
+    if (r.status === "annulee" || r.status === "noshow"){ host.innerHTML = "<p class='hint'>Dossier " + (r.status === "annulee" ? "annulé" : "en no-show") + " : rien à poster.</p>"; return; }
+    var t = CONFIG.today, P = postFaites(r), req = postRequis(r), rows = "";
+    for (var n = r.arr; n < r.dep; n++){
+      var c = mcNight(r, n), tot = c.heb + c.pdj + c.park + c.taxe, p = P[n], etat, bouton = "";
+      if (p){ etat = "<td class='st-ok'>✓ Postée par " + clEsc(p.par) + (p.h ? " à " + p.h : "") + "</td>"; }
+      else if (r.status === "encours" && n <= t){ etat = "<td class='st-todo'>À poster</td>"; bouton = "<button type='button' class='btn btn-primary btn-sm' data-post='" + n + "'>Poster</button>"; }
+      else if (r.status === "terminee"){ etat = "<td class='st-fut'>Séjour terminé</td>"; }
+      else { etat = "<td class='st-fut'>" + (n > t ? "À venir" : "Client pas encore arrivé") + "</td>"; }
+      rows += "<tr><td>Nuit du " + CONFIG.dateLabels[n] + (n === t ? " <b>(aujourd'hui)</b>" : "") + "</td><td class='num'>" + eur(c.heb) + "</td><td class='num'>" + eur(c.pdj) + "</td><td class='num'>" + eur(c.park) +
+        "</td><td class='num'>" + eur(c.taxe) + "</td><td class='num'><b>" + eur(tot) + "</b></td>" + etat + "<td>" + bouton + "</td></tr>";
+    }
+    host.innerHTML = (req.length ? "<div class='post-alerte'>📮 " + req.length + " nuit" + (req.length > 1 ? "s" : "") + " à poster. <button type='button' class='btn btn-primary btn-sm' id='d-postTout'>Poster toutes les nuits jusqu'à aujourd'hui</button></div>"
+        : (r.status === "encours" ? "<p class='chip chip-good' style='display:inline-block;'>Toutes les nuits jusqu'à aujourd'hui sont postées : le règlement est possible.</p>" : "")) +
+      "<div class='twrap'><table class='post-tab'><thead><tr><th>Nuit</th><th class='num'>Hébergement</th><th class='num'>Petit-déj.</th><th class='num'>Garage</th><th class='num'>Taxe séjour</th><th class='num'>Total</th><th>État</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
+      ((r.extras || []).length ? "<p class='hint'>Les consommations du bar, du minibar et de la boutique sont postées au moment de leur saisie.</p>" : "");
+    Array.prototype.forEach.call(host.querySelectorAll("[data-post]"), function(b){ b.onclick = function(){ postNuits(r, [parseInt(b.getAttribute("data-post"), 10)]); }; });
+    if ($("d-postTout")) $("d-postTout").onclick = function(){ postNuits(r, postRequis(r)); };
+  }
   function balanceOf(r){
     var paid = r.paiements.reduce(function(s,p){return s+p.montant;},0);
     var tot = Math.round((r.tarif.total + extrasTotal(r)) * 100) / 100;
@@ -13989,7 +14072,8 @@
     var list = $("d-payList"); list.innerHTML = "";
     r.paiements.forEach(function(p){
       var div = el("div","payitem");
-      var label = p.moyen + (p.montant<0 ? " (remboursement)" : "");
+      var label = (p.type === "arrhes" ? "Arrhes · " + p.moyen + (p.date ? " · versées le " + frOf(p.date) : "") :
+                   p.type === "prepaiement" ? "Prépaiement · " + p.moyen : p.moyen) + (p.montant<0 ? (p.rendu ? " (monnaie rendue)" : " (remboursement)") : "");
       div.innerHTML = "<span>"+label+"</span><span class='num'>"+eur(p.montant)+"</span>";
       list.appendChild(div);
     });
@@ -13999,6 +14083,9 @@
       list.appendChild(div);
     });
     var b = balanceOf(r);
+    reglRecap(r, b);
+    postGate(r);
+    renderPosting(r);
     // Pré-remplit le montant à encaisser avec le solde courant (négatif = trop-perçu à rembourser),
     // tout en laissant le champ modifiable par la personne qui saisit le règlement.
     var dueRounded = Math.round(b.due*100)/100;
@@ -14023,8 +14110,8 @@
     } else if (b.due <= 0.001 && !(r.facture && r.facture.numero)){
       factHint.hidden = false; factHint.textContent = "Toutes les conditions sont réunies (solde à 0 € et client arrivé) : la facture générée portera un numéro définitif.";
     } else { factHint.hidden = true; factHint.textContent = ""; }
-    $("d-factureBtn").disabled = (b.due < -0.001) || !canInv;
-    $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow");
+    $("d-factureBtn").disabled = (b.due < -0.001) || !canInv || postRequis(r).length > 0;
+    $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow") || postRequis(r).length > 0;
 
     var dAmt = debtorAmount(r);
     var debtRow = $("d-debtRow");
