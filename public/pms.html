@@ -4369,7 +4369,7 @@
         "<p>" + c.attendu + "</p>" +
         "<h3>Journal de caisse attendu</h3><table class='tz-t'><tr><th>Client</th><th>Moyen</th><th class='num'>Montant</th></tr>" + jr + "</table>" +
         "<h3>Main courante attendue</h3><table class='tz-t'><tr><th>Dossier</th><th class='num'>Séjour</th><th class='num'>Réglé</th><th class='num'>Solde</th></tr>" + mc + "</table>";
-      return "<article class='exo'>" +
+      return "<article class='exo' id='exo-s" + c.id + "'>" +
         "<div class='exo-head'><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + chargé + "</h3></div>" +
         "<p>" + c.consigne + "</p>" + recu + fiche +
         "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-cas='" + c.id + "'>Charger ce cas dans le PMS</button></div>" +
@@ -4501,7 +4501,7 @@
       return "<h3 class='clo-niv'>Niveau " + (niveaux.indexOf(niv) + 1) + " · " + niv + "</h3>" + CAS_CLOTURE.filter(function(c){ return c.niveau === niv; }).map(function(c){
         var charge = app.casCur === c.id ? " <span class='exo-tag'>chargé</span>" : "";
         var bouton = c.charge ? "<button type='button' class='btn btn-primary btn-sm' data-clo='" + c.id + "'>" + (c.charge === "l7" ? "Charger la caisse de P-L7 (écart −10 €)" : "Charger ce cas dans le PMS") + "</button>" : "";
-        return "<article class='exo'>" +
+        return "<article class='exo' id='exo-s" + c.id + "'>" +
           "<div class='exo-head'><div><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + charge + "</h3><p class='exo-src'>Feuille « " + c.feuille + " »</p></div>" +
             "<div class='exo-tags'><span class='exo-tag " + exoLvlCls(c.niveau) + "'>" + c.niveau + "</span></div></div>" +
           "<p style='margin:0;'><b>Situation.</b> " + c.situation + "</p>" +
@@ -4616,8 +4616,16 @@
       return "<li><a href='#exo-s" + x[0] + "' data-som='" + x[0] + "'><span class='som-st'>·</span>" +
         "<span>" + x[1] + "</span><span class='exo-tag " + exoLvlCls(x[2]) + "'>" + x[2] + "</span><span class='som-dur'>" + x[3] + "</span></a></li>";
     }).join("");
+    var NIVX = {"Débutant": 0, "Intermédiaire": 1, "Avancé": 2};
+    var CAI = CAS_CAISSE.concat(CAS_CLOTURE).map(function(c){ return [c.id, c.sheet + " · " + c.titre, c.niveau, "≈ 30 min"]; });
+    CAI.sort(function(a, b){ return NIVX[a[2]] - NIVX[b[2]]; });
+    var lisCai = CAI.map(function(x){
+      return "<li><a href='#exo-s" + x[0] + "' data-som='" + x[0] + "'><span class='som-st'>·</span>" +
+        "<span>" + x[1] + "</span><span class='exo-tag " + exoLvlCls(x[2]) + "'>" + x[2] + "</span><span class='som-dur'>" + x[3] + "</span></a></li>";
+    }).join("");
     host.innerHTML = "<div class='exo-som'><h3>Sommaire · " + nbOk + " exercice" + (nbOk > 1 ? "s" : "") + " réussi" + (nbOk > 1 ? "s" : "") + " sur " + L.length + "</h3><ol>" + lis + "</ol>" +
-      "<h3>Clôture journalière · 12 cas (4 par niveau), à générer dans le PMS</h3><ol>" + lisClo + "</ol></div>";
+      "<h3>Clôture journalière · 12 cas (4 par niveau), à générer dans le PMS</h3><ol>" + lisClo + "</ol>" +
+      "<h3>Caisse et clôture · " + CAI.length + " cas à charger dans le PMS</h3><ol>" + lisCai + "</ol></div>";
     Array.prototype.forEach.call(host.querySelectorAll("[data-som]"), function(a){ a.onclick = function(ev){
       ev.preventDefault();
       var art = $("exo-s" + a.getAttribute("data-som")); if (!art) return;
