@@ -4616,11 +4616,13 @@
       "<tr><td>CA hébergement de la nuit</td><td class='num'>"+eur(bd.ca)+"</td><td class='num'>"+eur(ind.ca)+"</td></tr>"+
       "<tr><td>Prix moyen chambre</td><td class='num'>"+eur(bd.pmc)+"</td><td class='num'><strong>"+eur(ind.pmc)+"</strong></td></tr>"+
       "<tr><td>RevPAR</td><td class='num'>"+eur(bd.revpar)+"</td><td class='num'><strong>"+eur(ind.revpar)+"</strong></td></tr>"+
+      "<tr><td>Taux de capture petit-déjeuner<br><span class='cl-small'>petits-déjeuners de demain ÷ personnes logées</span></td><td class='num'>—</td><td class='num'><strong>"+clPct(ind.pers ? ind.pdj/ind.pers : 0)+"</strong></td></tr>"+
       "<tr><td>Personnes logées · indice de fréquentation</td><td class='num'>—</td><td class='num'>"+ind.pers+" · "+clDec(ind.if_)+"</td></tr>"+
       "<tr><td>Petits-déjeuners de demain matin</td><td class='num'>—</td><td class='num'>"+ind.pdj+" · "+eur(ind.caPdj)+"</td></tr>"+
       "<tr><td>Places de parking</td><td class='num'>—</td><td class='num'>"+ind.park+" · "+eur(ind.caPark)+"</td></tr>"+
       "<tr><td>Taxe de séjour collectée (hors TVA)</td><td class='num'>—</td><td class='num'>"+eur(ind.taxe)+"</td></tr>"+
       "</tbody></table>"+
+      "<div class='cl-small' style='margin-top:10px;'><p><strong>Petits-déjeuners : pourquoi les compter après la clôture.</strong> Un petit-déjeuner est servi demain matin, donc il se facture à la date de service de demain et n'entre pas dans le CA hébergement de cette nuit. Il se calcule ici, à la clôture, parce que la liste des personnes logées n'est définitive qu'après les arrivées tardives gardées, les no-show et les départs : un chiffre calculé avant peut changer. Le taux de capture (petits-déjeuners ÷ personnes logées) se lit avec le TO et le RevPAR : un TO élevé avec une capture faible signale une offre petit-déjeuner peu vendue, ou des quantités à revoir pour le buffet.</p></div>"+
       (lk.length ? "<p class='cl-small'>"+lk.length+" arrivée"+(lk.length>1?"s":"")+" tardive"+(lk.length>1?"s":"")+" gardée"+(lk.length>1?"s":"")+" : comptée"+(lk.length>1?"s":"")+" dans la clôture, mais pas encore dans le bandeau (pas de check-in). C'est pourquoi les deux colonnes diffèrent.</p>" : "")+
       (pa.length ? "<p class='cl-small'>"+pa.length+" arrivée"+(pa.length>1?"s":"")+" non traitée"+(pa.length>1?"s":"")+" : pas encore comptée"+(pa.length>1?"s":"")+", ni dans le bandeau ni dans la clôture.</p>" : "");
 
