@@ -4283,8 +4283,20 @@
       "<p class='hint' style='max-width:760px;'>Chaque cas ajoute au planning du jour ses séjours, ses chambres hors service ou sales et ses encaissements, puis crée la caisse et le ticket Z à contrôler. Le chargement remet la journée à zéro : les arrivées restées en attente passent en no-show, les séjours échus passent en check-out, et les statuts de chambres (hors service, sales) sont réinitialisés. Le bouton « Réinitialiser la simulation » rétablit le planning d'origine. Cliquez sur « Générer l'exercice » : la situation s'installe dans le PMS et remplace le cas précédent.</p>" +
       cartes + "</section>";
   }
+  /* DIAGNOSTIC TEMPORAIRE (console) : état des arrivées du jour hors cas, à chaque étape de la génération. */
+  function cloDiag(tag){
+    try {
+      var t = CONFIG.today, hors = app.reservations.filter(function(r){ return !r.cas && r.arr === t; });
+      var dehors = {}; hors.forEach(function(r){ dehors[r.status] = (dehors[r.status] || 0) + 1; });
+      var ih = app.reservations.filter(function(r){ return r.status === "encours" && r.arr <= t && r.dep >= t; }).length;
+      console.info("[diag clôture] " + tag, {jour:t, arrivéesHorsCas:hors.length, statuts:dehors,
+        checkinDuJour: hors.filter(function(r){ return r.checkinJour === t; }).length, inHouse: ih,
+        syncActif: !!(SYNC.actif && SYNC.db), syncApplique: !!SYNC.applique});
+    } catch(e){ console.info("[diag clôture] erreur " + e); }
+  }
   function kcloLoad(id){
     var c = CAS_CLO.filter(function(x){ return x.id === id; })[0]; if (!c) return;
+    cloDiag("1 avant génération");
     casClear(true);
     app.hs = {}; app.hk = {};
     var t = CONFIG.today, manque = [];
@@ -4339,7 +4351,10 @@
     refreshAll(); renderExoTickets();
     /* Publier tout de suite le planning normalisé (arrivées en in house, départs en check-out) :
        sans cela, la synchronisation de la séance peut ramener les arrivées dans leur état d'origine. */
+    cloDiag("2 après normalisation");
     try { syncPush(false); } catch(e){}
+    cloDiag("3 après publication");
+    [2000, 6000, 12000].forEach(function(ms){ setTimeout(function(){ cloDiag("4 après " + ms + " ms"); }, ms); });
     toast("Cas " + c.sheet + " chargé : séjours, encaissements et statuts de chambres à jour." + (manque.length ? " Pas assez de chambres libres pour : " + manque.join(", ") + "." : ""));
   }
 
