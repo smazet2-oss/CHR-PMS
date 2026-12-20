@@ -4291,7 +4291,8 @@
       var ih = app.reservations.filter(function(r){ return r.status === "encours" && r.arr <= t && r.dep >= t; }).length;
       console.info("[diag clôture] " + tag, {jour:t, arrivéesHorsCas:hors.length, statuts:dehors,
         checkinDuJour: hors.filter(function(r){ return r.checkinJour === t; }).length, inHouse: ih,
-        syncActif: !!(SYNC.actif && SYNC.db), syncApplique: !!SYNC.applique});
+        syncActif: !!(SYNC.actif && SYNC.db), syncApplique: !!SYNC.applique,
+        tailleOctets: JSON.stringify(app.reservations.filter(function(r){ return r.origin !== "horizon"; })).length});
     } catch(e){ console.info("[diag clôture] erreur " + e); }
   }
   function kcloLoad(id){
@@ -12944,6 +12945,7 @@
       SYNC.dernier[p.k] = val;
       SYNC.cache[SYNC.prefixe + p.k] = val; SYNC.existe[SYNC.prefixe + p.k] = true;
       SYNC.db.doc(SYNC.prefixe + p.k).set({v: JSON.parse(val), maj: Date.now()}).catch(function(err){
+        console.info("[diag clôture] écriture refusée " + p.k, err && err.code, err && err.message);
         if (err && err.code === "invalid_argument"){
           SYNC.lectureSeule = true; syncBadgeEtat();
           toast("Ce poste est en lecture seule : vos modifications ne sont pas enregistrées. Prévenez la formatrice.");
