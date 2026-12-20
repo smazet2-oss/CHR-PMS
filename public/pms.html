@@ -4288,11 +4288,14 @@
     casClear(true);
     app.hs = {}; app.hk = {};
     var t = CONFIG.today, manque = [];
-    /* Journée propre : les arrivées et départs en retard du planning d'origine sont traités comme au PMS
-       (no-show pour une arrivée jamais venue, check-out pour un séjour terminé), pour que seuls les cas comptent. */
+    /* Journée propre : hors cas, les arrivées du jour (et en attente) sont en in house, les départs du jour
+       sont en check-out. Les réservations des cas restent telles que définies, pour garder les erreurs. */
     app.reservations.forEach(function(r){
       if (r.cas) return;
-      if (r.status === "confirmee" && r.arr <= t && !(r.retardGaranti && r.arr === t)){ r.status = "noshow"; r.noshowJour = t; }
+      if (r.status === "confirmee" && r.arr <= t && !(r.retardGaranti && r.arr === t)){
+        r.checkinJour = t;
+        if (r.dep <= t){ r.status = "terminee"; r.checkoutJour = t; } else r.status = "encours";
+      }
       else if (r.status === "encours" && r.dep <= t){ r.status = "terminee"; r.checkoutJour = t; }
     });
     c.sejours.forEach(function(s, i){
