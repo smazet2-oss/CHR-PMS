@@ -4276,7 +4276,7 @@
   function kcloHtml(){
     var niveaux = ["Débutant", "Intermédiaire", "Avancé"];
     var cartes = niveaux.map(function(niv){
-      return "<h3 class='clo-niv'>Niveau " + (niveaux.indexOf(niv) + 1) + " · " + niv + "</h3>" +
+      return "<h3 class='clo-niv' id='exo-s" + ["cloD","cloI","cloA"][niveaux.indexOf(niv)] + "' tabindex='-1'>Niveau " + (niveaux.indexOf(niv) + 1) + " · " + niv + "</h3>" +
         CAS_CLO.filter(function(c){ return c.niveau === niv; }).map(kcloCard).join("");
     }).join("");
     return "<section class='panel panel-accent' style='margin-top:16px;'><h2>Clôture journalière : 12 cas (4 par niveau)</h2>" +
@@ -4609,7 +4609,15 @@
       return "<li><a href='#exo-s" + x[0] + "' data-som='" + x[0] + "'><span class='som-st" + (ok ? " ok" : "") + "' aria-label='" + (ok ? "réussi" : "pas encore réussi") + "'>" + (ok ? "✓" : x[0]) + "</span>" +
         "<span>" + x[1] + "</span><span class='exo-tag " + exoLvlCls(x[2]) + "'>" + x[2] + "</span><span class='som-dur'>" + x[3] + "</span></a></li>";
     }).join("");
-    host.innerHTML = "<div class='exo-som'><h3>Sommaire · " + nbOk + " exercice" + (nbOk > 1 ? "s" : "") + " réussi" + (nbOk > 1 ? "s" : "") + " sur " + L.length + "</h3><ol>" + lis + "</ol></div>";
+    var CLO = [["cloD", "Clôture journalière : cas 1 à 4", "Débutant", "≈ 20 min par cas"],
+               ["cloI", "Clôture journalière : cas 5 à 8", "Intermédiaire", "≈ 25 min par cas"],
+               ["cloA", "Clôture journalière : cas 9 à 12", "Avancé", "≈ 30 min par cas"]];
+    var lisClo = CLO.map(function(x){
+      return "<li><a href='#exo-s" + x[0] + "' data-som='" + x[0] + "'><span class='som-st'>·</span>" +
+        "<span>" + x[1] + "</span><span class='exo-tag " + exoLvlCls(x[2]) + "'>" + x[2] + "</span><span class='som-dur'>" + x[3] + "</span></a></li>";
+    }).join("");
+    host.innerHTML = "<div class='exo-som'><h3>Sommaire · " + nbOk + " exercice" + (nbOk > 1 ? "s" : "") + " réussi" + (nbOk > 1 ? "s" : "") + " sur " + L.length + "</h3><ol>" + lis + "</ol>" +
+      "<h3>Clôture journalière · 12 cas (4 par niveau), à générer dans le PMS</h3><ol>" + lisClo + "</ol></div>";
     Array.prototype.forEach.call(host.querySelectorAll("[data-som]"), function(a){ a.onclick = function(ev){
       ev.preventDefault();
       var art = $("exo-s" + a.getAttribute("data-som")); if (!art) return;
