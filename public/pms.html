@@ -4337,6 +4337,9 @@
     }
     app.kcloCur = id; app.casCur = null;
     refreshAll(); renderExoTickets();
+    /* Publier tout de suite le planning normalisé (arrivées en in house, départs en check-out) :
+       sans cela, la synchronisation de la séance peut ramener les arrivées dans leur état d'origine. */
+    try { syncPush(false); } catch(e){}
     toast("Cas " + c.sheet + " chargé : séjours, encaissements et statuts de chambres à jour." + (manque.length ? " Pas assez de chambres libres pour : " + manque.join(", ") + "." : ""));
   }
 
