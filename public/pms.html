@@ -4102,7 +4102,7 @@
     app.reservations = app.reservations.filter(function(r){ return !r.cas; });
     if (app.deb && app.deb.transferts) app.deb.transferts = app.deb.transferts.filter(function(x){ return !(x.ref && String(x.ref).indexOf("CAS-") === 0); });
     app.journal = app.journal.filter(function(m){ return !m.cas && !m.tz; });
-    app.casCur = null;
+    app.casCur = null; app.kcloCur = null; app.kcloPicks = null;
     if (!silent){ refreshAll(); renderExoTickets(); toast("Cas retiré : dossiers et encaissements de test supprimés."); }
   }
 
@@ -4135,6 +4135,206 @@
     app.casCur = id;
     refreshAll(); renderExoTickets();
     toast("Cas « " + c.titre + " » chargé : dossiers, caisse et main courante à jour.");
+  }
+
+  /* ---------- Clôture journalière : 12 cas (4 par niveau) ----------
+     Chaque cas ajoute au planning réel du jour ses séjours (arrivées, départs, groupe, no-show, arrivée tardive
+     garantie), met des chambres hors service ou sales, crée ses encaissements, puis fournit une caisse et un
+     ticket Z à contrôler. Les chambres sont choisies libres dans le planning, et la fiche terrain les indique. */
+  var KCLO_PAY = {ESP:"Espèces", CB:"Carte bancaire", DEB:"Débiteur"};
+  function kr2(x){ return Math.round(x * 100) / 100; }
+  function kcloBase(){
+    return [
+      {n:"Lefèvre Anne", cat:"Double", adults:2, arr:-1, dep:1, st:"encours", nightly:84, pdj:0, pay:[["CB","full"]]},
+      {n:"Girard Paul", cat:"Twin", adults:1, arr:-1, dep:0, st:"terminee", nightly:95, pdj:1, pay:[["ESP","full"]]},
+      {n:"Moreau Lina", cat:"Suite", adults:1, arr:-1, dep:0, st:"terminee", nightly:110, pdj:0, pay:[["CB","full"]]}
+    ];
+  }
+  function kcloTot(s){
+    var nuits = s.dep - s.arr;
+    return kr2(s.nightly * nuits + (s.pdj ? CONFIG.petitDej * s.adults * nuits : 0) + CONFIG.taxeSejour * s.adults * nuits);
+  }
+  function kcloPays(s){
+    var tot = kcloTot(s);
+    return (s.pay || []).map(function(p){ return [KCLO_PAY[p[0]], p[1] === "full" ? tot : p[1]]; });
+  }
+  var CAS_CLO = [
+    {id:"cj1", niveau:"Débutant", sheet:"CJ-1", titre:"Une journée sans erreur", zNum:"0501",
+     consigne:"Il est 17 h 30 et la journée est terminée. Contrôlez la caisse et le ticket Z, puis les chambres du plan : une chambre est hors service, une autre est sale.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase(),
+     erreur:"Aucune anomalie : toutes les saisies sont faites et la caisse est juste. La clôture peut être validée."},
+    {id:"cj2", niveau:"Débutant", sheet:"CJ-2", titre:"Une arrivée non traitée", zNum:"0502",
+     consigne:"Il reste une arrivée du jour à traiter avant de clôturer. Contrôlez la caisse et le ticket Z, puis vérifiez si la clôture peut être validée.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase().concat([{n:"Roux Julien", cat:"Twin", adults:1, arr:0, dep:2, st:"confirmee", nightly:90, pdj:0, pay:[]}]),
+     erreur:"Une arrivée du jour n'est pas traitée : la clôture est bloquée tant que le check-in, le no-show ou l'arrivée tardive garantie n'est pas enregistré. Traiter l'arrivée, puis contrôler la caisse."},
+    {id:"cj3", niveau:"Débutant", sheet:"CJ-3", titre:"Un départ avec un solde ouvert", zNum:"0503",
+     consigne:"Un client part aujourd'hui. Vérifiez son dossier avant le check-out, puis contrôlez la caisse et le ticket Z.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase().concat([{n:"Petit Camille", cat:"Double", adults:2, arr:-2, dep:0, st:"encours", nightly:84, pdj:0, pay:[["CB",127]]}]),
+     erreur:"Un départ n'est pas réglé : le solde ouvert doit être facturé et réglé, ou identifié, avant le check-out. Le check-out rapide par carte ne se fait qu'avec l'accord du client."},
+    {id:"cj4", niveau:"Débutant", sheet:"CJ-4", titre:"Une réservation garantie qui n'arrive pas", zNum:"0504",
+     consigne:"Une réservation garantie par carte devait arriver aujourd'hui. Le client ne s'est pas présenté. Traitez ce dossier, puis contrôlez la caisse et le ticket Z.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase().concat([{n:"Blanc Sophie", cat:"Double", adults:2, arr:0, dep:1, st:"confirmee", nightly:84, pdj:0, pay:[]}]),
+     erreur:"Le client n'est pas venu : tenter de le joindre, consulter la garantie, puis marquer le no-show. La première nuit est facturée selon l'offre. La clôture attend ce traitement."},
+    {id:"cj5", niveau:"Intermédiaire", sheet:"CJ-5", titre:"Un groupe de séminaire sur compte société", zNum:"0505",
+     consigne:"Un groupe de séminaire de quatre chambres est en séjour, facturé sur le compte de la société. Un client individuel a payé par carte. Contrôlez la caisse et le ticket Z sans compter le groupe comme un encaissement.",
+     fond:150, depot:0, sejours:[
+       {n:"Cabinet Berthelot", soc:true, cat:"Double", adults:1, arr:-1, dep:1, st:"encours", nightly:95, pdj:1, pay:[["DEB","full"]]},
+       {n:"Cabinet Berthelot", soc:true, cat:"Twin", adults:1, arr:-1, dep:1, st:"encours", nightly:95, pdj:1, pay:[["DEB","full"]]},
+       {n:"Cabinet Berthelot", soc:true, cat:"Twin", adults:1, arr:-1, dep:1, st:"encours", nightly:95, pdj:1, pay:[["DEB","full"]]},
+       {n:"Cabinet Berthelot", soc:true, cat:"Suite", adults:1, arr:-1, dep:1, st:"encours", nightly:110, pdj:1, pay:[["DEB","full"]]},
+       {n:"Morel Théo", cat:"Double", adults:2, arr:-1, dep:1, st:"encours", nightly:84, pdj:0, pay:[["CB","full"]]}],
+     erreur:"Aucune anomalie de caisse. Le groupe est sur compte débiteur : il n'entre pas dans le tiroir et ne fausse pas l'écart. Ses quatre chambres comptent dans le taux d'occupation. Les débiteurs se suivent dans l'onglet Débiteurs."},
+    {id:"cj6", niveau:"Intermédiaire", sheet:"CJ-6", titre:"Deux chambres hors service", zNum:"0506",
+     consigne:"Deux chambres sont hors service dans le plan. Calculez le taux d'occupation selon la méthode du PMS, puis selon la méthode standard, et expliquez l'écart.",
+     fond:150, depot:150, hs:2, sale:0, sejours:kcloBase(),
+     erreur:"Le PMS divise par les 42 chambres de l'hôtel, hors service comprises. La méthode standard retire les chambres hors service. Le stage doit présenter les deux méthodes et dire laquelle il retient."},
+    {id:"cj7", niveau:"Intermédiaire", sheet:"CJ-7", titre:"Le plan n'est pas à jour", zNum:"0507",
+     consigne:"Le plan affiche une chambre sale. La fiche terrain indique qu'elle a été nettoyée ce matin. Comparez le statut PMS au statut constaté avant de clôturer.",
+     fond:150, depot:150, hs:0, sale:1, terrainPropre:1, sejours:kcloBase(),
+     erreur:"Discordance PMS / terrain : la chambre doit être contrôlée puis remise en « Libre propre » dans le PMS. Une discordance non corrigée fausse le stock de chambres vendables. Ne pas clôturer avec une discordance non justifiée."},
+    {id:"cj8", niveau:"Intermédiaire", sheet:"CJ-8", titre:"La capture des petits-déjeuners", zNum:"0508",
+     consigne:"Quatre clients sont en séjour ou sont partis aujourd'hui. Calculez le taux d'occupation, le RevPAR, puis le taux de capture des petits-déjeuners de demain.",
+     fond:150, depot:150, hs:0, sale:0, sejours:[
+       {n:"Lefèvre Anne", cat:"Double", adults:2, arr:-1, dep:1, st:"encours", nightly:84, pdj:1, pay:[["CB","full"]]},
+       {n:"Girard Paul", cat:"Twin", adults:1, arr:-1, dep:0, st:"terminee", nightly:95, pdj:1, pay:[["ESP","full"]]},
+       {n:"Moreau Lina", cat:"Suite", adults:1, arr:-1, dep:1, st:"encours", nightly:110, pdj:1, pay:[["CB","full"]]},
+       {n:"Henry Émilie", cat:"Twin", adults:2, arr:-1, dep:1, st:"encours", nightly:90, pdj:1, pay:[["CB","full"]]}],
+     erreur:"Les petits-déjeuners de demain se comptent à la clôture, au jour du service, et non dans le CA de la nuit. Capture = petits-déjeuners de demain ÷ personnes logées cette nuit. Lire ce taux avec le TO et le RevPAR."},
+    {id:"cj9", niveau:"Avancé", sheet:"CJ-9", titre:"Un remboursement absent du PMS", zNum:"0509", zRemb:-35,
+     consigne:"Le ticket Z contient une ligne de remboursement. Retrouvez-la dans les dossiers : elle est peut-être absente du PMS. Ne jamais modifier le ticket Z.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase(),
+     erreur:"Le Z contient un remboursement de 35 € qui n'est pas saisi au PMS. Retrouver le dossier concerné (folio, motif, justificatif), saisir la correction selon la procédure et la justifier. Ne jamais modifier le ticket Z."},
+    {id:"cj10", niveau:"Avancé", sheet:"CJ-10", titre:"Une double saisie", zNum:"0510", zEcart:-18,
+     consigne:"Le journal carte est plus élevé que le ticket Z. Repérez le dossier dont le solde est négatif dans la Main courante.",
+     fond:150, depot:150, hs:1, sale:1, sejours:(function(){ var b = kcloBase(); b[0].pay = [["CB","full"],["CB",18]]; return b; })(),
+     erreur:"Le dossier de Mme Lefèvre affiche un trop-perçu de 18 € : le paiement a été saisi deux fois. Corriger la double saisie avec une justification. Ne jamais modifier le ticket Z, référence du terminal."},
+    {id:"cj11", niveau:"Avancé", sheet:"CJ-11", titre:"Le compte débiteur compté dans le tiroir", zNum:"0511", ecartEsp:180,
+     consigne:"Un transport a réglé 180 € sur compte débiteur. Au comptage, le tiroir contient 180 € de plus que prévu. Calculez l'écart espèces et expliquez-le.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase().concat([{n:"Transports Lemaire SARL", soc:true, cat:"Twin", adults:1, arr:-1, dep:0, st:"terminee", nightly:179, pdj:0, pay:[["DEB","full"]]}]),
+     erreur:"Le débiteur n'est pas un encaissement de caisse : il ne se compte pas dans le tiroir. L'écart de +180 € correspond exactement au montant du débiteur : il a été compté comme espèces. Corriger le comptage, pas le PMS."},
+    {id:"cj12", niveau:"Avancé", sheet:"CJ-12", titre:"L'arrivée tardive garantie", zNum:"0512",
+     consigne:"À 17 h, un client annoncé en arrivée tardive a réservé avec garantie carte, il n'est pas encore arrivé. Comparez la colonne « Bandeau » et la colonne « Clôture » de l'onglet Clôture du jour.",
+     fond:150, depot:150, hs:1, sale:1, sejours:kcloBase().concat([{n:"Simon Marc", cat:"Twin", adults:1, arr:0, dep:2, st:"confirmee", retard:true, nightly:90, pdj:0, pay:[]}]),
+     erreur:"Le bandeau ne compte que les chambres in house. La clôture ajoute l'arrivée tardive garantie aux chambres vendues de la nuit. Les deux colonnes diffèrent pour cette raison : la différence s'explique, elle ne se corrige pas."}
+  ];
+  function kcloMontants(c){
+    var esp = 0, carte = 0, deb = 0, ncb = 0;
+    c.sejours.forEach(function(s){ kcloPays(s).forEach(function(p){
+      if (p[0] === "Espèces") esp += p[1];
+      else if (p[0] === "Carte bancaire"){ carte += p[1]; ncb++; }
+      else deb += p[1];
+    }); });
+    esp = kr2(esp); carte = kr2(carte); deb = kr2(deb);
+    var theo = kr2(c.fond + esp - c.depot), compte = kr2(theo + (c.ecartEsp || 0));
+    var cb = kr2(carte + (c.zEcart || 0)), zTotal = kr2(cb + (c.zRemb || 0));
+    return {esp:esp, carte:carte, deb:deb, theo:theo, compte:compte, ecartEsp:kr2(compte - theo), cb:cb, zTotal:zTotal, ecartCB:kr2(zTotal - carte), ncb:ncb};
+  }
+  function kcloCorrige(c, m){
+    var arrs = c.sejours.filter(function(s){ return s.st === "confirmee" && s.arr === 0 && !s.retard; });
+    var late = c.sejours.filter(function(s){ return s.st === "confirmee" && s.retard; });
+    var deps = c.sejours.filter(function(s){ return s.st === "encours" && s.dep === 0; });
+    var l = [];
+    l.push("Arrivées à traiter (check-in, no-show ou arrivée tardive) : <b>" + arrs.length + "</b>.");
+    l.push("Arrivées tardives gardées, comptées dans la clôture : <b>" + late.length + "</b>.");
+    l.push("Départs à traiter : <b>" + deps.length + "</b>" + deps.map(function(s){
+      var solde = kr2(kcloTot(s) - kcloPays(s).reduce(function(x, p){ return x + p[1]; }, 0));
+      return " (" + s.n + ", solde " + eur(solde) + ")"; }).join("") + ".");
+    l.push("Chambres hors service : <b>" + (c.hs || 0) + "</b> · chambres sales : <b>" + (c.sale || 0) + "</b>" +
+      (c.terrainPropre ? " dont " + c.terrainPropre + " déjà propre sur le terrain (discordance à corriger)" : "") + ".");
+    l.push("Espèces encaissées " + eur(m.esp) + " · carte " + eur(m.carte) + " · débiteurs (hors caisse) " + eur(m.deb) + ".");
+    l.push("Espèces théoriques = fond + espèces − dépôt = " + eur(m.theo) + ". Écart espèces = " + eur(m.compte) + " − " + eur(m.theo) + " = <b>" + eur(m.ecartEsp) + "</b>.");
+    l.push("Écart carte = ticket Z " + eur(m.zTotal) + " − carte du journal " + eur(m.carte) + " = <b>" + eur(m.ecartCB) + "</b>.");
+    l.push("Taux d'occupation et RevPAR : lisez-les dans l'onglet Clôture du jour (méthode du PMS sur les 42 chambres, méthode standard hors service retirées).");
+    return "<ul>" + l.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ul><p><b>Ce qu'il fallait trouver :</b> " + c.erreur + "</p>";
+  }
+  function kcloCard(c){
+    var m = kcloMontants(c), actif = app.kcloCur === c.id, p = app.kcloPicks;
+    var lignes = "<tr><td>Carte bleue (CB)</td><td class='num'>" + m.ncb + " op.</td><td class='num'>" + eur(m.cb) + "</td></tr>" +
+      (c.zRemb ? "<tr><td>Remboursements</td><td class='num'>1 op.</td><td class='num'>" + eur(c.zRemb) + "</td></tr>" : "");
+    var recu = "<div class='tz-ticket'><div class='tz-c'><b>TERMINAL CARTE BANCAIRE</b><br>New Hôtel Europa · Terminal 01<br>Z n° " + c.zNum + "</div>" +
+      "<table class='tz-t'>" + lignes + "<tr class='tz-tot'><td><b>TOTAL NET</b></td><td></td><td class='num'><b>" + eur(m.zTotal) + "</b></td></tr></table></div>";
+    var fiche = "<table class='tz-t'>" +
+      "<tr><td>Fond de caisse à l'ouverture</td><td class='num'>" + eur(c.fond) + "</td></tr>" +
+      "<tr><td>Dépôt en banque</td><td class='num'>" + eur(c.depot) + "</td></tr>" +
+      "<tr><td>Espèces comptées dans le tiroir</td><td class='num'>" + eur(m.compte) + "</td></tr>" +
+      "<tr><td>Ticket Z du terminal (total net)</td><td class='num'>" + eur(m.zTotal) + "</td></tr></table>";
+    var terrain = "";
+    if (actif && p){
+      var bouts = [];
+      if (p.hs.length) bouts.push("chambres hors service : " + p.hs.join(", "));
+      var sales = p.sale.filter(function(n){ return p.propre.indexOf(n) < 0; });
+      if (sales.length) bouts.push("chambres sales (à blanchir) : " + sales.join(", "));
+      if (p.propre.length) bouts.push("chambre " + p.propre.join(", ") + " : sale dans le plan, mais le service des étages annonce qu'elle est propre");
+      terrain = "<p class='hint'><b>Fiche terrain :</b> " + (bouts.join(" · ") || "aucune chambre particulière") + ".</p>";
+    }
+    return "<article class='exo'>" +
+      "<div class='exo-head'><h3>" + c.niveau + " · " + c.sheet + " · " + c.titre + (actif ? " <span class='exo-tag'>chargé</span>" : "") + "</h3></div>" +
+      "<p>" + c.consigne + "</p>" + recu + fiche + terrain +
+      "<div class='actions' style='margin-top:8px;'><button type='button' class='btn btn-primary btn-sm' data-kclo='" + c.id + "'>Générer l'exercice</button></div>" +
+      "<details style='margin-top:8px;'><summary>Corrigé formateur</summary>" + kcloCorrige(c, m) + "</details></article>";
+  }
+  function kcloHtml(){
+    var niveaux = ["Débutant", "Intermédiaire", "Avancé"];
+    var cartes = niveaux.map(function(niv){
+      return "<h3 class='clo-niv'>Niveau " + (niveaux.indexOf(niv) + 1) + " · " + niv + "</h3>" +
+        CAS_CLO.filter(function(c){ return c.niveau === niv; }).map(kcloCard).join("");
+    }).join("");
+    return "<section class='panel panel-accent' style='margin-top:16px;'><h2>Clôture journalière : 12 cas (4 par niveau)</h2>" +
+      "<p class='hint' style='max-width:760px;'>Chaque cas ajoute au planning du jour ses séjours, ses chambres hors service ou sales et ses encaissements, puis crée la caisse et le ticket Z à contrôler. Le chargement remet la journée à zéro : les arrivées restées en attente passent en no-show, les séjours échus passent en check-out, et les statuts de chambres (hors service, sales) sont réinitialisés. Le bouton « Réinitialiser la simulation » rétablit le planning d'origine. Cliquez sur « Générer l'exercice » : la situation s'installe dans le PMS et remplace le cas précédent.</p>" +
+      cartes + "</section>";
+  }
+  function kcloLoad(id){
+    var c = CAS_CLO.filter(function(x){ return x.id === id; })[0]; if (!c) return;
+    casClear(true);
+    app.hs = {}; app.hk = {};
+    var t = CONFIG.today, manque = [];
+    /* Journée propre : les arrivées et départs en retard du planning d'origine sont traités comme au PMS
+       (no-show pour une arrivée jamais venue, check-out pour un séjour terminé), pour que seuls les cas comptent. */
+    app.reservations.forEach(function(r){
+      if (r.cas) return;
+      if (r.status === "confirmee" && r.arr <= t && !(r.retardGaranti && r.arr === t)){ r.status = "noshow"; r.noshowJour = t; }
+      else if (r.status === "encours" && r.dep <= t){ r.status = "terminee"; r.checkoutJour = t; }
+    });
+    c.sejours.forEach(function(s, i){
+      var arr = t + s.arr, dep = t + s.dep;
+      var ch = cloChambre(s.cat, arr, dep);
+      if (!ch){ manque.push(s.n); return; }
+      var rm = ch.n, rd = CONFIG.rooms.filter(function(x){ return x.n === rm; })[0];
+      var nuits = dep - arr, tot = kcloTot(s), pdjN = s.pdj ? s.adults * nuits : 0;
+      var r = grsMkRes({id:"CJ-" + c.id.toUpperCase() + "-" + (i + 1), key:"CJ" + c.id, room:rm, cat:rd.cat, arr:arr, dep:dep,
+        adults:s.adults, kids:0, pdj:!!s.pdj, seg:s.soc ? "Groupe / séminaire" : "Individuel", email:"", mobile:"",
+        societe:s.soc ? s.n : "", type:s.soc ? "Groupe" : "Individuel", canal:"Direct", info:""});
+      var parts = s.n.split(" ");
+      r.client = s.soc ? {civ:"", prenom:"", nom:s.n, seg:"Entreprise", email:"", mobile:"", adresse:"", ville:"", societe:s.n}
+                       : {civ:"", prenom:parts.slice(1).join(" "), nom:parts[0], seg:"Individuel", email:"", mobile:"", adresse:"", ville:"", societe:""};
+      r.tarif = {heberg:kr2(s.nightly * nuits), pdjTotal:CONFIG.petitDej * pdjN, parkTotal:0, taxe:kr2(CONFIG.taxeSejour * s.adults * nuits), total:tot, n:nuits};
+      r.pdjDays = []; for (var k = 0; k < nuits; k++) r.pdjDays.push(s.pdj ? s.adults : 0);
+      r.parkDays = r.pdjDays.map(function(){ return 0; });
+      r.adults = s.adults; r.pdj = !!s.pdj; r.park = false; r.extras = [];
+      r.status = s.st; r.origin = "cas"; r.cas = c.id; r.canal = "Direct";
+      r.unnamed = false; r.auto = false; delete r.masterId; delete r.groupeId; delete r.masterInfo;
+      r.facture = null; r.recouvrements = []; r.commentaires = []; r.paiements = [];
+      r.carteCredit = {titulaire:s.n, last4:"····", expiry:"—", type:"Cas de caisse"};
+      if (s.st === "terminee") r.checkoutJour = t;
+      if (s.st !== "confirmee") r.checkinJour = arr;
+      if (s.retard){ r.retardGaranti = true; r.commentaires.push({ts:hotelISO() + " 08:00", user:"PMS", auto:true, txt:"Arrivée tardive annoncée, garantie carte."}); }
+      kcloPays(s).forEach(function(p){
+        r.paiements.push({montant:p[1], moyen:p[0], type:"paiement", date:hotelISO(), note:"Cas " + c.sheet});
+        if (p[0] === "Débiteur"){ r.compteDeb = casCompteDeb(); debTransfer(r, p[1], r.compteDeb); }
+        app.journal.push({resId:r.id, client:s.n, room:rm, moyen:p[0], montant:p[1], kind:"encaissement", cas:c.id});
+      });
+      app.reservations.push(r);
+    });
+    var pick = CONFIG.rooms.filter(function(rm){ return !plIsHS(rm.n) && roomFreeRange(rm.n, t, t + 1, null); }).map(function(rm){ return rm.n; });
+    app.kcloPicks = {hs:[], sale:[], propre:[]};
+    for (var h = 0; h < (c.hs || 0) && pick.length; h++){ var n1 = pick.shift(); app.hs[n1] = {depuis:t}; app.kcloPicks.hs.push(n1); }
+    for (var q = 0; q < (c.sale || 0) && pick.length; q++){
+      var n2 = pick.shift(); app.hk[n2] = false; app.kcloPicks.sale.push(n2);
+      if (q < (c.terrainPropre || 0)) app.kcloPicks.propre.push(n2);
+    }
+    app.kcloCur = id; app.casCur = null;
+    refreshAll(); renderExoTickets();
+    toast("Cas " + c.sheet + " chargé : séjours, encaissements et statuts de chambres à jour." + (manque.length ? " Pas assez de chambres libres pour : " + manque.join(", ") + "." : ""));
   }
 
   function renderExoTickets(){
@@ -4179,9 +4379,10 @@
     host.innerHTML = "<section class='panel panel-accent' style='margin-top:16px;'><h2>Cas de clôture et de caisse</h2>" +
       "<p class='hint' style='max-width:760px;'>Chaque cas crée des dossiers clients (un par client, séjour terminé aujourd'hui) avec leurs paiements. Chargez un cas, puis ouvrez l'onglet Caisse et la Main courante pour retrouver les encaissements. Saisissez la fiche à l'étape 5 de la clôture, et cherchez l'erreur dans les dossiers si l'écart ne tombe pas juste. Le corrigé est réservé au formateur.</p>" +
       cards +
-      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoCasClear'>Retirer le cas chargé</button></div></section>" + cloHtml();
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' id='exoCasClear'>Retirer le cas chargé</button></div></section>" + kcloHtml() + cloHtml();
     host.querySelectorAll("[data-cas]").forEach(function(b){ b.onclick = function(){ casLoad(b.getAttribute("data-cas")); }; });
     host.querySelectorAll("[data-clo]").forEach(function(b){ b.onclick = function(){ cloLoad(b.getAttribute("data-clo")); }; });
+    host.querySelectorAll("[data-kclo]").forEach(function(b){ b.onclick = function(){ kcloLoad(b.getAttribute("data-kclo")); }; });
     host.querySelectorAll("[data-clo-ouvrir]").forEach(function(b){ b.onclick = function(){ showMainTab("cloture"); }; });
     $("exoCasClear").onclick = function(){ casClear(false); };
   }
