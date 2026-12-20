@@ -4283,21 +4283,8 @@
       "<p class='hint' style='max-width:760px;'>Chaque cas ajoute au planning du jour ses séjours, ses chambres hors service ou sales et ses encaissements, puis crée la caisse et le ticket Z à contrôler. Le chargement remet la journée à zéro : les arrivées restées en attente passent en no-show, les séjours échus passent en check-out, et les statuts de chambres (hors service, sales) sont réinitialisés. Le bouton « Réinitialiser la simulation » rétablit le planning d'origine. Cliquez sur « Générer l'exercice » : la situation s'installe dans le PMS et remplace le cas précédent.</p>" +
       cartes + "</section>";
   }
-  /* DIAGNOSTIC TEMPORAIRE (console) : état des arrivées du jour hors cas, à chaque étape de la génération. */
-  function cloDiag(tag){
-    try {
-      var t = CONFIG.today, hors = app.reservations.filter(function(r){ return !r.cas && r.arr === t; });
-      var dehors = {}; hors.forEach(function(r){ dehors[r.status] = (dehors[r.status] || 0) + 1; });
-      var ih = app.reservations.filter(function(r){ return r.status === "encours" && r.arr <= t && r.dep >= t; }).length;
-      console.info("[diag clôture] " + tag, {jour:t, arrivéesHorsCas:hors.length, statuts:dehors,
-        checkinDuJour: hors.filter(function(r){ return r.checkinJour === t; }).length, inHouse: ih,
-        syncActif: !!(SYNC.actif && SYNC.db), syncApplique: !!SYNC.applique,
-        tailleOctets: JSON.stringify(app.reservations.filter(function(r){ return r.origin !== "horizon"; })).length});
-    } catch(e){ console.info("[diag clôture] erreur " + e); }
-  }
   function kcloLoad(id){
     var c = CAS_CLO.filter(function(x){ return x.id === id; })[0]; if (!c) return;
-    cloDiag("1 avant génération");
     casClear(true);
     app.hs = {}; app.hk = {};
     var t = CONFIG.today, manque = [];
@@ -4349,13 +4336,11 @@
       if (q < (c.terrainPropre || 0)) app.kcloPicks.propre.push(n2);
     }
     app.kcloCur = id; app.casCur = null;
+    /* Le planning généré reste en place pendant 30 s : une ancienne copie du serveur ne doit pas le défaire. */
+    SYNC.clotureGele = Date.now() + 30000;
     refreshAll(); renderExoTickets();
-    /* Publier tout de suite le planning normalisé (arrivées en in house, départs en check-out) :
-       sans cela, la synchronisation de la séance peut ramener les arrivées dans leur état d'origine. */
-    cloDiag("2 après normalisation");
+    /* Publier tout de suite le planning normalisé (arrivées en in house, départs en check-out). */
     try { syncPush(false); } catch(e){}
-    cloDiag("3 après publication");
-    [2000, 6000, 12000].forEach(function(ms){ setTimeout(function(){ cloDiag("4 après " + ms + " ms"); }, ms); });
     toast("Cas " + c.sheet + " chargé : séjours, encaissements et statuts de chambres à jour." + (manque.length ? " Pas assez de chambres libres pour : " + manque.join(", ") + "." : ""));
   }
 
@@ -12944,11 +12929,20 @@
       if (!forcer && SYNC.dernier[p.k] === val) return;
       SYNC.dernier[p.k] = val;
       SYNC.cache[SYNC.prefixe + p.k] = val; SYNC.existe[SYNC.prefixe + p.k] = true;
-      SYNC.db.doc(SYNC.prefixe + p.k).set({v: JSON.parse(val), maj: Date.now()}).catch(function(err){
-        console.info("[diag clôture] écriture refusée " + p.k, err && err.code, err && err.message);
+      SYNC.db.doc(SYNC.prefixe + p.k).set({v: JSON.parse(val), maj: Date.now()}).then(function(){
+        SYNC.nbReprises = 0;
+      }).catch(function(err){
         if (err && err.code === "invalid_argument"){
           SYNC.lectureSeule = true; syncBadgeEtat();
           toast("Ce poste est en lecture seule : vos modifications ne sont pas enregistrées. Prévenez la formatrice.");
+          return;
+        }
+        /* Écriture refusée par le serveur : on la reprendra (sans défaire l'état local) jusqu'à 5 fois. */
+        SYNC.dernier[p.k] = undefined;
+        SYNC.nbReprises = (SYNC.nbReprises || 0) + 1;
+        if (SYNC.nbReprises <= 5){
+          clearTimeout(SYNC.reprise);
+          SYNC.reprise = setTimeout(function(){ syncPush(false); }, 2500);
         }
       });
     });
@@ -13065,6 +13059,7 @@
         if (prefixe === "session/" && json == null){ amorcerSiVide(recusSession); return; }
         if (prefixe !== "session/" && p.k === "mode" && (json == null || (d.v && d.v.m === "__vide"))){ examGenerer(prefixe); return; }
         if (json == null || json === SYNC.dernier[p.k]) return;
+        if (p.k === "reservations" && SYNC.clotureGele && Date.now() < SYNC.clotureGele) return;
         if (prefixe !== "session/" && SYNC.cache[prefixe + "mode"] && JSON.parse(SYNC.cache[prefixe + "mode"]).m === "__vide") return;
         syncApply(p, JSON.parse(json), json);
       }, function(err){ if (err && err.code === "revoked"){ SYNC.actif = false; syncBadgeEtat(); } });
