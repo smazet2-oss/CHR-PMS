@@ -9,6 +9,38 @@
 .bar-bar10{border-left:4px solid #2e86c1}.bar-bar20{border-left:4px solid #8e44ad}.bar-snack{border-left:4px solid #d68910}.bar-boutique{border-left:4px solid #17a589}
 .bar-ticket{position:sticky;top:8px;margin:0}
 .bar-ticket h3{margin:0 0 8px}
+/* ---- E-réputation ---- */
+.av-ana{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:16px;margin:0 0 14px}
+@media (max-width:980px){.av-ana{grid-template-columns:1fr}}
+.av-ana h3{font-size:13px;margin:0 0 6px}
+.av-ana ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6}
+.av-plat{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:var(--pc);border-radius:5px;padding:2px 7px}
+.av-filtres{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+.av-filtres select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.av-card{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;background:var(--surface)}
+.av-card.av-pos{border-left-color:var(--good)}.av-card.av-neu{border-left-color:var(--warn)}.av-card.av-neg{border-left-color:var(--bad)}
+.av-card header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.av-meta{margin-left:auto;font-size:12px;color:var(--ink-soft)}
+.av-card h4{margin:8px 0 2px;font-size:14px}
+.av-txt{margin:6px 0 8px;font-size:14px;line-height:1.5}
+.av-stars{color:#E0A100;letter-spacing:1px}.av-stars span{color:var(--surface-3)}
+.av-rep{background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.av-rep-h{font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.av-proj{border:1px dashed var(--info-line)}
+.av-note{margin-top:8px;font-size:13px;background:var(--info-bg);color:var(--info);border-radius:6px;padding:6px 9px}
+.av-edit{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:6px}
+@media (max-width:900px){.av-edit{grid-template-columns:1fr}}
+.av-edit textarea,.av-card textarea{width:100%;font:inherit;font-size:13.5px;line-height:1.5}
+.av-grille{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;align-self:start}
+.av-grille h4{margin:0 0 6px;font-size:13px}
+.av-grille ul{list-style:none;margin:0;padding:0}
+.av-grille li{padding:3px 0}.av-grille li.ok{color:var(--good)}.av-grille li.ko{color:var(--bad)}
+.av-grille small{display:block;color:var(--ink-soft);margin-left:16px}
+.av-add{border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.av-add h3{margin:0 0 8px;font-size:14px}
+.av-add-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.av-add input,.av-add select,.av-add textarea{width:100%;font:inherit}
+.av-tab td,.av-tab th{padding:5px 6px}
 /* ---- Plan de secours ---- */
 .sc-head{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
 .sc-timer{font-size:22px;font-weight:700;color:var(--bad);padding:0 8px}
@@ -1539,6 +1571,7 @@
     <li class="tab" data-tab="devis" type="button">📄 Devis express <span class="count num" id="devisCount">(0)</span></li>
     <li class="tab-sub" aria-hidden="true">Clientèle</li>
     <li class="tab" data-tab="clients" type="button">👤 Fichier clients <span class="count num" id="cliCount">(0)</span></li>
+    <li class="tab" data-tab="ereput" type="button">⭐ E-réputation <span class="count num" id="avCount">(0)</span></li>
     <li class="tab-cat" aria-hidden="true">Revenue management</li>
     <li class="tab-sub" aria-hidden="true">Yield</li>
     <li class="tab" data-tab="tarifs" type="button">💶 Tarifs &amp; disponibilité</li>
@@ -1748,6 +1781,14 @@
   </div>
 
   <!-- ============ PLAN DE SECOURS ============ -->
+  <div id="view-ereput" hidden>
+    <section class="panel panel-accent">
+      <h2>E-réputation · avis clients</h2>
+      <p class="hint" style="max-width:860px;">Les avis publiés sur Google, Booking.com, Tripadvisor et Expedia. Répondez directement aux avis positifs ; un avis négatif se transmet au responsable avec un projet de réponse, qu'il valide avant publication. La relecture à droite de la réponse vérifie les points attendus pendant que vous écrivez. Une réponse est publique : elle s'adresse au client et à tous les futurs lecteurs.</p>
+      <div id="avBox"></div>
+    </section>
+  </div>
+
   <div id="view-secu" hidden>
     <section class="panel panel-accent">
       <h2>Plan de secours · incendie et évacuation</h2>
@@ -3658,7 +3699,7 @@
   function showView(name){
     app.view = name;
     try { renderCrumb(name); } catch(e){}
-    ["planning","list","checkout","debiteurs","caisse","devis","clients","inhouse","groupes","tarifs","exercices","journal","cloture","mc","recherche","editions","new","detail","bar","secu","hotel","epreuve"].forEach(function(v){ $("view-"+v).hidden = (v!==name); });
+    ["planning","list","checkout","debiteurs","caisse","devis","clients","inhouse","groupes","tarifs","exercices","journal","cloture","mc","recherche","editions","new","detail","bar","secu","hotel","epreuve","ereput"].forEach(function(v){ $("view-"+v).hidden = (v!==name); });
     Array.prototype.forEach.call($("mainTabs").children, function(li){
       if (!li.dataset.tab) return;
       var on = li.dataset.tab===name || (li.dataset.also || "").split(" ").indexOf(name) >= 0;
@@ -3691,6 +3732,7 @@
     else if (name==="hotel") renderHotel();
     else if (name==="epreuve") renderEpreuve();
     else if (name==="secu") renderSecu();
+    else if (name==="ereput") renderEreput();
     else if (name==="journal") renderJournal();
     else if (name==="devis"){ renderDevis(); renderDvRooms(); }
     else if (name==="clients"){ renderGuests(); renderGuestSheet(); }
@@ -8937,6 +8979,249 @@
     lg.addEventListener("click", allerArrivees);
     lg.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); allerArrivees(); } });
   })();
+  /* ======================= E-RÉPUTATION =======================
+     Avis clients fictifs du New Hôtel Europa sur Google, Booking.com, Tripadvisor et Expedia.
+     REAC RHH, CP6 « Contribuer au suivi de l'e-réputation » : les avis positifs reçoivent une réponse
+     directe, les avis négatifs sont transmis au responsable avec un projet de réponse. Le tableau de bord
+     suit la note, le taux et le délai de réponse ; la grille relit la réponse pendant la frappe. */
+  var AV_PLAT = {
+    google:{n:"Google", max:5, c:"#4285F4"},
+    booking:{n:"Booking.com", max:10, c:"#003580"},
+    tripadvisor:{n:"Tripadvisor", max:5, c:"#00AA6C"},
+    expedia:{n:"Expedia", max:10, c:"#B8860B"}
+  };
+  var AV_SEED = [
+    {plat:"google", note:5, off:1, auteur:"Sophie M.", lang:"fr", sejour:"Couple", titre:"Séjour parfait",
+     texte:"Séjour parfait ! Accueil chaleureux à la réception, chambre impeccable et la piscine était un vrai plus. Le petit-déjeuner buffet est copieux. Nous reviendrons !",
+     plus:["Accueil","Piscine","Petit-déjeuner"], moins:[], cles:["piscine","petit-déjeuner","petit déjeuner","accueil","chambre"]},
+    {plat:"booking", note:9.2, off:2, auteur:"Thomas", lang:"fr", sejour:"Affaires", titre:"Très bon rapport qualité-prix",
+     texte:"Très bon rapport qualité-prix pour un déplacement professionnel. Wi-Fi rapide, garage pratique en centre-ville. Seul bémol : la pression de la douche un peu faible.",
+     plus:["Wi-Fi","Garage"], moins:["Équipement de la chambre"], cles:["wi-fi","wifi","garage","douche","déplacement"], plainte:true},
+    {plat:"tripadvisor", note:2, off:1, auteur:"Marc_63", lang:"fr", sejour:"Seul", titre:"Nuit gâchée par le bruit",
+     texte:"Nuit gâchée par le bruit. Les voisins ont fait la fête jusqu'à 2 h du matin. J'ai appelé la réception deux fois et rien n'a changé. Pour ce prix, je m'attendais à mieux.",
+     plus:[], moins:["Bruit","Réactivité"], cles:["bruit","voisins","2 h","nuit","appel"]},
+    {plat:"google", note:1, off:3, auteur:"Karine L.", lang:"fr", sejour:"Famille", titre:"",
+     texte:"Petit-déjeuner facturé alors que nous ne l'avons pas pris ! Le réceptionniste a refusé de l'enlever de la note. Scandaleux, je déconseille cet hôtel.",
+     plus:[], moins:["Facturation"], cles:["petit-déjeuner","petit déjeuner","factur","note"]},
+    {plat:"booking", note:4, off:2, auteur:"James", lang:"en", sejour:"Couple", titre:"Long wait at check-in",
+     texte:"The room was not ready when we arrived at 2:30 pm and we had to wait 45 minutes in the lobby. Staff were polite but nobody offered us a drink. The bed was comfortable though.",
+     plus:["Literie"], moins:["Attente à l'arrivée"], cles:["wait","room","lobby","bed","check-in","drink"]},
+    {plat:"expedia", note:10, off:4, auteur:"Olivia B.", lang:"en", sejour:"Famille", titre:"Lovely family stay",
+     texte:"Lovely family stay! The kids loved the pool and the staff at the front desk gave us great tips for visiting the Puy de Dôme. Breakfast was excellent.",
+     plus:["Piscine","Accueil","Petit-déjeuner"], moins:[], cles:["pool","kids","puy de dôme","breakfast","tips"]},
+    {plat:"tripadvisor", note:3, off:5, auteur:"Voyageur0412", lang:"fr", sejour:"Affaires", titre:"Correct, sans plus",
+     texte:"Hôtel correct, bien situé. La chambre est propre mais la décoration date un peu. Le restaurant Les Grisettes est bon, mais le service était lent.",
+     plus:["Emplacement","Propreté"], moins:["Décoration","Restaurant (service)"], cles:["décoration","restaurant","grisettes","service","situé"], plainte:true,
+     rep:{txt:"Bonjour,\n\nMerci d'avoir pris le temps de partager votre avis. Nous sommes ravis que l'emplacement et la propreté de la chambre vous aient plu. Vos remarques sur la décoration et sur l'attente au restaurant Les Grisettes ont été transmises à la direction et à l'équipe de salle : nous en tenons compte pour nos prochains travaux et pour l'organisation du service.\n\nNous espérons avoir le plaisir de vous accueillir à nouveau lors d'un prochain déplacement.\n\nCordialement,\nL'équipe de réception du New Hôtel Europa", off:4, par:"Réception (exemple)"}},
+    {plat:"google", note:2, off:2, auteur:"Nadia K.", lang:"fr", sejour:"Seul", titre:"",
+     texte:"Garage complet à mon arrivée à 21 h alors que j'avais réservé une place ! J'ai dû me garer dans la rue. Personne ne m'avait prévenue.",
+     plus:[], moins:["Garage"], cles:["garage","place","réserv","stationn","parking"]},
+    {plat:"booking", note:8.8, off:6, auteur:"Élodie", lang:"fr", sejour:"Couple", titre:"Super séjour",
+     texte:"Super séjour, chambre calme côté cour, literie excellente. Merci à Julie à la réception pour sa gentillesse.",
+     plus:["Calme","Literie","Accueil"], moins:[], cles:["calme","literie","julie","gentillesse","cour"]},
+    {plat:"google", note:1, off:1, auteur:"Anonyme", lang:"fr", sejour:"", titre:"",
+     texte:"Nul. Hôtel à fuir.", plus:[], moins:["Avis sans détail"], cles:[], vague:true},
+    {plat:"tripadvisor", note:5, off:7, auteur:"Hans W.", lang:"en", sejour:"Affaires", titre:"Perfect for business",
+     texte:"Excellent location, very clean room and fast Wi-Fi. Perfect for my business trip. The bar Le Grand Bleu is a nice place to relax after work.",
+     plus:["Emplacement","Propreté","Wi-Fi","Bar"], moins:[], cles:["location","clean","wi-fi","wifi","bar","grand bleu","business"],
+     rep:{txt:"Dear Hans,\n\nThank you for your kind review. We are delighted that you enjoyed the location, the clean room and a relaxing moment at Le Grand Bleu after work.\n\nWe look forward to welcoming you back on your next business trip to Clermont-Ferrand.\n\nKind regards,\nThe front desk team, New Hôtel Europa", off:6, par:"Réception (exemple)"}},
+    {plat:"expedia", note:6, off:3, auteur:"Laura P.", lang:"fr", sejour:"Famille", titre:"Accueil adorable, chambre petite",
+     texte:"Chambre un peu petite pour quatre. Par contre, le personnel a été aux petits soins avec notre bébé : le lit parapluie était installé avant notre arrivée.",
+     plus:["Accueil"], moins:["Taille de la chambre"], cles:["petite","bébé","lit","quatre","personnel"], plainte:true},
+    {plat:"google", note:4, off:0, auteur:"Pierre D.", lang:"fr", sejour:"Affaires", titre:"",
+     texte:"Bon hôtel, accueil professionnel. Dommage que la taxe de séjour ne soit pas indiquée dans le prix affiché sur le site.",
+     plus:["Accueil"], moins:["Information tarifaire"], cles:["taxe de séjour","taxe","prix","site","accueil"], plainte:true},
+    {plat:"booking", note:3, off:0, auteur:"Mohamed A.", lang:"fr", sejour:"Affaires", titre:"Chauffage en panne",
+     texte:"Chauffage en panne dans la chambre. On m'a apporté un radiateur d'appoint seulement à 23 h, après deux appels à la réception. Inacceptable en décembre.",
+     plus:[], moins:["Maintenance","Réactivité"], cles:["chauffage","radiateur","panne","appel","23 h"]}
+  ];
+  var avState = {f:"todo", plat:"", open:null, drafts:{}, notes:{}, retours:{}, add:false};
+  function avEsc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function avNorm(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function avData(){
+    if (!app.avis || !app.avis.list){
+      app.avis = {seq:AV_SEED.length + 1, list:AV_SEED.map(function(s, i){
+        var a = {}; for (var k in s) if (k !== "off" && k !== "rep") a[k] = s[k];
+        a.id = "AV" + String(i + 1).padStart(3, "0"); a.jour = CONFIG.today - s.off; a.statut = "todo";
+        if (s.rep){ a.statut = "publie"; a.reponse = s.rep.txt; a.repJour = CONFIG.today - s.rep.off; a.repPar = s.rep.par; a.exemple = true; }
+        return a; })};
+    }
+    return app.avis;
+  }
+  function avNote5(a){ var m = (AV_PLAT[a.plat] || {}).max || 5; return m === 10 ? a.note / 2 : a.note; }
+  function avSens(a){ var n = avNote5(a); return n <= 2 ? "neg" : (n < 4 || a.plainte) ? "neu" : "pos"; }
+  function avNoteTxt(a){ var m = (AV_PLAT[a.plat] || {}).max || 5; return (m === 10 ? a.note.toFixed(1).replace(".", ",") : a.note) + "/" + m; }
+  function avStars(a){ var n = Math.round(avNote5(a)); return "<span class='av-stars' aria-label='" + avNote5(a).toFixed(1).replace(".", ",") + " sur 5'>" + "★★★★★".slice(0, n) + "<span>" + "★★★★★".slice(n) + "</span></span>"; }
+  function avQuand(j){ var d = CONFIG.today - j; return (CONFIG.dateLabels[j] || "") + " · " + (d <= 0 ? "aujourd'hui" : d === 1 ? "hier" : "il y a " + d + " jours"); }
+  function avPrenom(a){ var p = String(a.auteur || "").split(/\s+/)[0].replace(/[^A-Za-zÀ-ÿ'-]/g, ""); return /\d|_/.test(a.auteur) || /^anonyme$/i.test(a.auteur) ? "" : p; }
+
+  /* Grille de relecture : chaque critère est vérifié sur le texte tapé ; ceux qui ne s'appliquent pas à cet avis sont ignorés. */
+  function avGrille(a, txt){
+    var t = avNorm(txt), sens = avSens(a), en = a.lang === "en", out = [];
+    var mots = (txt.trim().match(/\S+/g) || []).length, fin = avNorm(txt.slice(-160));
+    function c(ok, lbl, aide){ out.push({ok:!!ok, lbl:lbl, aide:aide}); }
+    var pn = avPrenom(a);
+    if (pn) c(t.indexOf(avNorm(pn)) >= 0, "Le client est appelé par son nom", "Reprenez « " + pn + " » dans la formule d'appel.");
+    else c(/\b(bonjour|madame|monsieur|dear|hello)\b/.test(t), "Formule d'appel", "Commencez par « Bonjour, » (le nom n'est pas connu).");
+    c(/merci|remerci|thank/.test(t), "Remerciement pour l'avis", en ? "« Thank you for your review »" : "« Merci d'avoir pris le temps… »");
+    if (a.vague) c(/contact|joindre|ecrire|e-mail|email|mail|telephon|echanger/.test(t), "Invitation à prendre contact", "L'avis ne dit rien : proposez d'en parler par e-mail ou par téléphone, sans polémique.");
+    else c((a.cles || []).some(function(k){ return t.indexOf(avNorm(k)) >= 0; }), "Un point précis de l'avis est repris", "Reprenez un détail cité par le client (" + (a.cles || []).slice(0, 3).join(", ") + "…) : la réponse montre qu'elle a été lue.");
+    if (sens !== "pos"){
+      c(/desole|excus|regret|sorry|apolog/.test(t), "Excuses pour le désagrément", en ? "« We are sorry that… »" : "« Nous sommes désolés que… »");
+      c(/transmis|equipe|service technique|maintenance|verifi|mesure|amelior|rembours|geste|veill|action|corrig|look into|improv|ensure|team|refund|passed on|shared/.test(t), "Une action ou une solution est annoncée", "Dites ce qui est fait : remarque transmise, vérification, mesure prise.");
+    }
+    c(/revoir|nouveau|prochain|bientot|welcome you back|look forward|next stay|next visit|see you/.test(t), "Invitation à revenir", en ? "« We look forward to welcoming you back »" : "« Au plaisir de vous accueillir à nouveau »");
+    c(/reception|direction|directeur|directrice|responsable|manager|front desk|equipe|team/.test(fin), "Signature (nom ou fonction, hôtel)", "Terminez par une signature : « L'équipe de réception », un prénom et une fonction.");
+    c(en ? /\b(the|we|you|your|thank)\b/.test(t) && !/\b(nous|vous|votre|merci)\b/.test(t) : /\b(nous|vous|votre)\b/.test(t), "Réponse dans la langue de l'avis", en ? "Le client a écrit en anglais : répondez en anglais." : "Répondez en français.");
+    c(!/(chambre|room)\s*(n\s*°?\s*|no\.?\s*|numero\s*)?\d{2,3}\b/.test(t) && !/\b0\d([ .]?\d\d){4}\b/.test(t), "Aucune donnée personnelle (n° de chambre, téléphone du client…)", "Un avis est public : ne citez ni numéro de chambre, ni coordonnées, ni détail de facture.");
+    c(!/(faux avis|mensong|menteur|vous auriez du|votre faute|n'importe quoi|you should have)/.test(t) && !/!!|[A-ZÉÈ]{6,}/.test(txt), "Ton courtois, sans reproche au client", "Pas de reproche, pas de majuscules ni de « !! » : on répond pour tous les futurs lecteurs.");
+    c(!/\[[^\]]*\]/.test(txt), "Aucun [crochet] de la trame oublié", "Remplacez les passages entre crochets.");
+    c(mots >= 30 && mots <= 180, "Longueur adaptée (30 à 180 mots)", "Actuellement " + mots + " mots.");
+    return out;
+  }
+  function avTrame(a){
+    var pn = avPrenom(a), h = CONFIG.hotel, sens = avSens(a);
+    if (a.lang === "en") return (pn ? "Dear " + pn + "," : "Hello,") + "\n\nThank you for taking the time to share your review" + (sens === "pos" ? ". We are delighted that you enjoyed [point précis]." : ". We are sorry that [point précis]. [Action : what has been done]") + "\n\n[Phrase personnalisée]\n\nWe look forward to welcoming you back at " + h + ".\n\nKind regards,\n[Prénom], front desk team";
+    return "Bonjour" + (pn ? " " + pn : "") + ",\n\nMerci d'avoir pris le temps de partager votre avis" + (sens === "pos" ? ". Nous sommes ravis que [point précis] vous ait plu." : ". Nous sommes désolés que [point précis]. [Action : ce qui a été fait ou transmis]") + "\n\n[Phrase personnalisée]\n\nAu plaisir de vous accueillir à nouveau au " + h + ".\n\nCordialement,\n[Prénom], équipe de réception";
+  }
+  function avStats(){
+    var L = avData().list, rep = L.filter(function(a){ return a.statut === "publie"; });
+    var moy = L.length ? L.reduce(function(s, a){ return s + avNote5(a); }, 0) / L.length : 0;
+    var del = rep.filter(function(a){ return typeof a.repJour === "number"; }).map(function(a){ return Math.max(0, a.repJour - a.jour); });
+    return {n:L.length, moy:moy, todo:L.filter(function(a){ return a.statut === "todo"; }).length, trans:L.filter(function(a){ return a.statut === "transmis"; }).length,
+      taux:L.length ? rep.length / L.length : 0, delai:del.length ? del.reduce(function(s, x){ return s + x; }, 0) / del.length : null,
+      pos:L.filter(function(a){ return avSens(a) === "pos"; }).length, neg:L.filter(function(a){ return avSens(a) === "neg"; }).length};
+  }
+  function avCountMaj(){ var el = $("avCount"); if (el) try { var s = avStats(); el.textContent = "(" + (s.todo + s.trans) + ")"; } catch(e){} }
+  function avFmt(x, d){ return x.toFixed(d).replace(".", ","); }
+
+  function renderEreput(){
+    var box = $("avBox"); if (!box) return;
+    var D = avData(), S = avStats(), F = estFormatrice();
+    var kpis = "<div class='kpis'>" +
+      "<div class='kpi kpi-accent'><div class='kpi-lbl'>Note moyenne</div><div class='kpi-val'>" + avFmt(S.moy, 1) + "<small>/5</small></div><div class='kpi-sub'>" + S.n + " avis, toutes plateformes</div></div>" +
+      "<div class='kpi kpi-warn'><div class='kpi-lbl'>À traiter</div><div class='kpi-val'>" + S.todo + "</div><div class='kpi-sub'>sans réponse</div></div>" +
+      "<div class='kpi kpi-info'><div class='kpi-lbl'>Chez le responsable</div><div class='kpi-val'>" + S.trans + "</div><div class='kpi-sub'>avis négatifs transmis</div></div>" +
+      "<div class='kpi kpi-good'><div class='kpi-lbl'>Taux de réponse</div><div class='kpi-val'>" + Math.round(S.taux * 100) + " %</div><div class='kpi-bar'><span style='width:" + Math.round(S.taux * 100) + "%'></span></div></div>" +
+      "<div class='kpi'><div class='kpi-lbl'>Délai moyen</div><div class='kpi-val'>" + (S.delai == null ? "—" : avFmt(S.delai, 1) + " j") + "</div><div class='kpi-sub'>entre l'avis et la réponse</div></div>" +
+      "<div class='kpi'><div class='kpi-lbl'>Positifs / négatifs</div><div class='kpi-val'>" + S.pos + " / " + S.neg + "</div><div class='kpi-sub'>sur 5 : ≥ 4 / ≤ 2</div></div></div>";
+    var plats = "<table class='av-tab'><thead><tr><th>Plateforme</th><th>Avis</th><th>Note moyenne</th><th>Répondus</th></tr></thead><tbody>" +
+      Object.keys(AV_PLAT).map(function(p){
+        var L = D.list.filter(function(a){ return a.plat === p; }); if (!L.length) return "";
+        var m = L.reduce(function(s, a){ return s + a.note; }, 0) / L.length;
+        return "<tr><td><span class='av-plat' style='--pc:" + AV_PLAT[p].c + "'>" + AV_PLAT[p].n + "</span></td><td class='num'>" + L.length + "</td><td class='num'>" + avFmt(m, 1) + "/" + AV_PLAT[p].max + "</td><td class='num'>" + L.filter(function(a){ return a.statut === "publie"; }).length + "/" + L.length + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    var th = {fort:{}, faible:{}};
+    D.list.forEach(function(a){
+      var plus = a.plus || (avSens(a) === "pos" ? a.themes : []) || [], moins = a.moins || (avSens(a) !== "pos" ? a.themes : []) || [];
+      plus.forEach(function(t){ th.fort[t] = (th.fort[t] || 0) + 1; }); moins.forEach(function(t){ th.faible[t] = (th.faible[t] || 0) + 1; }); });
+    function thList(o){ var k = Object.keys(o).sort(function(x, y){ return o[y] - o[x]; }); return k.length ? k.map(function(t){ return "<li>" + avEsc(t) + " <b class='num'>× " + o[t] + "</b></li>"; }).join("") : "<li class='hint'>—</li>"; }
+    var analyse = "<div class='av-ana'><div><h3>Plateformes</h3>" + plats + "</div><div><h3>👍 Points forts cités</h3><ul>" + thList(th.fort) + "</ul></div><div><h3>🛠️ Points à améliorer</h3><ul>" + thList(th.faible) + "</ul><p class='hint' style='margin:6px 0 0'>À remonter en réunion de service : un même sujet qui revient appelle une action durable.</p></div></div>";
+    var filtres = [["todo","À traiter"],["transmis","Chez le responsable"],["publie","Répondus"],["tous","Tous"]].map(function(f){
+      return "<button type='button' class='btn btn-sm " + (avState.f === f[0] ? "btn-primary" : "btn-ghost") + "' data-av-f='" + f[0] + "'>" + f[1] + "</button>"; }).join("") +
+      "<select id='avPlat' aria-label='Plateforme'><option value=''>Toutes les plateformes</option>" + Object.keys(AV_PLAT).map(function(p){ return "<option value='" + p + "'" + (avState.plat === p ? " selected" : "") + ">" + AV_PLAT[p].n + "</option>"; }).join("") + "</select>" +
+      (F ? "<span style='margin-left:auto;display:flex;gap:6px'><button type='button' class='btn btn-ghost btn-sm' id='avAddBtn'>➕ Ajouter un avis</button><button type='button' class='btn btn-ghost btn-sm' id='avRaz'>↺ Avis d'origine</button></span>" : "");
+    var L = D.list.filter(function(a){ return (avState.f === "tous" || a.statut === avState.f) && (!avState.plat || a.plat === avState.plat); })
+      .sort(function(x, y){ return y.jour - x.jour || (avNote5(x) - avNote5(y)); });
+    var cartes = L.length ? L.map(avCarte).join("") : "<p class='hint'>Aucun avis dans cette liste.</p>";
+    box.innerHTML = kpis + analyse + (F && avState.add ? avFormAjout() : "") + "<div class='av-filtres'>" + filtres + "</div>" + cartes;
+    avCountMaj();
+  }
+  function avCarte(a){
+    var P = AV_PLAT[a.plat] || {n:a.plat, c:"#888"}, sens = avSens(a), F = estFormatrice(), open = avState.open === a.id;
+    var badge = {todo:"<span class='chip chip-warn'>À traiter</span>", transmis:"<span class='chip chip-accent'>Transmis au responsable</span>", publie:"<span class='chip chip-good'>Réponse publiée</span>"}[a.statut] || "";
+    var sensChip = sens === "neg" ? "<span class='chip chip-bad'>Négatif</span>" : sens === "neu" ? "<span class='chip chip-muted'>Mitigé</span>" : "<span class='chip chip-good'>Positif</span>";
+    var h = "<article class='av-card av-" + sens + "' id='av-" + a.id + "'><header><span class='av-plat' style='--pc:" + P.c + "'>" + P.n + "</span> " + avStars(a) + " <b class='num'>" + avNoteTxt(a) + "</b> " + sensChip + " " + badge +
+      "<span class='av-meta'>" + avEsc(a.auteur) + (a.sejour ? " · " + avEsc(a.sejour) : "") + (a.lang === "en" ? " · 🇬🇧 anglais" : "") + " · " + avQuand(a.jour) + "</span></header>" +
+      (a.titre ? "<h4>« " + avEsc(a.titre) + " »</h4>" : "") + "<p class='av-txt'>" + avEsc(a.texte) + "</p>";
+    if (a.statut === "publie"){
+      h += "<div class='av-rep'><div class='av-rep-h'>Réponse de l'établissement" + (a.repPar ? " · " + avEsc(a.repPar) : "") + (typeof a.repJour === "number" ? " · " + avQuand(a.repJour) : "") + (a.valide ? " · validée par le responsable" : "") + "</div>" + avEsc(a.reponse).replace(/\n/g, "<br>") + "</div>";
+      if (F && !a.exemple) h += "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' data-av-reouvrir='" + a.id + "'>Retirer la réponse (correction)</button></div>";
+      return h + "</article>";
+    }
+    if (a.statut === "transmis"){
+      h += "<div class='av-rep av-proj'><div class='av-rep-h'>Projet de réponse transmis" + (a.transPar ? " par " + avEsc(a.transPar) : "") + (typeof a.transJour === "number" ? " · " + avQuand(a.transJour) : "") + "</div>" + avEsc(a.reponse).replace(/\n/g, "<br>") +
+        (a.noteResp ? "<div class='av-note'><b>Note pour le responsable :</b> " + avEsc(a.noteResp) + "</div>" : "") + "</div>";
+      if (F) h += "<div class='field'><label for='avRet-" + a.id + "'>Commentaire au réceptionniste (si renvoi)</label><textarea id='avRet-" + a.id + "' rows='2' data-av-ret='" + a.id + "'>" + avEsc(avState.retours[a.id] || "") + "</textarea></div>" +
+        "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-av-valider='" + a.id + "'>✅ Valider et publier</button><button type='button' class='btn btn-ghost btn-sm' data-av-renvoyer='" + a.id + "'>↩️ Renvoyer pour correction</button></div>";
+      else h += "<p class='hint'>En attente de validation par le responsable.</p>";
+      return h + "</article>";
+    }
+    if (a.retour) h += "<div class='av-note'><b>Retour du responsable :</b> " + avEsc(a.retour) + "</div>";
+    if (!open) return h + "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-av-open='" + a.id + "'>✍️ Rédiger la réponse</button>" + (sens === "neg" ? "<span class='hint' style='margin:0'>Avis négatif : réponse à faire valider par le responsable.</span>" : "") + "</div></article>";
+    var txt = avState.drafts[a.id] != null ? avState.drafts[a.id] : (a.reponse || "");
+    h += "<div class='av-edit'><div><div class='field'><label for='avTxt-" + a.id + "'>Votre réponse " + (a.lang === "en" ? "(en anglais)" : "") + "</label><textarea id='avTxt-" + a.id + "' rows='10' data-av-txt='" + a.id + "'>" + avEsc(txt) + "</textarea></div>" +
+      (sens === "neg" ? "<div class='field'><label for='avNote-" + a.id + "'>Note pour le responsable (ce qui s'est passé, geste proposé)</label><textarea id='avNote-" + a.id + "' rows='2' data-av-note='" + a.id + "'>" + avEsc(avState.notes[a.id] || "") + "</textarea></div>" : "") +
+      "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' data-av-trame='" + a.id + "'>📝 Insérer la trame</button>" +
+      (sens === "neg" ? "<button type='button' class='btn btn-primary btn-sm' data-av-transmettre='" + a.id + "'>📤 Transmettre au responsable</button>" : "<button type='button' class='btn btn-primary btn-sm' data-av-publier='" + a.id + "'>📢 Publier la réponse</button>") +
+      "<button type='button' class='btn btn-ghost btn-sm' data-av-fermer='" + a.id + "'>Fermer</button></div></div>" +
+      "<aside class='av-grille' id='avGr-" + a.id + "'>" + avGrilleHtml(a, txt) + "</aside></div>";
+    return h + "</article>";
+  }
+  function avGrilleHtml(a, txt){
+    var g = avGrille(a, txt), ok = g.filter(function(x){ return x.ok; }).length;
+    return "<h4>Relecture <span class='num'>" + ok + "/" + g.length + "</span></h4><ul>" + g.map(function(x){ return "<li class='" + (x.ok ? "ok" : "ko") + "'><span aria-hidden='true'>" + (x.ok ? "✓" : "✗") + "</span> " + x.lbl + (x.ok ? "" : "<small>" + avEsc(x.aide) + "</small>") + "</li>"; }).join("") + "</ul>";
+  }
+  function avFormAjout(){
+    return "<div class='av-add'><h3>Ajouter un avis pour un exercice</h3><div class='av-add-g'>" +
+      "<div class='field'><label for='avA-plat'>Plateforme</label><select id='avA-plat'>" + Object.keys(AV_PLAT).map(function(p){ return "<option value='" + p + "'>" + AV_PLAT[p].n + " (sur " + AV_PLAT[p].max + ")</option>"; }).join("") + "</select></div>" +
+      "<div class='field'><label for='avA-note'>Note</label><input id='avA-note' type='number' min='1' max='10' step='0.1' value='2'></div>" +
+      "<div class='field'><label for='avA-aut'>Auteur</label><input id='avA-aut' value=''></div>" +
+      "<div class='field'><label for='avA-lang'>Langue</label><select id='avA-lang'><option value='fr'>Français</option><option value='en'>Anglais</option></select></div>" +
+      "<div class='field'><label for='avA-sej'>Type de séjour</label><select id='avA-sej'><option>Affaires</option><option>Couple</option><option>Famille</option><option>Seul</option><option>Groupe</option></select></div>" +
+      "<div class='field'><label for='avA-plus'>Points forts cités (virgules)</label><input id='avA-plus' placeholder='Accueil, Literie'></div>" +
+      "<div class='field'><label for='avA-moins'>Points faibles cités (virgules)</label><input id='avA-moins' placeholder='Bruit'></div></div>" +
+      "<div class='field'><label for='avA-tit'>Titre (facultatif)</label><input id='avA-tit'></div>" +
+      "<div class='field'><label for='avA-txt'>Texte de l'avis</label><textarea id='avA-txt' rows='3'></textarea></div>" +
+      "<div class='field'><label for='avA-cles'>Mots-clés que la réponse doit reprendre (virgules)</label><input id='avA-cles' placeholder='bruit, nuit'></div>" +
+      "<div class='actions'><button type='button' class='btn btn-primary btn-sm' id='avA-ok'>Ajouter</button><button type='button' class='btn btn-ghost btn-sm' id='avA-annul'>Annuler</button></div></div>";
+  }
+  function avQui(){ try { return (SYNC.moi && SYNC.moi.nom) || app.operateur || ""; } catch(e){ return ""; } }
+  function avLog(a, quoi){ try { actPush([{a:"⭐ E-réputation : " + quoi + " — avis de " + a.auteur + " (" + (AV_PLAT[a.plat] || {}).n + " " + avNoteTxt(a) + ")"}]); } catch(e){} }
+  function avSave(){ avCountMaj(); try { syncSchedule(); } catch(e){} renderEreput(); }
+  function avFind(id){ return avData().list.filter(function(a){ return a.id === id; })[0]; }
+  document.addEventListener("click", function(e){
+    var el = e.target.closest && e.target.closest("#avBox button"); if (!el) return;
+    var d = el.dataset, a;
+    if (d.avF){ avState.f = d.avF; renderEreput(); return; }
+    if (d.avOpen){ avState.open = d.avOpen; renderEreput(); var t = $("avTxt-" + d.avOpen); if (t) t.focus(); return; }
+    if (d.avFermer){ avState.open = null; renderEreput(); return; }
+    if (d.avTrame){ a = avFind(d.avTrame); var ta = $("avTxt-" + a.id); if (ta && !ta.value.trim()){ ta.value = avTrame(a); } else if (ta){ ta.value = avTrame(a) + "\n\n" + ta.value; } avState.drafts[a.id] = ta.value; $("avGr-" + a.id).innerHTML = avGrilleHtml(a, ta.value); ta.focus(); return; }
+    if (d.avPublier || d.avTransmettre){
+      a = avFind(d.avPublier || d.avTransmettre); var txt = ($("avTxt-" + a.id) || {}).value || "";
+      if (txt.trim().length < 20){ toast("Rédigez d'abord la réponse."); return; }
+      var g = avGrille(a, txt), ko = g.filter(function(x){ return !x.ok; });
+      if (d.avPublier && avSens(a) === "neg"){ toast("Avis négatif : la réponse doit être transmise au responsable."); return; }
+      if (ko.some(function(x){ return /donnée personnelle|crochet/.test(x.lbl); })){ toast("Impossible : " + ko.filter(function(x){ return /donnée personnelle|crochet/.test(x.lbl); })[0].lbl.toLowerCase() + "."); return; }
+      a.reponse = txt.trim(); a.score = (g.length - ko.length) + "/" + g.length; a.retour = null;
+      if (d.avPublier){ a.statut = "publie"; a.repJour = CONFIG.today; a.repPar = avQui() || "Réception"; avLog(a, "réponse publiée (relecture " + a.score + ")"); toast("Réponse publiée." + (ko.length ? " Points à revoir : " + ko.length + "." : "")); }
+      else { a.statut = "transmis"; a.transJour = CONFIG.today; a.transPar = avQui() || "Réception"; a.noteResp = (($("avNote-" + a.id) || {}).value || "").trim(); avLog(a, "avis négatif transmis au responsable avec un projet de réponse (relecture " + a.score + ")"); toast("Transmis au responsable."); }
+      delete avState.drafts[a.id]; delete avState.notes[a.id]; avState.open = null; avSave(); return;
+    }
+    if (d.avValider){ a = avFind(d.avValider); a.statut = "publie"; a.valide = true; a.repJour = CONFIG.today; a.repPar = (a.transPar || "Réception"); avLog(a, "réponse validée et publiée par le responsable"); avSave(); return; }
+    if (d.avRenvoyer){ a = avFind(d.avRenvoyer); a.statut = "todo"; a.retour = (avState.retours[a.id] || "").trim() || "À reprendre."; delete avState.retours[a.id]; avState.drafts[a.id] = a.reponse; avLog(a, "réponse renvoyée pour correction"); avSave(); return; }
+    if (d.avReouvrir){ a = avFind(d.avReouvrir); a.statut = "todo"; avState.drafts[a.id] = a.reponse; a.valide = false; avLog(a, "réponse retirée pour correction"); avSave(); return; }
+    if (el.id === "avAddBtn"){ avState.add = !avState.add; renderEreput(); return; }
+    if (el.id === "avA-annul"){ avState.add = false; renderEreput(); return; }
+    if (el.id === "avA-ok"){
+      var D = avData(), p = $("avA-plat").value, n = parseFloat(String($("avA-note").value).replace(",", ".")), mx = AV_PLAT[p].max, tx = $("avA-txt").value.trim();
+      if (!tx || !(n >= 1 && n <= mx)){ toast("Indiquez le texte et une note entre 1 et " + mx + "."); return; }
+      var sp = function(v){ return v.split(",").map(function(s){ return s.trim(); }).filter(Boolean); };
+      D.list.push({id:"AV" + String(D.seq++).padStart(3, "0"), plat:p, note:mx === 5 ? Math.round(n) : Math.round(n * 10) / 10, jour:CONFIG.today, auteur:$("avA-aut").value.trim() || "Anonyme", lang:$("avA-lang").value, sejour:$("avA-sej").value,
+        titre:$("avA-tit").value.trim(), texte:tx, plus:sp($("avA-plus").value), moins:sp($("avA-moins").value), cles:sp($("avA-cles").value), vague:!sp($("avA-cles").value).length, statut:"todo", ajout:true});
+      avState.add = false; avState.f = "todo"; avSave(); toast("Avis ajouté."); return;
+    }
+    if (el.id === "avRaz"){ app.avis = null; avState.drafts = {}; avState.open = null; avSave(); toast("Avis d'origine remis en place."); }
+  });
+  document.addEventListener("input", function(e){
+    var t = e.target, d = t.dataset || {};
+    if (d.avTxt){ avState.drafts[d.avTxt] = t.value; var g = $("avGr-" + d.avTxt); if (g) g.innerHTML = avGrilleHtml(avFind(d.avTxt), t.value); }
+    else if (d.avNote) avState.notes[d.avNote] = t.value;
+    else if (d.avRet) avState.retours[d.avRet] = t.value;
+  });
+  document.addEventListener("change", function(e){ if (e.target && e.target.id === "avPlat"){ avState.plat = e.target.value; renderEreput(); } });
+
+
   function refreshAll(){
     try { modeAppliquer(); } catch(e){}
     try { actDiff(); } catch(e){ console.error(e); }
@@ -8971,6 +9256,8 @@
     try { epRender(); } catch(e){ console.error(e); }
     if (app.view==="epreuve" && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.ep)) renderEpreuve();
     if (app.view==="secu") renderSecu();
+    if (app.view==="ereput" && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#avBox") && /TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))) renderEreput();
+    avCountMaj();
     renderClotureBadge();
     updateTabCounts();
     renderKpis();
@@ -12444,6 +12731,7 @@
     {k:"cperm",        get:function(){ return {d:app.cperm}; }, set:function(v){ app.cperm = (v && v.d) || null; }},
     {k:"deb",          get:function(){ return {d:app.deb}; }, set:function(v){ app.deb = (v && v.d) || null; }},
     {k:"salles",       get:function(){ return {list:app.salleResas, seq:app.salleSeq}; }, set:function(v){ if (!v) return; app.salleResas = v.list || null; app.salleSeq = v.seq || 1; }},
+    {k:"avis",         get:function(){ return {d:app.avis || null}; }, set:function(v){ app.avis = (v && v.d) || null; }},
     {k:"etab",         get:function(){ return {e:app.etab}; }, set:function(v){ app.etab = (v && v.e) || null; etabApply(); }},
     {k:"cloture",      get:function(){ return {today:CONFIG.today, list:app.clotures, fond:app.clotureFond}; },
                        set:function(v){ if (!v) return; if (typeof v.today==="number") CONFIG.today = v.today; app.clotures = v.list||[]; if (typeof v.fond==="number") app.clotureFond = v.fond; }}
@@ -12757,6 +13045,7 @@
     ["Commentaire", /^💬/],
     ["Ménage, chambres", /^(🧽|🧹|⛔|✅|🔧)/],
     ["Clôture du jour", /^🌙/],
+    ["E-réputation", /^⭐/],
     ["Réinitialisation", /^🔄/]
   ];
   function jrType(a){ a = String(a || ""); for (var i = 0; i < JR_TYPES.length; i++) if (JR_TYPES[i][1].test(a)) return JR_TYPES[i][0]; return "Autre"; }
@@ -13914,7 +14203,7 @@
       clearPlSel(); app.journal = []; app.tropPercu = []; app.ventes = []; app.devisList = []; app.dayPickerOpen = {}; app.hk = buildHkState();
       app.guests = buildGuests(); app.activeGuestId = null; app.pendingGuestId = null; renderKnownBox(null);
       app.groupes = buildSeedGroups(); app.activeGroupId = null; app.mailsTraites = []; app.demMiss = null; app.exoDem = null; app.exoTry = {}; app._actSilent = true; try { actPush([{a:"🔄 Réinitialisation de la simulation"}]); } catch(e){} app.rateGrid = buildRateGrid();
-      app.clotures = []; app.clotureFond = 150; app.clOpen = null; clViderSaisie(); app.salleResas = null; app.salleSeq = 1; app.deb = null; app.cperm = null; app.hs = {}; app.mm = {}; app.plTool = null; app.chan = null;
+      app.clotures = []; app.clotureFond = 150; app.clOpen = null; clViderSaisie(); app.salleResas = null; app.salleSeq = 1; app.deb = null; app.cperm = null; app.hs = {}; app.mm = {}; app.plTool = null; app.chan = null; app.avis = null;
       app.plStart = Math.max(0, CONFIG.today - 1); app.rtStart = Math.max(0, CONFIG.today - 1);
       try { sdGuestsSync(); } catch(e){ console.error(e); }
       if (app.mode === "examen") epInit(); else app.examen = null;
