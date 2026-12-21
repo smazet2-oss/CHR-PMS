@@ -41,6 +41,10 @@
 .av-add-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
 .av-add input,.av-add select,.av-add textarea{width:100%;font:inherit}
 .av-tab td,.av-tab th{padding:5px 6px}
+.av-notif{position:fixed;right:16px;top:16px;z-index:9000;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;font-size:13.5px;text-align:left;background:var(--gold);color:var(--navy);border:0;border-radius:12px;padding:10px 14px;box-shadow:var(--shadow-md);cursor:pointer}
+.av-notif span{font-size:12px;text-decoration:underline}
+.verr-ban{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:13.5px}
+.verr-lock button:not(#detailBack):not([data-dtab]),.verr-lock input,.verr-lock select,.verr-lock textarea{opacity:.55;cursor:not-allowed}
 /* ---- Plan de secours ---- */
 .sc-head{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}
 .sc-timer{font-size:22px;font-weight:700;color:var(--bad);padding:0 8px}
@@ -3697,6 +3701,7 @@
     first.insertBefore(c, first.firstChild);
   }
   function showView(name){
+    if (name !== "ereput" && typeof avState !== "undefined") avState.open = null;
     app.view = name;
     try { renderCrumb(name); } catch(e){}
     ["planning","list","checkout","debiteurs","caisse","devis","clients","inhouse","groupes","tarifs","exercices","journal","cloture","mc","recherche","editions","new","detail","bar","secu","hotel","epreuve","ereput"].forEach(function(v){ $("view-"+v).hidden = (v!==name); });
@@ -9088,11 +9093,39 @@
     var L = avData().list, rep = L.filter(function(a){ return a.statut === "publie"; });
     var moy = L.length ? L.reduce(function(s, a){ return s + avNote5(a); }, 0) / L.length : 0;
     var del = rep.filter(function(a){ return typeof a.repJour === "number"; }).map(function(a){ return Math.max(0, a.repJour - a.jour); });
-    return {n:L.length, moy:moy, todo:L.filter(function(a){ return a.statut === "todo"; }).length, trans:L.filter(function(a){ return a.statut === "transmis"; }).length,
+    return {n:L.length, moy:moy, todo:L.filter(function(a){ return a.statut === "todo"; }).length, trans:L.filter(avAValider).length,
       taux:L.length ? rep.length / L.length : 0, delai:del.length ? del.reduce(function(s, x){ return s + x; }, 0) / del.length : null,
       pos:L.filter(function(a){ return avSens(a) === "pos"; }).length, neg:L.filter(function(a){ return avSens(a) === "neg"; }).length};
   }
-  function avCountMaj(){ var el = $("avCount"); if (el) try { var s = avStats(); el.textContent = "(" + (s.todo + s.trans) + ")"; } catch(e){} }
+  /* À valider par la formatrice : avis négatif transmis, ou réponse publiée par une participante et pas encore contrôlée. */
+  function avAValider(a){ return a.statut === "transmis" || (a.statut === "publie" && a.controle === "attente"); }
+  function avCountMaj(){ var el = $("avCount"); if (el) try { var s = avStats(); el.textContent = "(" + (s.todo + s.trans) + ")"; } catch(e){} try { avNotifier(); } catch(e){} }
+  /* Notification sur la session de la formatrice : bandeau permanent tant qu'il reste des réponses à valider,
+     message à chaque nouvelle réponse, et notification du navigateur si elle l'a autorisée. */
+  var avVus = null;
+  function avNotifier(){
+    var ban = $("avNotif");
+    if (!estFormatrice() || SYNC.vue || !app.avis || !app.avis.list){ if (ban) ban.hidden = true; return; }
+    var L = app.avis.list.filter(avAValider);
+    if (avVus === null){ avVus = {}; try { (JSON.parse(localStorage.getItem("chrAvVus") || "[]")).forEach(function(k){ avVus[k] = true; }); } catch(e){} }
+    var neufs = L.filter(function(a){ return !avVus[a.id + "|" + (a.repJour || a.transJour) + "|" + (a.reponse || "").length]; });
+    neufs.forEach(function(a){
+      avVus[a.id + "|" + (a.repJour || a.transJour) + "|" + (a.reponse || "").length] = true;
+      var qui = a.statut === "transmis" ? (a.transPar || "Une participante") : (a.repPar || "Une participante");
+      var msg = "🔔 " + qui + (a.statut === "transmis" ? " vous transmet un avis négatif" : " a publié une réponse") + " (avis de " + a.auteur + ") : à valider.";
+      toast(msg);
+      try { if (window.Notification && Notification.permission === "granted") new Notification("E-réputation : réponse à valider", {body:msg.replace(/^🔔 /, ""), tag:"av-" + a.id}); } catch(e){}
+    });
+    if (neufs.length) try { localStorage.setItem("chrAvVus", JSON.stringify(Object.keys(avVus).slice(-300))); } catch(e){}
+    if (!ban){
+      ban = document.createElement("button"); ban.type = "button"; ban.id = "avNotif"; ban.className = "av-notif";
+      ban.addEventListener("click", function(){ avState.f = "valider"; showMainTab("ereput");
+        try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch(e){} });
+      document.body.appendChild(ban);
+    }
+    ban.hidden = !L.length || app.view === "ereput";
+    ban.innerHTML = "<b>🔔 " + L.length + " réponse" + (L.length > 1 ? "s" : "") + " d'avis à valider</b><span>Ouvrir l'E-réputation</span>";
+  }
   function avFmt(x, d){ return x.toFixed(d).replace(".", ","); }
 
   function renderEreput(){
@@ -9101,7 +9134,7 @@
     var kpis = "<div class='kpis'>" +
       "<div class='kpi kpi-accent'><div class='kpi-lbl'>Note moyenne</div><div class='kpi-val'>" + avFmt(S.moy, 1) + "<small>/5</small></div><div class='kpi-sub'>" + S.n + " avis, toutes plateformes</div></div>" +
       "<div class='kpi kpi-warn'><div class='kpi-lbl'>À traiter</div><div class='kpi-val'>" + S.todo + "</div><div class='kpi-sub'>sans réponse</div></div>" +
-      "<div class='kpi kpi-info'><div class='kpi-lbl'>Chez le responsable</div><div class='kpi-val'>" + S.trans + "</div><div class='kpi-sub'>avis négatifs transmis</div></div>" +
+      "<div class='kpi kpi-info'><div class='kpi-lbl'>À valider</div><div class='kpi-val'>" + S.trans + "</div><div class='kpi-sub'>par le responsable</div></div>" +
       "<div class='kpi kpi-good'><div class='kpi-lbl'>Taux de réponse</div><div class='kpi-val'>" + Math.round(S.taux * 100) + " %</div><div class='kpi-bar'><span style='width:" + Math.round(S.taux * 100) + "%'></span></div></div>" +
       "<div class='kpi'><div class='kpi-lbl'>Délai moyen</div><div class='kpi-val'>" + (S.delai == null ? "—" : avFmt(S.delai, 1) + " j") + "</div><div class='kpi-sub'>entre l'avis et la réponse</div></div>" +
       "<div class='kpi'><div class='kpi-lbl'>Positifs / négatifs</div><div class='kpi-val'>" + S.pos + " / " + S.neg + "</div><div class='kpi-sub'>sur 5 : ≥ 4 / ≤ 2</div></div></div>";
@@ -9117,11 +9150,11 @@
       plus.forEach(function(t){ th.fort[t] = (th.fort[t] || 0) + 1; }); moins.forEach(function(t){ th.faible[t] = (th.faible[t] || 0) + 1; }); });
     function thList(o){ var k = Object.keys(o).sort(function(x, y){ return o[y] - o[x]; }); return k.length ? k.map(function(t){ return "<li>" + avEsc(t) + " <b class='num'>× " + o[t] + "</b></li>"; }).join("") : "<li class='hint'>—</li>"; }
     var analyse = "<div class='av-ana'><div><h3>Plateformes</h3>" + plats + "</div><div><h3>👍 Points forts cités</h3><ul>" + thList(th.fort) + "</ul></div><div><h3>🛠️ Points à améliorer</h3><ul>" + thList(th.faible) + "</ul><p class='hint' style='margin:6px 0 0'>À remonter en réunion de service : un même sujet qui revient appelle une action durable.</p></div></div>";
-    var filtres = [["todo","À traiter"],["transmis","Chez le responsable"],["publie","Répondus"],["tous","Tous"]].map(function(f){
+    var filtres = [["todo","À traiter"],["valider","À valider"],["publie","Répondus"],["tous","Tous"]].map(function(f){
       return "<button type='button' class='btn btn-sm " + (avState.f === f[0] ? "btn-primary" : "btn-ghost") + "' data-av-f='" + f[0] + "'>" + f[1] + "</button>"; }).join("") +
       "<select id='avPlat' aria-label='Plateforme'><option value=''>Toutes les plateformes</option>" + Object.keys(AV_PLAT).map(function(p){ return "<option value='" + p + "'" + (avState.plat === p ? " selected" : "") + ">" + AV_PLAT[p].n + "</option>"; }).join("") + "</select>" +
       (F ? "<span style='margin-left:auto;display:flex;gap:6px'><button type='button' class='btn btn-ghost btn-sm' id='avAddBtn'>➕ Ajouter un avis</button><button type='button' class='btn btn-ghost btn-sm' id='avRaz'>↺ Avis d'origine</button></span>" : "");
-    var L = D.list.filter(function(a){ return (avState.f === "tous" || a.statut === avState.f) && (!avState.plat || a.plat === avState.plat); })
+    var L = D.list.filter(function(a){ return (avState.f === "tous" || (avState.f === "valider" ? avAValider(a) : a.statut === avState.f)) && (!avState.plat || a.plat === avState.plat); })
       .sort(function(x, y){ return y.jour - x.jour || (avNote5(x) - avNote5(y)); });
     var cartes = L.length ? L.map(avCarte).join("") : "<p class='hint'>Aucun avis dans cette liste.</p>";
     box.innerHTML = kpis + analyse + (F && avState.add ? avFormAjout() : "") + "<div class='av-filtres'>" + filtres + "</div>" + cartes;
@@ -9129,14 +9162,19 @@
   }
   function avCarte(a){
     var P = AV_PLAT[a.plat] || {n:a.plat, c:"#888"}, sens = avSens(a), F = estFormatrice(), open = avState.open === a.id;
-    var badge = {todo:"<span class='chip chip-warn'>À traiter</span>", transmis:"<span class='chip chip-accent'>Transmis au responsable</span>", publie:"<span class='chip chip-good'>Réponse publiée</span>"}[a.statut] || "";
+    var badge = {todo:"<span class='chip chip-warn'>À traiter</span>", transmis:"<span class='chip chip-accent'>Transmis au responsable</span>", publie:a.controle === "attente" ? "<span class='chip chip-accent'>Publiée · à valider</span>" : "<span class='chip chip-good'>Réponse publiée</span>"}[a.statut] || "";
+    var vr = verrDe("av:" + a.id);
+    if (vr) badge += " <span class='chip chip-warn'>✍️ En cours de rédaction par " + avEsc(vr.q) + "</span>";
     var sensChip = sens === "neg" ? "<span class='chip chip-bad'>Négatif</span>" : sens === "neu" ? "<span class='chip chip-muted'>Mitigé</span>" : "<span class='chip chip-good'>Positif</span>";
     var h = "<article class='av-card av-" + sens + "' id='av-" + a.id + "'><header><span class='av-plat' style='--pc:" + P.c + "'>" + P.n + "</span> " + avStars(a) + " <b class='num'>" + avNoteTxt(a) + "</b> " + sensChip + " " + badge +
       "<span class='av-meta'>" + avEsc(a.auteur) + (a.sejour ? " · " + avEsc(a.sejour) : "") + (a.lang === "en" ? " · 🇬🇧 anglais" : "") + " · " + avQuand(a.jour) + "</span></header>" +
       (a.titre ? "<h4>« " + avEsc(a.titre) + " »</h4>" : "") + "<p class='av-txt'>" + avEsc(a.texte) + "</p>";
     if (a.statut === "publie"){
-      h += "<div class='av-rep'><div class='av-rep-h'>Réponse de l'établissement" + (a.repPar ? " · " + avEsc(a.repPar) : "") + (typeof a.repJour === "number" ? " · " + avQuand(a.repJour) : "") + (a.valide ? " · validée par le responsable" : "") + "</div>" + avEsc(a.reponse).replace(/\n/g, "<br>") + "</div>";
-      if (F && !a.exemple) h += "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' data-av-reouvrir='" + a.id + "'>Retirer la réponse (correction)</button></div>";
+      h += "<div class='av-rep'><div class='av-rep-h'>Réponse de l'établissement" + (a.repPar ? " · " + avEsc(a.repPar) : "") + (typeof a.repJour === "number" ? " · " + avQuand(a.repJour) : "") + (a.valide ? " · validée par le responsable" : "") + (a.controle === "ok" && !a.valide ? " · contrôlée" : "") + "</div>" + avEsc(a.reponse).replace(/\n/g, "<br>") + "</div>";
+      if (F && a.controle === "attente") h += "<div class='field'><label for='avRet-" + a.id + "'>Commentaire au réceptionniste (si refus)</label><textarea id='avRet-" + a.id + "' rows='2' data-av-ret='" + a.id + "'>" + avEsc(avState.retours[a.id] || "") + "</textarea></div>" +
+        "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-av-ok='" + a.id + "'>✅ Valider la réponse</button><button type='button' class='btn btn-ghost btn-sm' data-av-refus='" + a.id + "'>❌ Refuser : retirer et renvoyer</button></div>";
+      else if (a.controle === "attente") h += "<p class='hint'>Réponse en attente de validation par le responsable.</p>";
+      else if (F && !a.exemple) h += "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' data-av-reouvrir='" + a.id + "'>Retirer la réponse (correction)</button></div>";
       return h + "</article>";
     }
     if (a.statut === "transmis"){
@@ -9148,8 +9186,10 @@
       return h + "</article>";
     }
     if (a.retour) h += "<div class='av-note'><b>Retour du responsable :</b> " + avEsc(a.retour) + "</div>";
+    if (vr) return h + "<div class='actions'><button type='button' class='btn btn-primary btn-sm' disabled>✍️ Rédiger la réponse</button><span class='hint' style='margin:0'>Une seule personne rédige à la fois : l'avis se libère quand " + avEsc(vr.q) + " ferme sa réponse.</span></div></article>";
     if (!open) return h + "<div class='actions'><button type='button' class='btn btn-primary btn-sm' data-av-open='" + a.id + "'>✍️ Rédiger la réponse</button>" + (sens === "neg" ? "<span class='hint' style='margin:0'>Avis négatif : réponse à faire valider par le responsable.</span>" : "") + "</div></article>";
     var txt = avState.drafts[a.id] != null ? avState.drafts[a.id] : (a.reponse || "");
+    /* (verrou pris ailleurs une fraction de seconde avant : traité plus haut par vr) */
     h += "<div class='av-edit'><div><div class='field'><label for='avTxt-" + a.id + "'>Votre réponse " + (a.lang === "en" ? "(en anglais)" : "") + "</label><textarea id='avTxt-" + a.id + "' rows='10' data-av-txt='" + a.id + "'>" + avEsc(txt) + "</textarea></div>" +
       (sens === "neg" ? "<div class='field'><label for='avNote-" + a.id + "'>Note pour le responsable (ce qui s'est passé, geste proposé)</label><textarea id='avNote-" + a.id + "' rows='2' data-av-note='" + a.id + "'>" + avEsc(avState.notes[a.id] || "") + "</textarea></div>" : "") +
       "<div class='actions'><button type='button' class='btn btn-ghost btn-sm' data-av-trame='" + a.id + "'>📝 Insérer la trame</button>" +
@@ -9184,8 +9224,8 @@
     var el = e.target.closest && e.target.closest("#avBox button"); if (!el) return;
     var d = el.dataset, a;
     if (d.avF){ avState.f = d.avF; renderEreput(); return; }
-    if (d.avOpen){ avState.open = d.avOpen; renderEreput(); var t = $("avTxt-" + d.avOpen); if (t) t.focus(); return; }
-    if (d.avFermer){ avState.open = null; renderEreput(); return; }
+    if (d.avOpen){ var vo = verrDe("av:" + d.avOpen); if (vo){ toast("✍️ " + vo.q + " rédige déjà la réponse à cet avis."); return; } avState.open = d.avOpen; try { verrTick(); } catch(x){} renderEreput(); var t = $("avTxt-" + d.avOpen); if (t) t.focus(); return; }
+    if (d.avFermer){ avState.open = null; renderEreput(); try { verrTick(); } catch(x){} return; }
     if (d.avTrame){ a = avFind(d.avTrame); var ta = $("avTxt-" + a.id); if (ta && !ta.value.trim()){ ta.value = avTrame(a); } else if (ta){ ta.value = avTrame(a) + "\n\n" + ta.value; } avState.drafts[a.id] = ta.value; $("avGr-" + a.id).innerHTML = avGrilleHtml(a, ta.value); ta.focus(); return; }
     if (d.avPublier || d.avTransmettre){
       a = avFind(d.avPublier || d.avTransmettre); var txt = ($("avTxt-" + a.id) || {}).value || "";
@@ -9194,12 +9234,14 @@
       if (d.avPublier && avSens(a) === "neg"){ toast("Avis négatif : la réponse doit être transmise au responsable."); return; }
       if (ko.some(function(x){ return /donnée personnelle|crochet/.test(x.lbl); })){ toast("Impossible : " + ko.filter(function(x){ return /donnée personnelle|crochet/.test(x.lbl); })[0].lbl.toLowerCase() + "."); return; }
       a.reponse = txt.trim(); a.score = (g.length - ko.length) + "/" + g.length; a.retour = null;
-      if (d.avPublier){ a.statut = "publie"; a.repJour = CONFIG.today; a.repPar = avQui() || "Réception"; avLog(a, "réponse publiée (relecture " + a.score + ")"); toast("Réponse publiée." + (ko.length ? " Points à revoir : " + ko.length + "." : "")); }
+      if (d.avPublier){ a.statut = "publie"; a.repJour = CONFIG.today; a.repPar = avQui() || "Réception"; a.controle = estFormatrice() ? "ok" : "attente"; a.valide = false; avLog(a, "réponse publiée (relecture " + a.score + ")"); toast("Réponse publiée." + (ko.length ? " Points à revoir : " + ko.length + "." : "")); }
       else { a.statut = "transmis"; a.transJour = CONFIG.today; a.transPar = avQui() || "Réception"; a.noteResp = (($("avNote-" + a.id) || {}).value || "").trim(); avLog(a, "avis négatif transmis au responsable avec un projet de réponse (relecture " + a.score + ")"); toast("Transmis au responsable."); }
       delete avState.drafts[a.id]; delete avState.notes[a.id]; avState.open = null; avSave(); return;
     }
-    if (d.avValider){ a = avFind(d.avValider); a.statut = "publie"; a.valide = true; a.repJour = CONFIG.today; a.repPar = (a.transPar || "Réception"); avLog(a, "réponse validée et publiée par le responsable"); avSave(); return; }
+    if (d.avValider){ a = avFind(d.avValider); a.statut = "publie"; a.valide = true; a.controle = "ok"; a.repJour = CONFIG.today; a.repPar = (a.transPar || "Réception"); avLog(a, "réponse validée et publiée par le responsable"); avSave(); return; }
     if (d.avRenvoyer){ a = avFind(d.avRenvoyer); a.statut = "todo"; a.retour = (avState.retours[a.id] || "").trim() || "À reprendre."; delete avState.retours[a.id]; avState.drafts[a.id] = a.reponse; avLog(a, "réponse renvoyée pour correction"); avSave(); return; }
+    if (d.avOk){ a = avFind(d.avOk); a.controle = "ok"; avLog(a, "réponse contrôlée et validée par le responsable"); avSave(); toast("Réponse validée."); return; }
+    if (d.avRefus){ a = avFind(d.avRefus); a.statut = "todo"; a.controle = null; a.retour = (avState.retours[a.id] || "").trim() || "Réponse retirée : à reprendre."; delete avState.retours[a.id]; avState.drafts[a.id] = a.reponse; avLog(a, "réponse refusée et retirée par le responsable"); avSave(); toast("Réponse retirée et renvoyée."); return; }
     if (d.avReouvrir){ a = avFind(d.avReouvrir); a.statut = "todo"; avState.drafts[a.id] = a.reponse; a.valide = false; avLog(a, "réponse retirée pour correction"); avSave(); return; }
     if (el.id === "avAddBtn"){ avState.add = !avState.add; renderEreput(); return; }
     if (el.id === "avA-annul"){ avState.add = false; renderEreput(); return; }
@@ -9221,6 +9263,92 @@
   });
   document.addEventListener("change", function(e){ if (e.target && e.target.id === "avPlat"){ avState.plat = e.target.value; renderEreput(); } });
 
+
+  /* ======================= VERROUS DE DOSSIER =======================
+     Une seule session à la fois manipule un dossier (réservation, groupe, fiche client, réponse à un avis).
+     Chaque poste annonce dans sa présence le dossier qu'il a ouvert ; le premier arrivé le garde, les autres
+     le consultent en lecture seule. Le verrou tombe dès que la personne quitte le dossier ou ferme la page. */
+  var VERR = {mien:null, pris:{}, sig:""};
+  function verrCle(){
+    if (!SYNC.actif || SYNC.vue || !SYNC.room) return null;
+    if (app.view === "ereput" && avState.open) return "av:" + avState.open;
+    if (app.view === "detail" && app.activeResId) return "res:" + app.activeResId;
+    if (app.view === "groupes" && app.activeGroupId && $("grpSheet") && !$("grpSheet").hidden) return "grp:" + app.activeGroupId;
+    if (app.view === "clients" && app.activeGuestId && $("cliSheet") && !$("cliSheet").hidden) return "cli:" + app.activeGuestId;
+    return null;
+  }
+  function verrPublier(){
+    var c = verrCle();
+    if (c === (VERR.mien && VERR.mien.c)) return;
+    VERR.mien = c ? {c:c, o:SYNC.prefixe, t:Date.now(), q:(SYNC.moi && SYNC.moi.nom) || "Une autre session"} : null;
+    try { SYNC.room.presence({edit:VERR.mien}).catch(function(){}); } catch(e){}
+  }
+  /* Pour chaque dossier ouvert ailleurs : le premier arrivé (heure d'ouverture, puis numéro de poste). */
+  function verrCalculer(){
+    var ps = (SYNC.room && SYNC.room.peers) ? SYNC.room.peers() : [], tenant = {};
+    ps.forEach(function(p){
+      var e = p.presence && p.presence.edit; if (!e || !e.c || e.o !== SYNC.prefixe) return;
+      if (p.isMe && VERR.mien) e = VERR.mien;
+      var h = tenant[e.c];
+      if (!h || e.t < h.t || (e.t === h.t && String(p.peer) < String(h.peer))) tenant[e.c] = {t:e.t, q:e.q, peer:p.peer, moi:!!p.isMe};
+    });
+    var pris = {};
+    Object.keys(tenant).forEach(function(c){ if (!tenant[c].moi) pris[c] = tenant[c]; });
+    VERR.pris = pris;
+  }
+  function verrDe(c){ return VERR.pris[c] || null; }
+  function verrHeure(t){ var d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function verrZones(){
+    return [["#view-detail", app.activeResId ? "res:" + app.activeResId : null], ["#grpSheet", app.activeGroupId ? "grp:" + app.activeGroupId : null], ["#cliSheet", app.activeGuestId ? "cli:" + app.activeGuestId : null]];
+  }
+  function verrAppliquer(){
+    verrZones().forEach(function(z){
+      var el = document.querySelector(z[0]); if (!el) return;
+      var v = z[1] && verrDe(z[1]), ban = el.querySelector(":scope > .verr-ban");
+      el.classList.toggle("verr-lock", !!v);
+      if (!v){ if (ban) ban.remove(); return; }
+      if (!ban){ ban = document.createElement("div"); ban.className = "verr-ban"; ban.setAttribute("role", "status"); el.insertBefore(ban, el.firstChild); }
+      ban.innerHTML = "🔒 <b>Dossier en cours de manipulation par " + avEsc(v.q) + "</b> depuis " + verrHeure(v.t) + ". Consultation seule : il se libère dès qu'elle quitte le dossier.";
+    });
+  }
+  function verrTick(){
+    if (!SYNC.room) return;
+    verrPublier(); verrCalculer();
+    var sig = JSON.stringify(VERR.pris) + "|" + app.view + "|" + verrZones().map(function(z){ return z[1]; }).join(",") + "|" + avState.open; if (sig === VERR.sig) return; VERR.sig = sig;
+    verrAppliquer();
+    var ae = document.activeElement, tape = ae && ae.closest && ae.closest("#avBox") && /TEXTAREA|INPUT/.test(ae.tagName);
+    if (app.view === "ereput" && !tape) renderEreput();
+  }
+  setInterval(function(){ try { verrTick(); } catch(e){} }, 1000);
+  /* Ids de dossiers verrouillés ailleurs, pour bloquer aussi les boutons des listes (arrivées, planning, caisse…). */
+  function verrIds(){ var o = {}; Object.keys(VERR.pris).forEach(function(c){ var i = c.indexOf(":"); if (/^(res|grp)$/.test(c.slice(0, i))) o[c.slice(i + 1)] = VERR.pris[c]; }); return o; }
+  function verrBloque(t){
+    if (!t || !t.closest || !Object.keys(VERR.pris).length) return null;
+    if (t.closest(".verr-ban")) return null;
+    var z = verrZones();
+    for (var i = 0; i < z.length; i++){
+      var el = t.closest(z[i][0]);
+      if (el && z[i][1] && verrDe(z[i][1]) && t.closest("button, input, select, textarea, a, label, [draggable='true'], [contenteditable], [role='button'], [tabindex]")){
+        if (z[i][0] === "#view-detail" && t.closest("#detailBack, #dTabs")) return null;
+        return verrDe(z[i][1]);
+      }
+    }
+    var act = t.closest("button, input, select, textarea, a, [draggable='true'], [data-tpe], [data-db]"); if (!act) return null;
+    var ids = verrIds(), n = act, k = 0;
+    while (n && n !== document.body && k < 5){
+      if (n.dataset) for (var key in n.dataset){ if (!/open/i.test(key) && ids[n.dataset[key]]) return ids[n.dataset[key]]; }
+      n = n.parentElement; k++;
+    }
+    return null;
+  }
+  ["click", "mousedown", "keydown", "paste", "drop", "dragstart", "change", "submit"].forEach(function(type){
+    document.addEventListener(type, function(e){
+      var v = verrBloque(e.target); if (!v) return;
+      if (type === "keydown" && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (type === "click" || type === "keydown" || type === "drop") toast("🔒 Dossier en cours de manipulation par " + v.q + " : attendez qu'elle le quitte.");
+    }, true);
+  });
 
   function refreshAll(){
     try { modeAppliquer(); } catch(e){}
