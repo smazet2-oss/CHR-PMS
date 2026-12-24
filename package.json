@@ -1,7 +1,7 @@
 {
   "name": "chr-pms",
   "version": "1.0.0",
-  "description": "CHR PMS — Les Trois Sources : simulateur de PMS hôtelier pour la formation réception, avec comptes et session partagée.",
+  "description": "CHR PMS — New Hôtel Europa : simulateur de PMS hôtelier pour la formation réception, avec comptes et session partagée.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

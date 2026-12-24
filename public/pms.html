@@ -2127,7 +2127,7 @@
       <div class="flow-switch" data-flow-cur="list" role="tablist" aria-label="Arrivées, clients en séjour et départs"></div>
       <h2 class="flow-title">Check-in — arrivées du jour</h2>
       <div class="list-search"><input type="search" id="ls-list" data-ls="resTableBody" placeholder="🔎 Rechercher dans les arrivées du jour : nom, chambre, dossier…" aria-label="Rechercher dans les arrivées du jour" autocomplete="off"><span class="ls-count" id="ls-list-n"></span></div>
-      <div class="hint hint-etapes"><p>Les clients qui arrivent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres disponibles à partir de <strong>15h00</strong>.</p>
+      <div class="hint hint-etapes"><p>Les clients qui arrivent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres disponibles à partir de <strong>14h00</strong>.</p>
 <ol><li><strong>Check-in</strong> : enregistre l'arrivée en un clic ; la chambre passe en « In house ».</li>
 <li><strong>N° de dossier</strong> : ouvre le dossier complet (identité, garantie, encaissement, facture).</li>
 <li><strong>Voir le calendrier</strong> : affiche la semaine, pour se repérer (consultation seulement).</li></ol></div>
@@ -2331,6 +2331,7 @@
           <div class="field"><label for="dv-arr">Arrivée</label><select id="dv-arr"></select></div>
           <div class="field"><label for="dv-dep">Départ</label><select id="dv-dep"></select></div>
           <div class="field"><label for="dv-pax">Nombre de participants</label><input id="dv-pax" type="number" min="1" step="1" value="18"></div>
+          <div class="field"><label for="dv-mineurs">Dont mineurs (sans taxe de séjour)</label><input id="dv-mineurs" type="number" min="0" step="1" value="0"></div>
           <div class="field"><label for="dv-remise">Remise commerciale (%)</label><input id="dv-remise" type="number" min="0" max="100" step="1" value="0"></div>
         </div>
 
@@ -5743,10 +5744,12 @@
      Les chambres d'un groupe deviennent des dossiers normaux du planning, facturés sur leurs propres dossiers ;
      le dossier de salle porte la location et les prestations de séminaire. */
   CONFIG.salles = CONFIG.salles || [{n:"PSL", nom:"Salon Pic Saint Loup (60 m²)", cap:48}, {n:"HOR", nom:"Salon Hortus (40 m²)", cap:32}];
-  CONFIG.salleTarifs = CONFIG.salleTarifs || {journee:150, matin:70, apresmidi:70};
+  /* Tarifs par salon : fiche « Mon hôtel », location des salons. */
+  CONFIG.salleTarifs = CONFIG.salleTarifs || {PSL:{journee:150, matin:70, apresmidi:70}, HOR:{journee:100, matin:60, apresmidi:60}};
+  function salleTarif(n, creneau){ return (CONFIG.salleTarifs[n] || {})[creneau] || 0; }
   var SALLE_CRENEAUX = {journee:"Journée", matin:"Matin", apresmidi:"Après-midi"};
   var SALLE_DISPOS = ["Théâtre", "Classe", "En U", "Réunion", "Cabaret"];
-  var SALLE_PRIX = {pause:8, dejeuner:28, materiel:45};
+  var SALLE_PRIX = {pause:5, dejeuner:20, materiel:25};
   app.salleResas = app.salleResas || null;
   app.salleSeq = app.salleSeq || 1;
 
@@ -5765,10 +5768,10 @@
     if (!b.salle) return L;
     var j = b.dep - b.arr;
     L.push({label:"Location " + salleNom(b.salle) + " — " + SALLE_CRENEAUX[b.creneau].toLowerCase() + " × " + j + " jour" + (j > 1 ? "s" : "") + " (" + b.dispo + ")",
-            qte:j, pu:CONFIG.salleTarifs[b.creneau], tva:0.20});
+            qte:j, pu:salleTarif(b.salle, b.creneau), tva:0.20});
     if (b.pauses) L.push({label:"Pause café — " + b.pauses + " par jour × " + b.pax + " pers.", qte:b.pauses * b.pax * j, pu:SALLE_PRIX.pause, tva:0.10});
     if (b.dejeuner) L.push({label:"Déjeuner — " + b.pax + " pers. × " + j + " jour" + (j > 1 ? "s" : ""), qte:b.pax * j, pu:SALLE_PRIX.dejeuner, tva:0.10});
-    if (b.materiel) L.push({label:"Matériel complémentaire (sonorisation, écran)", qte:j, pu:SALLE_PRIX.materiel, tva:0.20});
+    if (b.materiel) L.push({label:"Matériel complémentaire (vidéoprojecteur, télévision ou caméra)", qte:j, pu:SALLE_PRIX.materiel, tva:0.20});
     L.forEach(function(l){ l.total = Math.round(l.qte * l.pu * 100) / 100; });
     return L;
   }
@@ -5868,7 +5871,7 @@
       scb.setAttribute("aria-label", "Sélectionner la " + sa.nom);
       (function(n){ scb.onchange = function(){ onPlanningSalleCheck(n); }; })(sa.n);
       pk.appendChild(scb); pk.appendChild(document.createTextNode(sa.nom)); lab.appendChild(pk);
-      var sm = document.createElement("small"); sm.textContent = sa.cap + " pers. · " + CONFIG.salleTarifs.journee + " €/jour"; lab.appendChild(sm);
+      var sm = document.createElement("small"); sm.textContent = sa.cap + " pers. · " + salleTarif(sa.n, "journee") + " €/jour"; lab.appendChild(sm);
       grid.appendChild(lab);
       var d = plStart();
       while (d <= plLast()){
@@ -5925,7 +5928,7 @@
     var box = $("invoiceModalBox");
     box.innerHTML =
       "<h3 style='margin:0 0 4px;'>Réservation salle de séminaire / groupe</h3>" +
-      "<p class='hint' style='margin:0 0 12px;'>Tarifs de la salle : " + CONFIG.salleTarifs.journee + " € la journée, " + CONFIG.salleTarifs.matin + " € la demi-journée (TVA 20 %). Une seule réservation de salle par jour.</p>" +
+      "<p class='hint' style='margin:0 0 12px;'>Tarifs (TVA 20 %) : " + CONFIG.salles.map(function(s){ return s.nom + " " + salleTarif(s.n, "journee") + " € la journée, " + salleTarif(s.n, "matin") + " € la demi-journée"; }).join(" ; ") + ". Une seule réservation de salle par jour.</p>" +
       "<div class='sa-modes' role='radiogroup' aria-label='Mode de réservation'>" +
         "<label class='checkrow'><input type='radio' name='sa-mode' value='individuel'" + (o.mode !== "groupe" ? " checked" : "") + "> <span><b>Individuel</b> · la salle seule</span></label>" +
         "<label class='checkrow'><input type='radio' name='sa-mode' value='groupe'" + (o.mode === "groupe" ? " checked" : "") + "> <span><b>Groupe</b> · avec des chambres</span></label>" +
@@ -6858,7 +6861,7 @@
     if (s.arr !== null) for (var d = s.arr; d <= last; d++){ var o = salleAt(s.salle, d); if (o){ conflit = {d:d, o:o}; break; } }
     var fields = el("div", "pl-sel-fields");
     function field(k, v){ var sp = document.createElement("span"); sp.appendChild(document.createTextNode(k + " : ")); sp.appendChild(el("strong", null, v)); fields.appendChild(sp); }
-    field("Salle", salleNom(s.salle) + " (" + CONFIG.salleTarifs.journee + " € / jour)");
+    field("Salle", salleNom(s.salle) + " (" + salleTarif(s.salle, "journee") + " € / jour)");
     field("Du", s.arr !== null ? CONFIG.dateLabels[s.arr] : "cochez une date");
     field("Au", s.arr !== null ? CONFIG.dateLabels[last] : "cochez une date");
     if (j) field("Durée", j + " jour" + (j > 1 ? "s" : ""));
@@ -7204,7 +7207,7 @@
     var idx = CONFIG.dateObjs.findIndex(function(d){ return isoOf(d) === D; });
     if (idx >= 0 && typeof salleList === "function") salleList().forEach(function(b){
       if (b.status === "annulee" || idx < b.arr || idx >= b.dep) return;
-      edAdd(o.ca, "Location de salle", CONFIG.salleTarifs[b.creneau] || 0);
+      edAdd(o.ca, "Location de salle", b.salle ? salleTarif(b.salle, b.creneau) : 0);
       edAdd(o.ca, "Restaurants et banquets", (b.pauses || 0) * (b.pax || 0) * SALLE_PRIX.pause + (b.dejeuner ? (b.pax || 0) * SALLE_PRIX.dejeuner : 0));
     });
     /* encaissements */
@@ -10331,15 +10334,15 @@
   /* Prestations proposées dans l'onglet Options. unite : "pers" = par participant et par occurrence,
      "jour" = forfait par occurrence. */
   var DV_OPTIONS = [
-    {k:"pdj",      label:"Petit-déjeuner",            pu:12,  tva:0.10, unite:"pers", defaut:1, aide:"par participant et par nuit"},
+    {k:"pdj",      label:"Petit-déjeuner (groupe)",   pu:8,   tva:0.10, unite:"pers", defaut:1, aide:"par participant et par nuit"},
     {k:"parkVL",   label:"Parking véhicule léger",    pu:8,   tva:0.20, unite:"jour", defaut:0, aide:"par place et par nuit"},
-    {k:"parkCar",  label:"Parking autocar",           pu:15,  tva:0.20, unite:"jour", defaut:0, aide:"par jour de stationnement"},
-    {k:"salle",    label:"Location de salle",         pu:300, tva:0.20, unite:"jour", defaut:0, aide:"par jour, vidéoprojecteur et paperboard inclus"},
-    {k:"pause",    label:"Pause café",                pu:8,   tva:0.10, unite:"pers", defaut:0, aide:"par participant et par pause"},
-    {k:"dejeuner", label:"Déjeuner",                  pu:28,  tva:0.10, unite:"pers", defaut:0, aide:"par participant et par déjeuner"},
-    {k:"diner",    label:"Dîner",                     pu:32,  tva:0.10, unite:"pers", defaut:0, aide:"par participant et par dîner"},
+    {k:"parkCar",  label:"Parking autocar",           pu:0,   tva:0.20, unite:"jour", defaut:0, aide:"gratuit, à prévoir à l'avance"},
+    {k:"salle",    label:"Location de salle",         pu:150, tva:0.20, unite:"jour", defaut:0, aide:"par jour, Pic Saint Loup (Hortus : saisir 100 €, Grand Salon : 190 €)"},
+    {k:"pause",    label:"Pause café",                pu:5,   tva:0.10, unite:"pers", defaut:0, aide:"par participant et par pause"},
+    {k:"dejeuner", label:"Déjeuner",                  pu:20,  tva:0.10, unite:"pers", defaut:0, aide:"par participant et par déjeuner"},
+    {k:"diner",    label:"Dîner",                     pu:20,  tva:0.10, unite:"pers", defaut:0, aide:"par participant et par dîner"},
     {k:"cocktail", label:"Cocktail d'accueil",        pu:18,  tva:0.10, unite:"pers", defaut:0, aide:"par participant"},
-    {k:"materiel", label:"Matériel complémentaire",   pu:45,  tva:0.20, unite:"jour", defaut:0, aide:"sonorisation, écran supplémentaire, par jour"}
+    {k:"materiel", label:"Matériel complémentaire",   pu:25,  tva:0.20, unite:"jour", defaut:0, aide:"vidéoprojecteur, télévision ou caméra, par jour"}
   ];
 
   function dvCats(){ return ["Double","Twin","Suite"]; }
@@ -10485,7 +10488,7 @@
     renderDevisBox(d);
   }
   function dvBindLive(){
-    ["dv-pax","dv-remise","dv-statut","dv-echeance","dvf-acompte","dv-lang","dv-nom","dv-societe","dv-email","dv-tel",
+    ["dv-pax","dv-mineurs","dv-remise","dv-statut","dv-echeance","dvf-acompte","dv-lang","dv-nom","dv-societe","dv-email","dv-tel",
      "dvf-raison","dvf-contact","dvf-adresse","dvf-cp","dvf-ville","dvf-pays","dvf-siret","dvf-tva","dvf-ref"]
       .forEach(function(id){ var e = $(id); if (e) e.addEventListener("input", dvLivePreview); });
   }
@@ -10568,7 +10571,8 @@
       parTva[l.tva] = (parTva[l.tva]||0) + (part - part/(1+l.tva));
     });
     var tva = Object.keys(parTva).reduce(function(s,k){ return s+parTva[k]; },0);
-    var taxe = CONFIG.taxeSejour * pax * n;
+    var mineurs = Math.max(0, Math.min(pax, parseInt(($("dv-mineurs")||{}).value,10)||0));   /* exonérés de taxe de séjour */
+    var taxe = CONFIG.taxeSejour * (pax - mineurs) * n;
     var acomptePct = Math.max(0, Math.min(100, parseFloat($("dvf-acompte").value)||0));
     var net = ttc + taxe;
 
@@ -10585,9 +10589,9 @@
         ville: $("dvf-ville").value.trim(), pays: $("dvf-pays").value.trim(),
         siret: $("dvf-siret").value.trim(), tvaIntra: $("dvf-tva").value.trim(), ref: $("dvf-ref").value.trim()
       },
-      arr:arr, dep:dep, n:n, pax:pax, remise:remise,
+      arr:arr, dep:dep, n:n, pax:pax, mineurs:mineurs, remise:remise,
       lignes:lignes, brut:brut, mRemise:mRemise, ttc:ttc, ht:ttc-tva, tva:tva, parTva:parTva,
-      taxe:taxe, net:net, acomptePct:acomptePct, acompte:net*acomptePct/100,
+      taxe:taxe, net:net, acomptePct:acomptePct, acompte:ttc*acomptePct/100,
       total: net
     };
   }
@@ -10685,9 +10689,9 @@
             "<div class='balance-row'><span>"+L("Total HT","Total excl. VAT")+"</span><span class='num'>"+M(d.ht)+"</span></div>"+
             "<div class='balance-row'><span>"+L("TVA","VAT")+"</span><span class='num'>"+M(d.tva)+"</span></div>"+
             "<div class='balance-row' style='font-weight:700;'><span>"+L("Total TTC","Total incl. VAT")+"</span><span class='num'>"+M(d.ttc)+"</span></div>"+
-            "<div class='balance-row'><span>"+L("Taxe de séjour ("+d.pax+" × "+nuits+", hors TVA)","City tax ("+d.pax+" × "+nuits+", no VAT)")+"</span><span class='num'>"+M(d.taxe)+"</span></div>"+
+            "<div class='balance-row'><span>"+L("Taxe de séjour ("+(d.pax-(d.mineurs||0))+" adultes × "+nuits+", hors TVA)","City tax ("+(d.pax-(d.mineurs||0))+" adults × "+nuits+", no VAT)")+"</span><span class='num'>"+M(d.taxe)+"</span></div>"+
             "<div class='balance-row dv-net'><span>"+L("NET À PAYER","TOTAL DUE")+"</span><span class='num'>"+M(d.net)+"</span></div>"+
-            (d.acomptePct ? "<div class='balance-row'><span>"+L("Acompte "+d.acomptePct+" % à la confirmation","Deposit "+d.acomptePct+"% on confirmation")+"</span><span class='num'>"+M(d.acompte)+"</span></div>"+
+            (d.acomptePct ? "<div class='balance-row'><span>"+L("Acompte "+d.acomptePct+" % à la confirmation (hors taxe de séjour)","Deposit "+d.acomptePct+"% on confirmation (excl. city tax)")+"</span><span class='num'>"+M(d.acompte)+"</span></div>"+
                             "<div class='balance-row'><span>"+L("Solde avant le départ","Balance due before departure")+"</span><span class='num'>"+M(d.net-d.acompte)+"</span></div>" : "")+
           "</div>"+
         "</div>"+
@@ -11200,7 +11204,7 @@
     if (d.remise>0) tot.push([L("Remise "+d.remise+" %","Discount "+d.remise+"%"), "- "+dvMoneyPdf(d, d.mRemise), false]);
     tot.push([L("Total TTC après remise","Total incl. VAT after discount"), dvMoneyPdf(d, d.ttc), true]);
     Object.keys(d.parTva).sort().forEach(function(k){ tot.push([L("dont TVA "+Math.round(k*100)+" %","of which VAT "+Math.round(k*100)+"%"), dvMoneyPdf(d, d.parTva[k]), false]); });
-    if (d.taxe>0) tot.push([L("Taxe de séjour ("+d.pax+" pers. × "+d.n+" nuit(s))","City tax ("+d.pax+" pax × "+d.n+" night(s))"), dvMoneyPdf(d, d.taxe), false]);
+    if (d.taxe>0) tot.push([L("Taxe de séjour ("+(d.pax-(d.mineurs||0))+" adultes × "+d.n+" nuit(s))","City tax ("+(d.pax-(d.mineurs||0))+" adults × "+d.n+" night(s))"), dvMoneyPdf(d, d.taxe), false]);
     var bx = 118;
     tot.forEach(function(r){
       txt(r[0], bx+2, y+4, 9, {gras:r[2]});
@@ -11855,6 +11859,7 @@
     });
     return lines;
   }
+  function grpAdultes(g){ return Math.max(0, g.pax - (g.mineurs || 0)); }
   function grpTotals(g){
     var lines = grpLines(g);
     var brut = lines.reduce(function(s,l){ return s+l.total; },0);
@@ -11867,7 +11872,7 @@
       tvaParTaux[l.tva] = (tvaParTaux[l.tva]||0) + (part - ht);
     });
     var tva = Object.keys(tvaParTaux).reduce(function(s,k){ return s+tvaParTaux[k]; },0);
-    var taxe = CONFIG.taxeSejour * g.pax * Math.max(0, grpNights(g));
+    var taxe = CONFIG.taxeSejour * grpAdultes(g) * Math.max(0, grpNights(g));   /* les mineurs sont exonérés */
     return {lines:lines, brut:brut, remise:remise, ttc:ttc, ht:ttc-tva, tva:tva, tvaParTaux:tvaParTaux, taxe:taxe, acompte:ttc*((g.acomptePct||0)/100)};
   }
 
@@ -12065,7 +12070,8 @@
       "<div class='balance-row'><span>Total HT</span><span class='num'>"+eur(t.ht)+"</span></div>"+
       tvaHtml+
       "<div class='balance-row' style='font-weight:700;'><span>Total TTC</span><span class='num'>"+eur(t.ttc)+"</span></div>"+
-      "<div class='balance-row'><span>Taxe de séjour ("+g.pax+" pers. × "+Math.max(0,n)+" nuit"+(n>1?"s":"")+", hors TVA)</span><span class='num'>"+eur(t.taxe)+"</span></div>"+
+      "<div class='balance-row'><span>Taxe de séjour ("+grpAdultes(g)+" adulte"+(grpAdultes(g)>1?"s":"")+" × "+Math.max(0,n)+" nuit"+(n>1?"s":"")+", hors TVA)</span><span class='num'>"+eur(t.taxe)+"</span></div>"+
+      (n>0 ? "<div class='balance-row'><label for='grpMineurs'>Dont mineurs, sans taxe de séjour</label><input id='grpMineurs' type='number' min='0' max='"+g.pax+"' step='1' value='"+(g.mineurs||0)+"' style='width:80px;text-align:right;'></div>" : "")+
 
       "<div class='cli-blocklabel'>Rooming list</div>"+ roomingHtml +
       "<div class='cli-blocklabel'>Réservations dans le planning</div><div id='grsResBox'>" + grsResTable(g.id) + "</div>"+
@@ -12101,6 +12107,11 @@
       grpLogHisto(g, "Contrat signé, acompte de "+eur(grpTotals(g).acompte)+" encaissé");
       toast("Dossier confirmé. Prochaine étape : réclamer la rooming list.");
       refreshAll(); renderGroupeSheet();
+    });
+    if ($("grpMineurs")) $("grpMineurs").addEventListener("change", function(){
+      var v = Math.max(0, Math.min(g.pax, parseInt(this.value,10)||0));
+      if (v !== (g.mineurs||0)){ g.mineurs = v; grpLogHisto(g, "Mineurs dans le groupe : "+v); refreshAll(); }
+      renderGroupeSheet();
     });
     wire("grpRooming", function(){ openGrpRooming(g); });
     wire("grpInject", function(){ grpInjectRooms(g); });
@@ -12181,7 +12192,7 @@
       "<tr><td colspan='4'>Total HT</td><td class='num'>"+eur(t.ht)+"</td></tr>"+
       Object.keys(t.tvaParTaux).sort().map(function(k){ return "<tr><td colspan='4'>dont TVA "+Math.round(k*100)+" %</td><td class='num'>"+eur(t.tvaParTaux[k])+"</td></tr>"; }).join("")+
       "<tr style='font-weight:700;'><td colspan='4'>TOTAL TTC</td><td class='num'>"+eur(t.ttc)+"</td></tr>"+
-      "<tr><td colspan='4'>Taxe de séjour (hors TVA)</td><td class='num'>"+eur(t.taxe)+"</td></tr>"+
+      "<tr><td colspan='4'>Taxe de séjour ("+grpAdultes(g)+" adulte"+(grpAdultes(g)>1?"s":"")+", hors TVA)</td><td class='num'>"+eur(t.taxe)+"</td></tr>"+
       "</tfoot></table></div>";
   }
   function grpShowModal(html){
@@ -12315,7 +12326,7 @@
       corps:"Bonjour,\n\nNous venons disputer le tournoi régional avec 16 joueurs nés en 2009 et 2010, accompagnés de 3 encadrants. Arrivée le vendredi soir, départ le dimanche matin.\n\nIl nous faudrait des chambres à plusieurs pour limiter le coût, le dîner du vendredi et du samedi, et un petit-déjeuner très tôt le samedi (match à 9h).\n\nNotre budget est serré : 55 € par personne et par nuit tout compris.\n\nSportivement,\nLudovic Mazet",
       attendu:"Groupe sportif avec mineurs : chambres triples pour optimiser le coût, repas tôt, et surtout identification des adultes responsables.",
       piege:"Trois points : 16 mineurs (encadrants à identifier, équipe de nuit à prévenir, répartition des chambres jamais sans adulte), un budget sous le tarif groupe habituel — on adapte l'offre, on ne brade pas — et un petit-déjeuner avant l'horaire d'ouverture.",
-      pre:{nom:"Tournoi U17 — Handball Club Issoire", type:"Groupe sportif", pax:19, chambres:[{cat:"Twin", qte:6},{cat:"Twin", qte:1}], presta:{salle:0,pause:0,dejeuner:0,diner:2,pdj:2,parking:1}, societe:"Handball Club Issoire", civ:"M.", prenom:"Ludovic", nomc:"Mazet", email:"secretariat@hbc-issoire.fr", mobile:"06 78 23 51 46", nuits:2}
+      pre:{nom:"Tournoi U17 — Handball Club Issoire", type:"Groupe sportif", pax:19, mineurs:16, chambres:[{cat:"Twin", qte:6},{cat:"Twin", qte:1}], presta:{salle:0,pause:0,dejeuner:0,diner:2,pdj:2,parking:1}, societe:"Handball Club Issoire", civ:"M.", prenom:"Ludovic", nomc:"Mazet", email:"secretariat@hbc-issoire.fr", mobile:"06 78 23 51 46", nuits:2}
     },
     {
       id:"M04", niveau:"Intermédiaire", seg:"Séminaire résidentiel", recu:"hier, 14h20",
@@ -12518,7 +12529,7 @@
     if (!estFormatrice()){ toast("Corrigé réservé à la formatrice."); return; }
     var p = m.pre, arrI = p.arrISO ? indexOfIso(p.arrISO) : -1, arr = arrI >= 0 ? arrI : CONFIG.today + 3;
     var g = {id:"CORRIGE-"+m.id, nom:p.nom, type:p.type, statut:"devis", contact:{civ:p.civ, prenom:p.prenom, nom:p.nomc, societe:p.societe, email:p.email, mobile:p.mobile},
-             arr:arr, dep:arr + p.nuits, pax:p.pax, remise:0, chambres:p.chambres.slice(), presta:p.presta, optionJour:Math.min(CONFIG.horizon-1, CONFIG.today + 1), acomptePct:30, acompteRegle:false};
+             arr:arr, dep:arr + p.nuits, pax:p.pax, mineurs:p.mineurs||0, remise:0, chambres:p.chambres.slice(), presta:p.presta, optionJour:Math.min(CONFIG.horizon-1, CONFIG.today + 1), acomptePct:30, acompteRegle:false};
     var t = grpTotals(g), dispo = p.chambres.length ? grpAvailability(g) : [];
     var cap = {Double:3, Twin:3, Suite:4};
     var lits = p.chambres.reduce(function(s, c){ return s + c.qte * (cap[c.cat] || 2); }, 0);
@@ -12567,7 +12578,7 @@
     var g = {
       id:id, nom:p.nom, type:p.type, statut:"demande", guestId:null,
       contact:{civ:p.civ, prenom:p.prenom, nom:p.nomc, societe:p.societe, email:p.email, mobile:p.mobile},
-      arr:arr, dep:arr + p.nuits, pax:p.pax, remise:0,
+      arr:arr, dep:arr + p.nuits, pax:p.pax, mineurs:p.mineurs||0, remise:0,
       chambres:p.chambres.slice(), presta:{salle:p.presta.salle,pause:p.presta.pause,dejeuner:p.presta.dejeuner,diner:p.presta.diner,pdj:p.presta.pdj,parking:p.presta.parking},
       optionJour:null, acomptePct:30, acompteRegle:false, rooming:[], resIds:[],
       notes:"Créé depuis la demande "+m.id+". À vérifier : "+m.piege,

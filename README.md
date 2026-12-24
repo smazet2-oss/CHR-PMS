@@ -1,4 +1,4 @@
-# CHR PMS — Les Trois Sources
+# CHR PMS — New Hôtel Europa
 
 Simulateur de logiciel hôtelier (PMS) pour la formation au TP Réceptionniste.
 Toutes les données (clients, sociétés, réservations) sont fictives.

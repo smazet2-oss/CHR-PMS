@@ -1,4 +1,4 @@
-/* CHR PMS — Les Trois Sources : serveur de la session de formation.
+/* CHR PMS — New Hôtel Europa : serveur de la session de formation.
    Sert le simulateur PMS aux comptes de la formation, partage l'état entre les postes connectés,
    et donne à la formatrice une page d'administration (comptes, accès, connexions).
    Aucune dépendance : Node 22+ uniquement. */
@@ -170,7 +170,7 @@ h1{font-size:20px;margin:14px 0 4px}p{margin:0 0 18px;color:#5b6573;font-size:13
 input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd6e0;border-radius:8px;font:inherit}
 button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:#0f2742;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .err{background:#fde2e2;color:#9b1c1c;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}img{height:46px}</style></head>
-<body><form class="box" method="post" action="/login"><img src="/logo.png" alt="CHR Solution"><h1>Les Trois Sources</h1><p>Simulateur PMS — formation réception. Connectez-vous avec l'identifiant donné par votre formatrice.</p>
+<body><form class="box" method="post" action="/login"><img src="/logo.png" alt="CHR Solution"><h1>New Hôtel Europa</h1><p>Simulateur PMS — formation réception. Connectez-vous avec l'identifiant donné par votre formatrice.</p>
 <label for="l">Identifiant</label><input id="l" name="login" autocomplete="username" required autofocus>
 <label for="p">Mot de passe</label><input id="p" name="pass" type="password" autocomplete="current-password" required>
 ${msg ? `<div class="err">${esc(msg)}</div>` : ''}<button type="submit">Se connecter</button></form></body></html>`;

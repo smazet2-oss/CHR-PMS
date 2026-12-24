@@ -33,7 +33,7 @@ function creer(dataDir, lireDocs, lireComptes) {
 
   function contenu(raison, par) {
     return {
-      application: 'CHR PMS — Les Trois Sources',
+      application: 'CHR PMS — New Hôtel Europa',
       format: 1,
       date: new Date().toISOString(),
       raison, explication: RAISONS[raison] || raison, par: par || null,
