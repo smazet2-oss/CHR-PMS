@@ -6,7 +6,7 @@
 .bar-prod{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel,#fff);cursor:pointer;color:inherit}
 .bar-prod:hover{border-color:var(--accent)}
 .bar-prod b{font-size:12px}
-.bar-bar10{border-left:4px solid #2e86c1}.bar-bar20{border-left:4px solid #8e44ad}.bar-snack{border-left:4px solid #d68910}.bar-boutique{border-left:4px solid #17a589}
+.bar-bar10{border-left:4px solid #2e86c1}.bar-bar20{border-left:4px solid #8e44ad}.bar-snack{border-left:4px solid #d68910}.bar-epicerie{border-left:4px solid #7d6608}.bar-boutique{border-left:4px solid #17a589}
 .bar-ticket{position:sticky;top:8px;margin:0}
 .bar-ticket h3{margin:0 0 8px}
 /* ---- E-réputation ---- */
@@ -1779,7 +1779,7 @@
   <div id="view-bar" hidden>
     <section class="panel panel-accent">
       <h2>Bar, snacking et produits d'accueil</h2>
-      <p class="hint" style="max-width:860px;">Le point de vente du comptoir. Deux ventilations pour le bar : les boissons sans alcool (TVA 10 %) et les boissons alcoolisées (TVA 20 %). Le snacking est à 10 %, les produits d'accueil (brosse à dents, rasoir…) à 20 %. Bar ouvert de 11 h à 23 h, snacking de 12 h à 22 h ; après 23 h, la réception vend les boissons sans alcool et les produits d'accueil. Pas d'alcool aux mineurs.</p>
+      <p class="hint" style="max-width:860px;">Le point de vente du comptoir. Deux ventilations pour le bar : les boissons sans alcool (TVA 10 %) et les boissons alcoolisées (TVA 20 %). Le snacking est à 10 %, les services et produits d'accueil (brosse à dents, rasoir…) à 20 %. La boutique (miel, biscuits, eau à emporter, livres) est à 5,5 % : ce sont des produits alimentaires emportés, et des livres. Bar ouvert de 11 h à 23 h, snacking de 12 h à 22 h ; après 23 h, la réception vend les boissons sans alcool et les produits d'accueil. Pas d'alcool aux mineurs.</p>
       <div id="barBox"></div>
     </section>
   </div>
@@ -2148,7 +2148,7 @@
       <div class="flow-switch" data-flow-cur="checkout" role="tablist" aria-label="Arrivées, clients en séjour et départs"></div>
       <h2 class="flow-title">Check-out — départs du jour</h2>
       <div class="list-search"><input type="search" id="ls-checkout" data-ls="coTableBody" placeholder="🔎 Rechercher dans les départs du jour : nom, chambre, dossier…" aria-label="Rechercher dans les départs du jour" autocomplete="off"><span class="ls-count" id="ls-checkout-n"></span></div>
-      <div class="hint hint-etapes"><p>Les clients qui partent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres à libérer avant <strong>11h00</strong>.</p>
+      <div class="hint hint-etapes"><p>Les clients qui partent <strong>aujourd'hui</strong> (jour hôtelier indiqué ci-dessous ; il avance d'un jour à chaque clôture journalière). Chambres à libérer avant <strong>12h00</strong>.</p>
 <ol><li>Regardez la colonne <strong>« Statut règlement »</strong> : <span style="color:var(--good)">vert</span> = prêt à partir, <span style="color:var(--bad)">rouge</span> = à régulariser.</li>
 <li>Encaissez le solde et éditez la <strong>facture définitive</strong> (numérotée).</li>
 <li>Faites ensuite le <strong>check-out</strong> : il n'est possible qu'après la facture définitive.</li></ol>
@@ -2670,9 +2670,14 @@
             <button class="btn btn-ghost btn-sm" id="d-mailBtn" type="button">✉️ Envoyer le mail de confirmation</button>
             <span class="chip" id="d-mailStatus"></span>
           </div>
+          <div class="mail-row" id="d-policeRow">
+            <button class="btn btn-ghost btn-sm" id="d-policeBtn" type="button">🛂 Imprimer la fiche de police</button>
+            <span class="chip" id="d-policeStatus"></span>
+          </div>
           <p class="hint" id="d-checkinHint" hidden style="margin-top:2px;"></p>
           <p class="hint" id="d-checkoutHint" hidden style="margin-top:2px;"></p>
           <p class="hint" id="d-lifecycleHint" hidden style="margin-top:2px;"></p>
+          <div id="d-fraisBox" hidden style="margin-top:6px;"></div>
         </section>
 
         <section class="panel panel-info" id="d-editClientPanel" hidden>
@@ -2873,6 +2878,7 @@
     hotel: "New Hôtel Europa",
     adresse1: "Centre-ville",
     adresse2: "63000 Clermont-Ferrand",
+    siren: "000 000 000", tvaIntra: "FR12 000 000 000",   /* numéros fictifs, volontairement à zéro */
     tel: "Tél. 04 73 00 00 00",
     email: "reception@newhoteleuropa-exemple.fr",
     // Jour hôtelier "aujourd'hui", en index dans dateLabels (0..7). Fixé au jour réel de l'utilisateur par
@@ -2999,7 +3005,7 @@
      Une fois le client arrivé (statut "en séjour" ou "départ effectué"), la facturation reste possible
      tous les jours suivants jusqu'au check-out — ce qui permet de régler et facturer le jour du départ. */
   function canInvoice(r){
-    if (r.status==="annulee" || r.status==="noshow") return false;
+    if (r.status==="annulee" || r.status==="noshow") return !!r.fraisNS;   /* première nuit (ou séjour non remboursable) facturée */
     return !(r.status==="confirmee" && r.arr!==CONFIG.today);
   }
 
@@ -3059,6 +3065,7 @@
     return parts.join(" · ");
   }
   function tarifLines(r){
+    if (r.fraisNS) return [{label:r.fraisNS.lib, qty:r.fraisNS.nonremb ? "1 séjour" : "1 nuit", pu:r.fraisNS.montant, puLabel:"", total:r.fraisNS.montant, tva:CONFIG.tva.heberg, detail:"Nuit du "+CONFIG.dateLabels[r.arr]+", sans les extras ni la taxe de séjour"}];
     var t = r.tarif, n = t.n, adults = r.adults, pl = function(k,w,pw){ return k+" "+(k>1?(pw||w+"s"):w); };
     var lines = [{label:"Hébergement", qty:pl(n,"nuit"), pu:t.heberg/n, puLabel:"/ nuit", total:t.heberg, tva:CONFIG.tva.heberg,
                   detail:"Nuits du "+CONFIG.dateLabels[r.arr]+" au "+CONFIG.dateLabels[r.dep-1]}];
@@ -3995,14 +4002,14 @@
     if (aLive && bLive && a.dep===5 && b.arr===4 && b.dep===7){
       out.push({st:"ko", txt:"Le doublon est toujours en place : deux suites au nom de Mme Faure la nuit du "+J2+".",
         ind:"Appelez la cliente (votre formatrice joue Mme Faure), reformulez sa réponse, puis modifiez les dossiers selon ce qu'elle veut.",
-        rep:"Si c'est une erreur : annulez la 009 et repoussez le départ de la 010 au "+J5+" (total "+eur(1282.4)+"). Si c'est voulu : prolongez la 010 au "+J5+" et ramenez la 009 à la seule nuit du "+J2+" pour les parents."});
+        rep:"Si c'est une erreur : annulez la 009 et repoussez le départ de la 010 au "+J5+" (total "+eur(1281)+"). Si c'est voulu : prolongez la 010 au "+J5+" et ramenez la 009 à la seule nuit du "+J2+" pour les parents."});
     } else if (aLive && !bLive && a.dep===7){
-      var okTotal = Math.abs(a.tarif.total - 1282.4) < 0.01;
+      var okTotal = Math.abs(a.tarif.total - 1281) < 0.01;
       out.push({st:"ok", txt:"Version « prolongation » réalisée : la 009 est annulée et redevient vendable, la famille reste en 010 jusqu'au "+exoLbl(a.dep)+"."});
-      out.push(okTotal ? {st:"ok", txt:"Nouveau total du dossier 010 : "+eur(a.tarif.total)+" (au lieu de "+eur(1465.6)+" pour les deux dossiers)."} :
+      out.push(okTotal ? {st:"ok", txt:"Nouveau total du dossier 010 : "+eur(a.tarif.total)+" (au lieu de "+eur(1464)+" pour les deux dossiers)."} :
         {st:"warn", txt:"Nouveau total du dossier 010 : "+eur(a.tarif.total)+", à revoir.",
          ind:"Les nuits ajoutées doivent avoir les mêmes prestations que les autres : petits-déjeuners et parking.",
-         rep:"Total attendu : "+eur(1282.4)+" (au lieu de "+eur(1465.6)+" pour les deux dossiers)."});
+         rep:"Total attendu : "+eur(1281)+" (au lieu de "+eur(1464)+" pour les deux dossiers)."});
     } else if (aLive && bLive && a.dep===7 && b.arr===4 && b.dep===5){
       out.push({st:"ok", txt:"Version « deux suites » réalisée : la famille est prolongée en 010 jusqu'au "+exoLbl(a.dep)+", la 009 est ramenée à la seule nuit du "+J2+" pour les parents."});
       out.push({st:"warn", bloquant:false, txt:"Le dossier 009 est encore au nom de Mme Faure, pour 2 adultes et 2 enfants.",
@@ -4026,7 +4033,7 @@
     if (!(app.exoNote||"").trim()){
       out.push({st:"warn", txt:"La transmission est vide : rédigez-la avant de clore l'exercice.",
         ind:"Trois lignes : ce que vous avez constaté, ce que la cliente a dit, ce que vous avez fait.",
-        rep:"Exemple : « Doublon Faure 009/010 sur la nuit du "+J2+". Appel cliente : prolongation demandée, pas de 2e suite. 009 annulée, 010 prolongée au "+J5+", nouveau total "+eur(1282.4)+", cliente informée. »"});
+        rep:"Exemple : « Doublon Faure 009/010 sur la nuit du "+J2+". Appel cliente : prolongation demandée, pas de 2e suite. 009 annulée, 010 prolongée au "+J5+", nouveau total "+eur(1281)+", cliente informée. »"});
     }
     out.push({st:"info", txt:"État actuel · 010 : "+exoLbl(a.arr)+" → "+exoLbl(a.dep)+", "+(STATUS_META[a.status]||{label:a.status}).label+", "+eur(a.tarif.total)+
                      " · 009 : "+exoLbl(b.arr)+" → "+exoLbl(b.dep)+", "+(STATUS_META[b.status]||{label:b.status}).label+", "+eur(b.tarif.total)+"."});
@@ -4606,12 +4613,12 @@
         "<div class='actions'><button type='button' class='btn btn-primary' id='exoCheckBtn'></button></div>"+
         "<div class='exo-results' id='exoResults' aria-live='polite'></div>"+
         "<details class='exo-trainer'><summary>Note formateur (à ouvrir après l'exercice)</summary><div>"+
-          "<p><strong>Le piège.</strong> Mme Sandrine Faure (même adresse, même mobile, 2 adultes et 2 enfants) est en suite 010 du "+Jm2+" au "+J3+" (5 nuits, "+eur(916)+") et réservée en suite 009 du "+J2+" au "+J5+" (3 nuits, "+eur(549.6)+"). Nuit en double : "+J2+", soit 149 + 24 + 8 + 2,20 = "+eur(183.2)+".</p>"+
+          "<p><strong>Le piège.</strong> Mme Sandrine Faure (même adresse, même mobile, 2 adultes et 2 enfants) est en suite 010 du "+Jm2+" au "+J3+" (5 nuits, "+eur(915)+") et réservée en suite 009 du "+J2+" au "+J5+" (3 nuits, "+eur(549)+"). Nuit en double : "+J2+", soit 149 + 24 + 8 + 2,00 = "+eur(183)+".</p>"+
           "<p><strong>Jeu de rôle, tirez une version au sort.</strong> Version 1 : « J'ai rappelé pour rester deux nuits de plus, on m'a dit que c'était noté. Je ne veux pas changer de chambre, les enfants ont leurs affaires partout. » Version 2 : « C'est voulu, mes parents nous rejoignent ce soir-là et prennent la deuxième suite, puis nous restons tous les deux jours suivants. » Elle ne connaît pas encore le nom à donner pour ses parents.</p>"+
-          "<p><strong>Attendu version 1.</strong> Annuler le dossier 009, repousser le départ du dossier 010 au "+J5+" (+"+eur(366.4)+"). Total "+eur(1282.4)+" au lieu de "+eur(1465.6)+" ; la 009 redevient vendable.</p>"+
+          "<p><strong>Attendu version 1.</strong> Annuler le dossier 009, repousser le départ du dossier 010 au "+J5+" (+"+eur(366)+"). Total "+eur(1281)+" au lieu de "+eur(1464)+" ; la 009 redevient vendable.</p>"+
           "<p><strong>Attendu version 2.</strong> Prolonger la 010 au "+J5+" et ramener la 009 à la seule nuit du "+J2+" pour les parents : la famille ne déménage pas. Recueillir le nom et le nombre des parents, et qui paie.</p>"+
           "<p><strong>Ouverture d'appel attendue :</strong> « Je vérifie votre séjour et je vois deux suites à votre nom pour la nuit du "+J2+". Pouvez-vous me confirmer ce que vous souhaitez ? » Sans accuser un collègue.</p>"+
-          "<p><strong>Transmission type :</strong> « Doublon Faure 009/010 sur la nuit du "+J2+". Appel cliente : prolongation demandée, pas de 2<sup>e</sup> suite. 009 annulée, 010 prolongée au "+J5+", nouveau total "+eur(1282.4)+", cliente informée. »</p>"+
+          "<p><strong>Transmission type :</strong> « Doublon Faure 009/010 sur la nuit du "+J2+". Appel cliente : prolongation demandée, pas de 2<sup>e</sup> suite. 009 annulée, 010 prolongée au "+J5+", nouveau total "+eur(1281)+", cliente informée. »</p>"+
           "<p><strong>Débriefing :</strong> pourquoi on ne supprime jamais un dossier sans avoir joint le client ; pourquoi une prolongation se fait en modifiant les dates du dossier existant ; à quel moment de la journée ce contrôle se fait.</p>"+
         "</div></details>"+
       "</article>";
@@ -4748,12 +4755,15 @@
       o.taxe += CONFIG.taxeSejour * r.adults;
     });
     o.ca = clR(o.ca); o.taxe = clR(o.taxe);
+    /* méthode standard : les chambres hors service sont retirées des chambres disponibles */
+    o.hs = CONFIG.rooms.filter(function(x){ return plIsHS(x.n); }).length; o.louables = total - o.hs;
+    o.toStd = o.louables > 0 ? o.vendues/o.louables : 0; o.revparStd = o.louables > 0 ? o.ca/o.louables : 0;
     o.to = total ? o.vendues/total : 0;
     o.pmc = o.vendues ? o.ca/o.vendues : 0;
     o.revpar = total ? o.ca/total : 0;
     o.if_ = o.vendues ? o.pers/o.vendues : 0;
     o.caPdj = o.pdj * CONFIG.petitDej; o.caPark = o.park * CONFIG.parking;
-    var vx = exVentilation(exLignesDuJour(t)); o.caBar = clR(vx.bar10.ttc + vx.bar20.ttc); o.caSnack = vx.snack.ttc; o.caBoutique = vx.boutique.ttc;
+    var vx = exVentilation(exLignesDuJour(t)); o.caBar = clR(vx.bar10.ttc + vx.bar20.ttc); o.caSnack = vx.snack.ttc; o.caBoutique = clR(vx.boutique.ttc + vx.epicerie.ttc);
     return o;
   }
   /* Mêmes règles que le bandeau « Indicateurs du jour » : chambres in house seulement. */
@@ -4846,6 +4856,7 @@
       h += "<div class='twrap'>"+clRowsHtml(lk, function(r){ return clBtn("open", r.id, "Ouvrir")+clBtn("unretard", r.id, "Retirer"); })+"</div>";
     }
     h += "<p class='cl-small'>Check-in faits aujourd'hui : "+arrDone+" · No-show : "+nsDone.length+"</p>";
+    if (nsDone.length) h += "<div class='twrap'>"+clRowsHtml(nsDone, function(r){ return (r.fraisNS ? "<span class='chip chip-good'>frais ajoutés : "+eur(r.fraisNS.montant)+"</span>" : "")+clBtn("open", r.id, "Ouvrir le dossier"); })+"</div>";
     $("clArr").innerHTML = h;
     clStepState("clStep1", pa.length?"block":"ok", pa.length ? pa.length+" à traiter" : "Terminé");
 
@@ -4888,6 +4899,7 @@
       "<tr><td>CA hébergement de la nuit</td><td class='num'>"+eur(bd.ca)+"</td><td class='num'>"+eur(ind.ca)+"</td></tr>"+
       "<tr><td>Prix moyen chambre</td><td class='num'>"+eur(bd.pmc)+"</td><td class='num'><strong>"+eur(ind.pmc)+"</strong></td></tr>"+
       "<tr><td>RevPAR</td><td class='num'>"+eur(bd.revpar)+"</td><td class='num'><strong>"+eur(ind.revpar)+"</strong></td></tr>"+
+      (ind.hs ? "<tr><td>Méthode standard, "+ind.hs+" hors service retirée"+(ind.hs>1?"s":"")+"<br><span class='cl-small'>"+ind.louables+" chambres louables au lieu de "+ind.total+"</span></td><td class='num'>—</td><td class='num'><strong>"+clPct(ind.toStd)+"</strong> · RevPAR <strong>"+eur(ind.revparStd)+"</strong></td></tr>" : "")+
       "<tr><td>Taux de capture petit-déjeuner<br><span class='cl-small'>petits-déjeuners de demain ÷ personnes logées</span></td><td class='num'>—</td><td class='num'><strong>"+clPct(ind.pers ? ind.pdj/ind.pers : 0)+"</strong></td></tr>"+
       "<tr><td>Personnes logées · indice de fréquentation</td><td class='num'>—</td><td class='num'>"+ind.pers+" · "+clDec(ind.if_)+"</td></tr>"+
       "<tr><td>Petits-déjeuners de demain matin</td><td class='num'>—</td><td class='num'>"+ind.pdj+" · "+eur(ind.caPdj)+"</td></tr>"+
@@ -4991,7 +5003,7 @@
       if (act==="pdf"){ clPdf(+id); return; }
       var r = app.reservations.filter(function(x){ return x.id===id; })[0]; if (!r) return;
       if (act==="open"){ openDetail(id); return; }
-      if (act==="noshow"){ if (r.status!=="confirmee") return; r.status = "noshow"; r.noshowJour = CONFIG.today; toast("Chambre "+r.room+" : no-show enregistré, la chambre est remise à la vente."); refreshAll(); return; }
+      if (act==="noshow"){ if (r.status!=="confirmee") return; r.status = "noshow"; r.noshowJour = CONFIG.today; toast("Chambre "+r.room+" : no-show enregistré, la chambre est remise à la vente. Ouvrez le dossier pour facturer la première nuit si les conditions le prévoient."); refreshAll(); return; }
       if (act==="retard"){ r.retardGaranti = true; toast("Chambre "+r.room+" gardée : arrivée tardive annoncée."); refreshAll(); return; }
       if (act==="unretard"){ r.retardGaranti = false; refreshAll(); return; }
       if (act==="qco"){ quickCheckout(id); return; }
@@ -5035,7 +5047,7 @@
     return "<div class='cl-report'>"+
       "<div class='cl-report-h'><div><strong>Rapport de clôture n° "+rec.n+"</strong> · journée du "+clEsc(rec.date)+"</div><div class='cl-small'>Validée le "+clEsc(rec.faite)+"</div></div>"+
       "<div class='cl-report-grid'>"+
-        "<div><div class='cl-k'>Taux d'occupation</div><div class='cl-v num'>"+clPct(i.to)+"</div><div class='cl-small'>"+i.vendues+" / "+i.total+" chambres</div></div>"+
+        "<div><div class='cl-k'>Taux d'occupation</div><div class='cl-v num'>"+clPct(i.to)+"</div><div class='cl-small'>"+i.vendues+" / "+i.total+" chambres"+(i.hs?" · "+clPct(i.toStd)+" sans les "+i.hs+" hors service":"")+"</div></div>"+
         "<div><div class='cl-k'>CA hébergement</div><div class='cl-v num'>"+eur(i.ca)+"</div></div>"+
         "<div><div class='cl-k'>Prix moyen chambre</div><div class='cl-v num'>"+eur(i.pmc)+"</div></div>"+
         "<div><div class='cl-k'>RevPAR</div><div class='cl-v num'>"+eur(i.revpar)+"</div></div>"+
@@ -5091,6 +5103,7 @@
     L.push("");
     L.push("INDICATEURS DE LA NUIT");
     L.push("Chambres vendues : "+i.vendues+" / "+i.total+"   Taux d'occupation : "+clPct(i.to));
+    if (i.hs) L.push("Hors service : "+i.hs+"   Methode standard ("+i.louables+" chambres louables) : TO "+clPct(i.toStd)+"   RevPAR : "+m(i.revparStd));
     L.push("CA hebergement : "+m(i.ca)+"   Prix moyen chambre : "+m(i.pmc)+"   RevPAR : "+m(i.revpar));
     L.push("Personnes logees : "+i.pers+"   Indice de frequentation : "+clDec(i.if_));
     L.push("Petits-dejeuners du lendemain : "+i.pdj+" ("+m(i.caPdj)+")   Garage : "+i.park+" ("+m(i.caPark)+")   Taxe de sejour : "+m(i.taxe));
@@ -5128,7 +5141,7 @@
   /* ================= IDENTITÉ DE L'ÉTABLISSEMENT =================
      Permet de jouer un exercice au nom d'un autre hôtel (ex. « Hôtel Europa ») avec son logo :
      le nom, l'adresse et le logo sont repris sur les pro forma, les factures et les mails. */
-  var ETAB_DEFAUT = {hotel:CONFIG.hotel, adresse1:CONFIG.adresse1, adresse2:CONFIG.adresse2, tel:CONFIG.tel, email:CONFIG.email, logo:null, logoW:0, logoH:0};
+  var ETAB_DEFAUT = {hotel:CONFIG.hotel, adresse1:CONFIG.adresse1, adresse2:CONFIG.adresse2, tel:CONFIG.tel, email:CONFIG.email, siren:CONFIG.siren, tvaIntra:CONFIG.tvaIntra, logo:null, logoW:0, logoH:0};
   app.etab = app.etab || null;
   function etabCur(){ return app.etab || ETAB_DEFAUT; }
   function etabApply(){
@@ -5136,7 +5149,13 @@
     CONFIG.hotel = e.hotel || ETAB_DEFAUT.hotel;
     CONFIG.adresse1 = e.adresse1 || ""; CONFIG.adresse2 = e.adresse2 || "";
     CONFIG.tel = e.tel || ""; CONFIG.email = e.email || "";
+    CONFIG.siren = e.siren != null ? e.siren : ETAB_DEFAUT.siren; CONFIG.tvaIntra = e.tvaIntra != null ? e.tvaIntra : ETAB_DEFAUT.tvaIntra;
     var b = document.querySelector(".brand-name"); if (b) b.textContent = CONFIG.hotel;
+  }
+  /* Mentions obligatoires du vendeur sur une facture : nom, adresse, SIREN, n° de TVA intracommunautaire. */
+  function etabMentionsHtml(vat){
+    return "<strong>" + clEsc(CONFIG.hotel) + "</strong>" + [CONFIG.adresse1, CONFIG.adresse2, CONFIG.tel, CONFIG.email,
+      CONFIG.siren ? "SIREN " + CONFIG.siren : "", CONFIG.tvaIntra ? (vat || "TVA") + " " + CONFIG.tvaIntra : ""].filter(Boolean).map(function(x){ return "<br>" + clEsc(x); }).join("");
   }
   function etabLogoOk(){ var e = etabCur(); return !!(e.logo && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(e.logo)); }
   function etabLogoHtml(maxH){
@@ -5227,18 +5246,19 @@
     var t = CONFIG.today, rows = [], pay = {};
     app.journal.forEach(function(m){ if (m.kind !== "encaissement") return; (pay[m.resId] = pay[m.resId] || []).push(m); });
     app.reservations.forEach(function(r){
-      if (r.status === "annulee") return;
+      if (r.status === "annulee" && !r.fraisNS) return;
       var occupe = r.status === "encours" && r.arr <= t && r.dep > t;
       var parti = r.status === "terminee" && r.checkoutJour === t;
       var departPrevu = r.status === "encours" && r.dep === t;
       var p = pay[r.id] || [];
-      if (!occupe && !parti && !departPrevu && !p.length) return;
-      var avant = 0, last = Math.min(t, r.dep);
+      if (!occupe && !parti && !departPrevu && !p.length && !(r.fraisNS && r.fraisNS.jour === t)) return;
+      var avant = 0, last = r.fraisNS ? r.arr : Math.min(t, r.dep);
+      if (r.fraisNS && r.fraisNS.jour < t) avant = r.fraisNS.montant;
       for (var n = r.arr; n < last; n++){ var c = mcNight(r, n); avant += c.heb + c.pdj + c.park + c.taxe; }
       avant += extrasAvant(r, t);
       var payTot = (r.paiements || []).reduce(function(s, x){ return s + (x.montant || 0); }, 0);
       var payToday = p.reduce(function(s, x){ return s + x.montant; }, 0);
-      var deb = occupe ? mcNight(r, t) : {heb:0, pdj:0, park:0, taxe:0};
+      var deb = occupe ? mcNight(r, t) : {heb:r.fraisNS && r.fraisNS.jour === t ? r.fraisNS.montant : 0, pdj:0, park:0, taxe:0};
       var xd = extrasDay(r, t); deb.bar = xd.bar; deb.snack = xd.snack; deb.boutique = xd.boutique;
       var cr = {}; MC_CREDITS.forEach(function(k){ cr[k] = 0; });
       p.forEach(function(m){ var k = MC_CREDITS.indexOf(m.moyen) >= 0 ? m.moyen : "Carte bancaire"; cr[k] += m.montant; });
@@ -5702,6 +5722,8 @@
             "<div class='field'><label for='et-adr2'>Code postal et ville</label><input id='et-adr2' type='text' value='" + clEsc(e.adresse2) + "'></div>" +
             "<div class='field'><label for='et-tel'>Téléphone</label><input id='et-tel' type='text' value='" + clEsc(e.tel) + "'></div>" +
             "<div class='field'><label for='et-email'>E-mail</label><input id='et-email' type='text' value='" + clEsc(e.email) + "'></div>" +
+            "<div class='field'><label for='et-siren'>SIREN</label><input id='et-siren' type='text' value='" + clEsc(e.siren != null ? e.siren : ETAB_DEFAUT.siren) + "'></div>" +
+            "<div class='field'><label for='et-tva'>N° de TVA</label><input id='et-tva' type='text' value='" + clEsc(e.tvaIntra != null ? e.tvaIntra : ETAB_DEFAUT.tvaIntra) + "'></div>" +
             "<div class='field'><label for='et-logo'>Logo (PNG ou JPG)</label><input id='et-logo' type='file' accept='image/png,image/jpeg,image/webp,image/gif,image/svg+xml'></div>" +
           "</div>" +
           (etabLogoOk() ? "<div class='exo-logo'>" + etabLogoHtml(64).replace("margin:0 0 8px auto", "margin:0") + "<button type='button' class='btn btn-ghost btn-sm' id='et-logoDel'>Retirer le logo</button></div>" : "") +
@@ -5717,12 +5739,12 @@
       "</article>";
 
     $("et-save").onclick = function(){
-      etabSet({hotel:$("et-hotel").value.trim() || ETAB_DEFAUT.hotel, adresse1:$("et-adr1").value.trim(), adresse2:$("et-adr2").value.trim(), tel:$("et-tel").value.trim(), email:$("et-email").value.trim()});
+      etabSet({hotel:$("et-hotel").value.trim() || ETAB_DEFAUT.hotel, adresse1:$("et-adr1").value.trim(), adresse2:$("et-adr2").value.trim(), tel:$("et-tel").value.trim(), email:$("et-email").value.trim(), siren:$("et-siren").value.trim(), tvaIntra:$("et-tva").value.trim()});
       toast("Identité appliquée : " + CONFIG.hotel + ".");
     };
     $("et-europa").onclick = function(){
       $("et-hotel").value = "Hôtel Europa"; $("et-adr1").value = "[Adresse du book]"; $("et-adr2").value = "[Code postal et ville]";
-      $("et-tel").value = "[Téléphone]"; $("et-email").value = "[e-mail de l’hôtel]";
+      $("et-tel").value = "[Téléphone]"; $("et-email").value = "[e-mail de l’hôtel]"; $("et-siren").value = "[SIREN]"; $("et-tva").value = "[N° de TVA]";
       toast("Complétez avec les coordonnées du book, puis cliquez sur Appliquer.");
     };
     $("et-reset").onclick = function(){ app.etab = null; etabApply(); refreshAll(); toast("Retour à " + CONFIG.hotel + "."); };
@@ -6058,7 +6080,7 @@
           "<div><div class='lbl'>Salle</div>" + (b.salle ? clEsc(salleNom(b.salle)) + "<br>" + CONFIG.dateLabels[b.arr] + (b.dep - b.arr > 1 ? " → " + CONFIG.dateLabels[b.dep - 1] : "") +
             "<br>" + SALLE_CRENEAUX[b.creneau] + " · " + b.pax + " participants · " + clEsc(b.dispo) : "Pas de salle") + "</div></div>" +
         (L.length ? "<div class='twrap'><table><thead><tr><th>Prestation</th><th class='num'>Qté</th><th class='num'>P.U. TTC</th><th class='num'>TVA</th><th class='num'>Total TTC</th></tr></thead><tbody>" +
-          L.map(function(l){ return "<tr><td>" + l.label + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + Math.round(l.tva * 100) + " %</td><td class='num'>" + eur(l.total) + "</td></tr>"; }).join("") +
+          L.map(function(l){ return "<tr><td>" + l.label + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + tvaPct(l.tva) + "</td><td class='num'>" + eur(l.total) + "</td></tr>"; }).join("") +
           "</tbody></table></div><div class='balance-row dv-net'><span>Total dossier salle</span><span class='num'>" + eur(tot) + "</span></div>" : "") +
         (rooms.length ? "<h4 class='sa-h'>Chambres du groupe · " + rooms.length + " dossier" + (rooms.length > 1 ? "s" : "") + " · " + CONFIG.dateLabels[b.carr] + " → " + CONFIG.dateLabels[b.cdep] + "</h4>" +
           "<div class='sa-roomlist'>" + rooms.map(function(r){ return "<button type='button' class='btn btn-ghost btn-sm' data-rid='" + r.id + "'>" + r.room + " · " + r.cat + (r.status === "annulee" ? " (annulée)" : "") + "</button>"; }).join("") + "</div>" +
@@ -6599,6 +6621,7 @@
       var errs = [];
       if (!(m > 0)) errs.push("Montant du règlement manquant.");
       if (!$("dr-ref").value.trim()) errs.push("Indiquez une référence (n° de chèque ou libellé du virement).");
+      if ($("dr-moyen").value === "Espèces" && m > ESP_MAX + 0.001) errs.push(ESP_MSG);
       if (date > hotelISO()) errs.push("La date ne peut pas être après le jour hôtelier.");
       if (errs.length){ $("dr-err").innerHTML = "<div class='cl-missing'><ul>" + errs.map(function(e){ return "<li>" + e + "</li>"; }).join("") + "</ul></div>"; return; }
       var r = {id:"R" + String(D.seqR++).padStart(5, "0"), compte:c, date:date, montant:m, moyen:$("dr-moyen").value, ref:$("dr-ref").value.trim(), lettrages:[]};
@@ -6624,7 +6647,7 @@
     box.innerHTML = (msg ? "<div class='exo-res ok' style='margin:0 0 10px;'>" + lgEsc(msg) + "</div>" : "") +
       "<div class='invoice'><div class='invoice-head'><div><h3>Facture débiteur</h3><div class='invoice-num'>" + f.num + "</div>" +
         "<div style='margin-top:6px;'><span class='chip " + st.chip + "'>" + st.label + "</span></div></div>" +
-        "<div class='invoice-meta'>" + etabLogoHtml(48) + "<strong>" + CONFIG.hotel + "</strong><br>" + CONFIG.adresse1 + "<br>" + CONFIG.adresse2 + "<br>Émise le " + frOf(f.date) + "<br>Échéance : " + frOf(f.echeance) + "</div></div>" +
+        "<div class='invoice-meta'>" + etabLogoHtml(48) + etabMentionsHtml() + "<br>Émise le " + frOf(f.date) + "<br>Échéance : " + frOf(f.echeance) + "</div></div>" +
       "<div class='invoice-parties'><div><div class='lbl'>Facturé à</div>" + lgEsc(a.raison) + "<br>À l’attention de " + lgEsc(a.contact) + "<br>" + lgEsc(a.adresse) + "<br>" + lgEsc(a.cp) + " " + lgEsc(a.ville) +
         (a.siret ? "<br><span class='cli-id'>SIRET " + lgEsc(a.siret) + "</span>" : "") + (a.tva ? "<br><span class='cli-id'>TVA " + lgEsc(a.tva) + "</span>" : "") + "</div>" +
         "<div><div class='lbl'>Compte</div>" + a.code + "<br>Conditions : " + (a.delai ? a.delai + " jours" : "à réception") + "</div></div>" +
@@ -6902,6 +6925,7 @@
     {k:"pause",  label:"Pause",                          pu:5,   tva:0.10},
     {k:"bsa",    label:"Boisson sans alcool",            pu:4,   tva:0.10},
     {k:"balc",   label:"Boisson alcoolisée",             pu:6,   tva:0.20},
+    {k:"terroir",label:"Boutique : produit alimentaire à emporter", pu:7, tva:0.055},
     {k:"salleJ", label:"Salon Pic Saint Loup — journée", pu:150, tva:0.20},
     {k:"salleD", label:"Salon Pic Saint Loup — demi-journée", pu:70, tva:0.20},
     {k:"park",   label:"Garage (nuit)",                 pu:8,   tva:0.20},
@@ -7024,10 +7048,10 @@
       (msg ? "<div class='exo-res ok' style='margin:10px 0;'>" + lgEsc(msg) + "</div>" : "") +
       "<h4 class='sa-h'>1 · Prestations en cours (non facturées)</h4>" +
       (c.lignes.length ? "<div class='twrap'><table><thead><tr><th>Date</th><th>Prestation</th><th class='num'>Qté</th><th class='num'>P.U. TTC</th><th class='num'>TVA</th><th class='num'>Total TTC</th><th></th></tr></thead><tbody>" +
-        c.lignes.map(function(l){ return "<tr><td>" + frOf(l.date) + "</td><td>" + lgEsc(l.label) + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + Math.round(l.tva * 100) + " %</td><td class='num'>" + eur(l.qte * l.pu) + "</td>" +
+        c.lignes.map(function(l){ return "<tr><td>" + frOf(l.date) + "</td><td>" + lgEsc(l.label) + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + tvaPct(l.tva) + "</td><td class='num'>" + eur(l.qte * l.pu) + "</td>" +
           "<td><button type='button' class='btn btn-ghost btn-sm' data-cpdel='" + l.id + "' aria-label='Supprimer la ligne " + lgEsc(l.label) + "'>✕</button></td></tr>"; }).join("") +
         "</tbody><tfoot><tr><td colspan='5'>Total HT</td><td class='num'>" + eur(t.ht) + "</td><td></td></tr>" +
-        Object.keys(t.parTaux).sort().map(function(k){ return "<tr><td colspan='5'>dont TVA " + Math.round(k * 100) + " %</td><td class='num'>" + eur(t.parTaux[k]) + "</td><td></td></tr>"; }).join("") +
+        Object.keys(t.parTaux).sort().map(function(k){ return "<tr><td colspan='5'>dont TVA " + tvaPct(+k) + "</td><td class='num'>" + eur(t.parTaux[k]) + "</td><td></td></tr>"; }).join("") +
         "<tr style='font-weight:700;'><td colspan='5'>Total TTC</td><td class='num'>" + eur(t.ttc) + "</td><td></td></tr>" +
         (paye ? "<tr><td colspan='5'>Déjà encaissé</td><td class='num'>− " + eur(paye) + "</td><td></td></tr>" : "") + "</tfoot></table></div>"
         : "<p class='hint'>Aucune prestation en cours.</p>") +
@@ -7071,6 +7095,7 @@
       var m = Math.round((parseFloat($("cpp-montant").value) || 0) * 100) / 100, moyen = $("cpp-moyen").value;
       if (!m) return err("Indiquez le montant encaissé.");
       if (m > Math.max(0, sol) + 0.005) return err("Le montant dépasse le solde en cours (" + eur(sol) + ") : vérifiez avant d'encaisser.");
+      if (moyen === "Espèces" && m + c.paiements.reduce(function(s, p){ return s + (p.moyen === "Espèces" ? p.montant : 0); }, 0) > ESP_MAX + 0.001) return err(ESP_MSG);
       c.paiements.push({date:hotelISO(), montant:m, moyen:moyen});
       app.journal.push({resId:c.code, client:cpNom(c) + " (facture permanente)", room:"—", moyen:moyen, montant:m, kind:"encaissement"});
       refreshAll(); cpOpen(code, eur(m) + " encaissé (" + moyen + ") : visible dans le journal de caisse.");
@@ -7091,15 +7116,15 @@
     var t = cpTot(f.lignes), pp = cpPaye(f.paiements), box = $("invoiceModalBox");
     box.innerHTML = (msg ? "<div class='exo-res ok' style='margin:0 0 10px;'>" + lgEsc(msg) + "</div>" : "") +
       "<div class='invoice'><div class='invoice-head'><div><h3>Facture</h3><div class='invoice-num'>" + f.numero + "</div></div>" +
-        "<div class='invoice-meta'>" + etabLogoHtml(48) + "<strong>" + CONFIG.hotel + "</strong><br>" + CONFIG.adresse1 + "<br>" + CONFIG.adresse2 + "<br>Émise le " + frOf(f.date) + "</div></div>" +
+        "<div class='invoice-meta'>" + etabLogoHtml(48) + etabMentionsHtml() + "<br>Émise le " + frOf(f.date) + "</div></div>" +
       "<div class='invoice-parties'><div><div class='lbl'>Facturé à</div>" + lgEsc(cpNom(c)) + (c.type === "societe" && c.contact ? "<br>À l'attention de " + lgEsc(c.contact) : "") +
         (c.adresse ? "<br>" + lgEsc(c.adresse) : "") + ((c.cp || c.ville) ? "<br>" + lgEsc((c.cp + " " + c.ville).trim()) : "") +
         (c.siret ? "<br><span class='cli-id'>SIRET " + lgEsc(c.siret) + "</span>" : "") + (c.tva ? "<br><span class='cli-id'>TVA " + lgEsc(c.tva) + "</span>" : "") + "</div>" +
         "<div><div class='lbl'>Compte</div>" + c.code + " · facture permanente<br>" + (c.type === "societe" ? "Société" : "Client individuel") + "</div></div>" +
       "<div class='twrap'><table><thead><tr><th>Prestation</th><th class='num'>Qté</th><th class='num'>P.U. TTC</th><th class='num'>TVA</th><th class='num'>Total TTC</th></tr></thead><tbody>" +
-        f.lignes.map(function(l){ return "<tr><td>" + lgEsc(l.label) + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + Math.round(l.tva * 100) + " %</td><td class='num'>" + eur(l.qte * l.pu) + "</td></tr>"; }).join("") +
+        f.lignes.map(function(l){ return "<tr><td>" + lgEsc(l.label) + "</td><td class='num'>" + l.qte + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + tvaPct(l.tva) + "</td><td class='num'>" + eur(l.qte * l.pu) + "</td></tr>"; }).join("") +
       "</tbody><tfoot><tr><td colspan='4'>Total HT</td><td class='num'>" + eur(t.ht) + "</td></tr>" +
-        Object.keys(t.parTaux).sort().map(function(k){ return "<tr><td colspan='4'>dont TVA " + Math.round(k * 100) + " %</td><td class='num'>" + eur(t.parTaux[k]) + "</td></tr>"; }).join("") +
+        Object.keys(t.parTaux).sort().map(function(k){ return "<tr><td colspan='4'>dont TVA " + tvaPct(+k) + "</td><td class='num'>" + eur(t.parTaux[k]) + "</td></tr>"; }).join("") +
         "<tr style='font-weight:700;'><td colspan='4'>Total TTC</td><td class='num'>" + eur(t.ttc) + "</td></tr>" +
         "<tr><td colspan='4'>Réglé</td><td class='num'>" + eur(pp) + "</td></tr><tr style='font-weight:700;'><td colspan='4'>Reste à payer</td><td class='num'>" + eur(Math.max(0, t.ttc - pp)) + "</td></tr></tfoot></table></div>" +
       "<p class='hint'>Document d'entraînement. Règlement à réception, en rappelant le n° " + f.numero + ".</p></div>" +
@@ -7110,9 +7135,9 @@
     $("cpf-close").onclick = function(){ closeInvoiceModal(); renderPerm(); };
     $("cpf-print").onclick = function(){ window.print(); };
     $("cpf-pdf").onclick = function(){
-      var L = [CONFIG.hotel + " - " + CONFIG.adresse1 + ", " + CONFIG.adresse2, "", "FACTURE " + f.numero + " - emise le " + frOf(f.date), "",
+      var L = [CONFIG.hotel + " - " + CONFIG.adresse1 + ", " + CONFIG.adresse2, "SIREN " + CONFIG.siren + " - TVA " + CONFIG.tvaIntra, "FACTURE " + f.numero + " - emise le " + frOf(f.date), "",
         "Facture a : " + cpNom(c) + " (compte " + c.code + ")", c.adresse ? c.adresse + ", " + c.cp + " " + c.ville : "", c.siret ? "SIRET " + c.siret : "", "", "PRESTATIONS"];
-      f.lignes.forEach(function(l){ L.push(l.label + " - " + l.qte + " x " + montantNum(l.pu) + " EUR - TVA " + Math.round(l.tva * 100) + " % - " + montantNum(l.qte * l.pu) + " EUR"); });
+      f.lignes.forEach(function(l){ L.push(l.label + " - " + l.qte + " x " + montantNum(l.pu) + " EUR - TVA " + tvaPct(l.tva) + " - " + montantNum(l.qte * l.pu) + " EUR"); });
       L.push("", "Total HT : " + montantNum(t.ht) + " EUR", "TVA : " + montantNum(t.tva) + " EUR", "TOTAL TTC : " + montantNum(t.ttc) + " EUR", "Regle : " + montantNum(pp) + " EUR - Reste a payer : " + montantNum(Math.max(0, t.ttc - pp)) + " EUR");
       enregistrerPdf(f.numero + ".pdf", L.filter(function(x){ return x !== ""; }).join("\n"));
     };
@@ -7160,11 +7185,12 @@
               rate:r.statut === "noshow" ? 0 : r.heb / r.n, pdj:function(i){ return this.pdjOn ? this.adults : 0; }, pdjOn:r.pdj, park:r.park, noshow:r.statut === "noshow", nsCA:r.statut === "noshow" ? r.heb : 0, ref:r});
     });
     app.reservations.forEach(function(r){
-      if (r.status === "annulee") return;
+      if (r.status === "annulee" && !r.fraisNS) return;
       var base = {src:"r", id:r.id, room:r.room, cat:r.cat, nom:r.client.nom.toUpperCase() + " " + r.client.prenom, soc:r.client.societe || "", arr:dayISO(r.arr), dep:dayISO(r.dep), n:r.dep - r.arr,
                   adults:r.adults, kids:r.kids || 0, rate:nightRate(r), ref:r, arrI:r.arr,
                   pdj:function(i){ return (this.ref.pdjDays && this.ref.pdjDays[i]) || 0; }, parkI:function(i){ return (this.ref.parkDays && this.ref.parkDays[i]) || 0; }};
       if (r.status === "noshow"){ base.noshow = true; base.nsISO = dayISO(r.noshowJour != null ? r.noshowJour : r.arr); base.nsCA = 0; }
+      if (r.fraisNS){ base.noshow = true; base.annul = r.status === "annulee"; base.nsISO = dayISO(r.fraisNS.jour); base.nsCA = r.fraisNS.montant; }
       base.occupe = (r.status === "encours" || r.status === "terminee");
       S.push(base);
     });
@@ -7184,6 +7210,8 @@
   function edJour(D, X){
     var o = {construites:CONFIG.rooms.length, hs:0, fact:0, occ:0, occupants:0, enfants:0, caHeb:0, caTheo:0, pdjNuit:0, pdjVeille:0, occVeille:0, park:0, taxe:0, ns:0, nsCA:0,
              ca:{"Hébergement":0, "Petits-déjeuners":0, "Restaurants et banquets":0, "Bar (TVA 10 %)":0, "Bar (TVA 20 %)":0, "Snacking":0, "Produits d'accueil (boutique)":0, "Location de salle":0, "Garage":0, "Ventes diverses":0}, enc:{}, transfDD:0};
+    if (D === hotelISO()) o.hs = CONFIG.rooms.filter(function(x){ return plIsHS(x.n); }).length;
+    else (app.clotures || []).forEach(function(c){ if (dayISO(c.jour) === D && c.ind) o.hs = c.ind.hs || 0; });
     (X.byNight[D] || []).forEach(function(x){
       var s = x.s, pd = s.pdj(x.i);
       o.fact++; o.occ++; o.occupants += s.adults + s.kids; o.enfants += s.kids; o.caHeb += s.rate; o.caTheo += CONFIG.rates[s.cat] || s.rate;
@@ -7192,7 +7220,7 @@
     });
     var veille = addDaysISO(D, -1);
     (X.byNight[veille] || []).forEach(function(x){ o.pdjVeille += x.s.pdj(x.i); o.occVeille += x.s.adults + x.s.kids; });
-    (X.nsBy[D] || []).forEach(function(s){ o.ns++; o.nsCA += s.nsCA || 0; });
+    (X.nsBy[D] || []).forEach(function(s){ if (!s.annul) o.ns++; o.nsCA += s.nsCA || 0; });
     o.ca["Hébergement"] = o.caHeb + o.nsCA; o.ca["Petits-déjeuners"] = o.pdjVeille * CONFIG.petitDej; o.ca["Garage"] = o.park * CONFIG.parking;
     /* factures permanentes : prestations datées du jour */
     var cpCat = function(label){ return /petit-d/i.test(label) ? "Petits-déjeuners" : (/repas|déjeuner|pause/i.test(label) ? "Restaurants et banquets" : (/boisson/i.test(label) ? "Bar (TVA 10 %)" : (/salle/i.test(label) ? "Location de salle" : "Ventes diverses"))); };
@@ -7302,15 +7330,15 @@
       var L = [
         ["Indicateurs"], ["Chambres construites (A)", function(x){ return x.construites; }], ["dont chambres hors service (B)", function(x){ return x.hs || ""; }],
         ["Chambres louables (A-B)", function(x){ return x.construites - x.hs; }], ["Chambres facturées (D)", function(x){ return x.fact; }], ["Chambres occupées", function(x){ return x.occ; }],
-        ["Taux d'occupation (D/A)", function(x){ return pct(x.fact, x.construites); }], ["CA hébergement TTC (F)", function(x){ return E2(x.caHeb); }],
-        ["Prix moyen (F/D)", function(x){ return dv(x.caHeb, x.fact); }], ["RevPAR (F/A)", function(x){ return dv(x.caHeb, x.construites); }],
+        ["Taux d'occupation (D/A)", function(x){ return pct(x.fact, x.construites); }], ["Taux d'occupation, hors service retirées (D/(A-B))", function(x){ return pct(x.fact, x.construites - x.hs); }], ["CA hébergement TTC (F)", function(x){ return E2(x.caHeb); }],
+        ["Prix moyen (F/D)", function(x){ return dv(x.caHeb, x.fact); }], ["RevPAR (F/A)", function(x){ return dv(x.caHeb, x.construites); }], ["RevPAR, hors service retirées (F/(A-B))", function(x){ return dv(x.caHeb, x.construites - x.hs); }],
         ["Rack Double", function(){ return E2(CONFIG.rates.Double); }], ["CA théorique TTC (I)", function(x){ return E2(x.caTheo); }],
         ["Taux de discount ((F-I)/I)", function(x){ return x.caTheo ? E2((x.caHeb - x.caTheo) / x.caTheo * 100) + " %" : "—"; }],
         ["Nombre d'occupants (G)", function(x){ return x.occupants; }], ["dont enfants", function(x){ return x.enfants || ""; }], ["Indice de fréquentation (G/D)", function(x){ return dv(x.occupants, x.fact); }],
         ["No-show", function(x){ return x.ns || ""; }], ["PDJ vendus la veille (J-1)", function(x){ return x.pdjVeille; }], ["Taux de captage PDJ", function(x){ return pct(x.pdjVeille, x.occVeille); }],
         ["Synthèse chiffre d'affaires"]
       ];
-      Object.keys(J.ca).forEach(function(cat){ L.push([cat, function(x){ return x.ca[cat] ? E2(x.ca[cat]) : ""; }]); if (cat === "Hébergement") L.push(["dont CA no-show", function(x){ return x.nsCA ? E2(x.nsCA) : ""; }]); });
+      Object.keys(J.ca).forEach(function(cat){ L.push([cat, function(x){ return x.ca[cat] ? E2(x.ca[cat]) : ""; }]); if (cat === "Hébergement") L.push(["dont no-show et annulations tardives", function(x){ return x.nsCA ? E2(x.nsCA) : ""; }]); });
       L.push(["Total CA TTC (hors HC) (E)", function(x){ return E2(Object.keys(x.ca).reduce(function(s, k){ return s + x.ca[k]; }, 0)); }, 1]);
       L.push(["RevPAC (E/G)", function(x){ var e = Object.keys(x.ca).reduce(function(s, k){ return s + x.ca[k]; }, 0); return dv(e, x.occupants); }]);
       L.push(["Hors chiffre d'affaires"], ["Taxes de séjour", function(x){ return E2(x.taxe); }], ["Total hors CA TTC (HC)", function(x){ return E2(x.taxe); }, 1]);
@@ -7391,7 +7419,18 @@
       var F = [];
       archBuild().forEach(function(r){ if (r.facture && r.facture.date === D) F.push({num:r.facture.numero, nom:r.client.nom.toUpperCase() + " " + r.client.prenom, room:r.room, type:"Séjour", mt:r.montant, mode:r.moyen}); });
       var lbl = (function(){ var i = CONFIG.dateObjs.findIndex(function(d){ return isoOf(d) === D; }); return i >= 0 ? CONFIG.dateLabels[i] : null; })();
-      app.reservations.forEach(function(r){ var fj = r.facture && r.facture.numero ? (r.facture.jour != null ? r.facture.jour : (r.checkoutJour != null ? r.checkoutJour : null)) : null; if (fj != null && dayISO(fj) === D) F.push({num:r.facture.numero, nom:r.client.nom.toUpperCase() + " " + r.client.prenom, room:r.room, type:"Séjour", mt:r.tarif.total, mode:(r.paiements || []).map(function(p){ return p.moyen; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(", ")}); });
+      app.reservations.forEach(function(r){
+        var nomF = r.client.nom.toUpperCase() + " " + r.client.prenom, multi = folioIds(r).length > 1, modes = (r.paiements || []).map(function(p){ return p.moyen; }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(", ");
+        folioIds(r).forEach(function(x){
+          var fa = folioFacture(r, x); if (!fa || !fa.numero || fa.dossier) return;   /* chambre intégrée : la facture est celle du dossier principal */
+          var fj = fa.jour != null ? fa.jour : (r.checkoutJour != null ? r.checkoutJour : null);
+          if (fj != null && dayISO(fj) === D) F.push({num:fa.numero, nom:nomF, room:r.room, type:r.fraisNS ? "No-show ou annulation" : "Séjour", mt:multi ? folioBal(r, x).total : balanceOf(r).total, mode:modes});
+        });
+        (r.avoirs || []).forEach(function(a){
+          if (a.factJour != null && dayISO(a.factJour) === D) F.push({num:a.facture, nom:nomF, room:a.room, type:"Séjour (annulée par avoir)", mt:a.total, mode:a.mode});
+          if (dayISO(a.jour) === D) F.push({num:a.numero, nom:nomF, room:a.room, type:"Avoir sur " + a.facture, mt:-a.total, mode:""});
+        });
+      });
       cp().comptes.forEach(function(cc){ cc.factures.forEach(function(f){ if (f.date === D) F.push({num:f.numero, nom:cpNom(cc), room:"—", type:"Facture permanente", mt:cpTot(f.lignes).ttc, mode:f.paiements.map(function(p){ return p.moyen; }).join(", ")}); }); });
       deb().factures.forEach(function(f){ if (f.date === D){ var a = debAcc(f.compte) || {raison:f.compte}; F.push({num:f.num, nom:a.raison, room:"DD", type:"Facture débiteur", mt:f.total, mode:"Compte " + f.compte}); } });
       F.sort(c.tri === "nom" ? function(a, b){ return a.nom.localeCompare(b.nom); } : function(a, b){ return a.num < b.num ? -1 : 1; });
@@ -8320,9 +8359,8 @@
         mem.map(function(x){ return "<tr><td>" + grSjNo(x) + "</td><td>" + x.room + "</td><td>" + x.cat + "</td><td>" + lgEsc(grUnnamed(x) ? "…………………………" : (x.client.civ + " " + grResident(x))) + "</td><td class='num'>" + (x.adults + (x.kids || 0)) + "</td><td>" + (x.pdj ? "oui" : "non") + "</td><td></td></tr>"; }).join("") + "</tbody></table>");
     };
     $("rl-reg").onclick = function(){
-      printDoc("<h3 style='margin:0 0 6px;'>Fiches de police — " + lgEsc(info.nom) + "</h3><p class='hint'>Une fiche par occupant, à faire remplir et signer à l'arrivée (obligatoire pour les clients étrangers).</p>" +
-        mem.map(function(x){ return "<div class='regform'><div class='regform-h'><b>" + CONFIG.hotel + "</b><span>Séjour " + grSjNo(x) + " · Chambre " + x.room + " · " + CONFIG.dateLabels[x.arr] + " → " + CONFIG.dateLabels[x.dep] + "</span></div>" +
-          "<div class='regform-g'><span>Nom : <b>" + lgEsc(grUnnamed(x) ? "" : x.client.nom) + "</b></span><span>Prénom : <b>" + lgEsc(grUnnamed(x) ? "" : x.client.prenom) + "</b></span><span>Date de naissance : ………………</span><span>Nationalité : ………………</span><span>Adresse : …………………………………………</span><span>Nombre d'enfants de moins de 15 ans : " + (x.kids || 0) + "</span><span>Groupe : " + lgEsc(info.nom) + "</span><span>Signature : ………………</span></div></div>"; }).join(""));
+      printDoc("<h3 style='margin:0 0 6px;'>Fiches de police — " + lgEsc(info.nom) + "</h3><p class='hint'>Une fiche par adulte, à faire remplir et signer à l'arrivée (obligatoire pour les clients de nationalité étrangère, Union européenne comprise). À conserver 6 mois.</p>" +
+        mem.map(function(x){ var h = ""; for (var i = 0; i < Math.max(1, x.adults); i++) h += policeFicheHtml(x, i, "Séjour " + grSjNo(x) + " · ", i === 0 && !grUnnamed(x)); return h; }).join(""));
     };
     $("rl-import").onclick = function(){
       var b = $("invoiceModalBox");
@@ -8386,7 +8424,7 @@
   function grsType(statut){ return (statut === "option") ? "option" : ((statut === "demande" || statut === "devis") ? "devis" : "reservation"); }
   function grsCanal(g){ var h = ((g.histo && g.histo[0] && g.histo[0].t) || "").toLowerCase();
     return /courriel|mail/.test(h) ? "E-mail" : (/comptoir/.test(h) ? "Comptoir" : "Téléphone"); }
-  function grsSig(g){ return [g.arr, g.dep, JSON.stringify(g.chambres || []), g.pax, g.statut === "perdu" ? "P" : ""].join("|"); }
+  function grsSig(g){ return [g.arr, g.dep, JSON.stringify(g.chambres || []), g.pax, g.statut === "perdu" ? "P" : ""].join("|") + (g.mineurs ? "|m" + g.mineurs : ""); }
   function grsMembers(key, withCancelled){ return app.reservations.filter(function(r){ return r.masterId === key && (withCancelled || r.status !== "annulee"); }); }
   function grsMkRes(o){
     var n = o.dep - o.arr, pdjDays = [], i, rate = Math.round(rackRate(o.cat, (o.adults || 2) + (o.kids || 0)) * (1 - (o.remise || 0) / 100) * 100) / 100;
@@ -8430,6 +8468,16 @@
     });
     return manque;
   }
+  /* Répartit les mineurs du groupe dans les chambres sans nom : ils comptent comme enfants, donc sans taxe de séjour.
+     Au moins un adulte par chambre tant qu'il y en a assez. Les chambres déjà nommées ne sont pas touchées. */
+  function grsMineurs(key, mineurs, pax){
+    var act = grsMembers(key, false), L = act.filter(function(r){ return r.status === "confirmee" && grUnnamed(r); }), nommees = act.filter(function(r){ return L.indexOf(r) < 0; });
+    if (!mineurs && !L.some(function(r){ return r.kids; })) return;
+    var pers = L.reduce(function(s, r){ return s + r.adults + (r.kids || 0); }, 0);
+    var ad = !mineurs ? pers : Math.min(pers, Math.max(0, pax - mineurs - nommees.reduce(function(s, r){ return s + r.adults; }, 0)));
+    L.forEach(function(r, i){ var p = r.adults + (r.kids || 0), a = Math.min(p, Math.ceil(ad / (L.length - i))), apres = L.slice(i + 1).reduce(function(s, x){ return s + x.adults + (x.kids || 0); }, 0);
+      a = Math.max(a, Math.min(p, ad - apres)); ad -= a; r.adults = a; r.kids = p - a; grRecalc(r); });
+  }
   function grsSyncDossier(g){
     var key = g.id, mem = grsMembers(key, false), type = grsType(g.statut), sig = grsSig(g);
     if (g.statut === "perdu"){
@@ -8452,6 +8500,7 @@
       grsFill(key, g.arr, g.dep, g.chambres, g.pax, {pdj:g.presta && g.presta.pdj, remise:g.remise, type:type, optionDate:type === "option" ? g.optionJour : null,
         seg:"Groupe / séminaire", email:g.contact.email, mobile:g.contact.mobile, societe:g.contact.societe, canal:grsCanal(g),
         comment:"Dossier groupe " + g.id + " (" + grpStage(g.statut).label + ") : chambres bloquées depuis le module Groupes & séminaires."});
+      grsMineurs(key, g.mineurs || 0, g.pax);
       g._sig = sig;
     }
     g.resIds = grsMembers(key, false).map(function(r){ return r.id; });
@@ -8488,6 +8537,7 @@
       app.demMiss[key] = grsFill(key, arr, arr + p.nuits, p.chambres, p.pax, {pdj:p.presta && p.presta.pdj, remise:0, type:"devis", optionDate:null,
         seg:"Groupe / séminaire", email:p.email, mobile:p.mobile, societe:p.societe, canal:"E-mail", info:info,
         comment:"Demande groupe reçue par e-mail (" + m.id + ", « " + m.objet + " ») : chambres pré-bloquées, EN ATTENTE DE CONFIRMATION. Répondre au client, puis poser une option ou libérer."});
+      grsMineurs(key, p.mineurs || 0, p.pax);
     });
   }
   function grSyncAll(){
@@ -8531,13 +8581,15 @@
      - imputées sur le compte d'une chambre (r.extras) ou encaissées au comptoir (app.ventes, client de passage)
      - reprises sur la facture (ventilation TVA), le solde du dossier, la main courante, la feuille de journée
      ===================================================================================================== */
+  function tvaPct(t){ return String(Math.round(t * 1000) / 10).replace(".", ",") + " %"; }
   var EX_FAM = {
     bar10:   {lib:"Bar Le Grand Bleu et minibar · sans alcool", court:"Bar 10 %", tva:0.10, col:"bar", ca:"Bar et minibar (TVA 10 %)"},
     bar20:   {lib:"Bar Le Grand Bleu et minibar · alcools", court:"Bar 20 %", tva:0.20, col:"bar", ca:"Bar et minibar (TVA 20 %)"},
     snack:   {lib:"Restaurant Les Grisettes et room service", court:"Restaurant", tva:0.10, col:"snack", ca:"Restaurant et room service"},
+    epicerie:{lib:"Boutique · produits à emporter et livres", court:"Boutique 5,5 %", tva:0.055, col:"boutique", ca:"Boutique (TVA 5,5 %)"},
     boutique:{lib:"Services et produits d'accueil", court:"Services", tva:0.20, col:"boutique", ca:"Services (blanchisserie, tennis, animal, produits d'accueil)"}
   };
-  var EX_FAM_ORDRE = ["bar10", "bar20", "snack", "boutique"];
+  var EX_FAM_ORDRE = ["bar10", "bar20", "snack", "epicerie", "boutique"];
   /* Prix de la carte du New Hôtel Europa (bar, minibar, restaurant, blanchisserie, divers). */
   var EX_CATALOGUE = [
     {c:"CAFE",  fam:"bar10", lib:"Café, décaféiné, thé, infusion", pu:3.00},
@@ -8570,6 +8622,10 @@
     {c:"PDJC",  fam:"snack", lib:"Petit-déjeuner continental en chambre", pu:8.00},
     {c:"MCAC",  fam:"snack", lib:"Minibar · cacahuètes", pu:3.00},
     {c:"MTOB",  fam:"snack", lib:"Minibar · Toblerone", pu:3.00},
+    {c:"MIEL",  fam:"epicerie", lib:"Miel d'Auvergne, pot de 250 g", pu:7.00},
+    {c:"BISC",  fam:"epicerie", lib:"Biscuits d'Auvergne, boîte", pu:5.50},
+    {c:"EAUE",  fam:"epicerie", lib:"Eau minérale 50 cl, à emporter", pu:2.00},
+    {c:"LIVR",  fam:"epicerie", lib:"Guide de Clermont-Ferrand et des volcans", pu:12.00},
     {c:"BCHE",  fam:"boutique", lib:"Blanchisserie · chemise / chemisier", pu:5.00},
     {c:"BSOU",  fam:"boutique", lib:"Blanchisserie · sous-vêtement ou chaussettes", pu:2.00},
     {c:"PCOS",  fam:"boutique", lib:"Pressing · costume ou tailleur 2 pièces", pu:12.00},
@@ -8674,7 +8730,7 @@
     var t = CONFIG.today, tot = exR(exTicket.reduce(function(s, l){ return s + l.q * exProd(l.c).pu; }, 0));
     var famHtml = EX_FAM_ORDRE.map(function(f){
       var F = EX_FAM[f];
-      return "<div class='bar-fam'><h3>" + F.lib + " <span class='chip chip-muted'>TVA " + Math.round(F.tva * 100) + " %</span></h3><div class='bar-grid'>" +
+      return "<div class='bar-fam'><h3>" + F.lib + " <span class='chip chip-muted'>TVA " + tvaPct(F.tva) + "</span></h3><div class='bar-grid'>" +
         EX_CATALOGUE.filter(function(p){ return p.fam === f; }).map(function(p){
           return "<button type='button' class='bar-prod bar-" + f + "' data-bar-add='" + p.c + "'><span>" + clEsc(p.lib) + "</span><b class='num'>" + eur(p.pu) + "</b></button>"; }).join("") +
         "</div></div>";
@@ -8683,13 +8739,13 @@
         return "<tr><td>" + clEsc(p.lib) + "<span class='tl-detail'>" + EX_FAM[p.fam].court + "</span></td><td class='num'><button type='button' class='btn btn-ghost btn-sm' data-bar-moins='" + i + "'>−</button> " + l.q + " <button type='button' class='btn btn-ghost btn-sm' data-bar-plus='" + i + "'>+</button></td><td class='num'>" + eur(l.q * p.pu) + "</td></tr>"; }).join("")
       : "<tr><td colspan='3' class='empty-state'>Ticket vide : cliquez sur les articles.</td></tr>";
     var vt = exVentilation(exTicket.map(function(l){ var p = exProd(l.c); return {fam:p.fam, qte:l.q, pu:p.pu}; }));
-    var tva10 = exR(vt.bar10.tva + vt.snack.tva), tva20 = exR(vt.bar20.tva + vt.boutique.tva);
+    var tva10 = exR(vt.bar10.tva + vt.snack.tva), tva20 = exR(vt.bar20.tva + vt.boutique.tva), tva55 = vt.epicerie.tva;
     var ch = exChambresOuvertes();
     var opts = "<option value=''>— choisir la chambre —</option>" + ch.map(function(r){ return "<option value='" + r.id + "'>" + r.room + " · " + clEsc(r.client.civ + " " + r.client.nom) + (r.dep === t ? " (départ du jour)" : "") + "</option>"; }).join("");
     /* ventes du jour */
     var L = exLignesDuJour(t), V = exVentilation(L);
     var totJ = exR(EX_FAM_ORDRE.reduce(function(s, f){ return s + V[f].ttc; }, 0));
-    var ventil = EX_FAM_ORDRE.map(function(f){ return "<tr><td>" + EX_FAM[f].lib + "</td><td class='num'>" + Math.round(EX_FAM[f].tva * 100) + " %</td><td class='num'>" + eur(V[f].ht) + "</td><td class='num'>" + eur(V[f].tva) + "</td><td class='num'>" + eur(V[f].ttc) + "</td></tr>"; }).join("");
+    var ventil = EX_FAM_ORDRE.map(function(f){ return "<tr><td>" + EX_FAM[f].lib + "</td><td class='num'>" + tvaPct(EX_FAM[f].tva) + "</td><td class='num'>" + eur(V[f].ht) + "</td><td class='num'>" + eur(V[f].tva) + "</td><td class='num'>" + eur(V[f].ttc) + "</td></tr>"; }).join("");
     var imp = exR(L.filter(function(x){ return x.src === "ch"; }).reduce(function(s, x){ return s + x.qte * x.pu; }, 0)), pas = exR(totJ - imp);
     var hist = [];
     app.reservations.forEach(function(r){ extrasOf(r).forEach(function(e){ if (e.day === t) hist.push({h:e.h || "", qui:r.room + " · " + r.client.nom, lib:e.lib, q:e.qte, m:e.qte * e.pu, mode:"Compte chambre", del:(r.facture && r.facture.numero) ? "" : "<button type='button' class='btn btn-ghost btn-sm' data-bar-annul='" + r.id + "|" + e.id + "'>Annuler</button>"}); }); });
@@ -8699,7 +8755,7 @@
       "<div class='bar-layout'><div class='bar-cat'>" + famHtml + "</div>" +
       "<aside class='bar-ticket panel'><h3>Ticket en cours</h3><div class='twrap'><table><tbody>" + tk + "</tbody>" +
         "<tfoot><tr><td><b>Total TTC</b></td><td></td><td class='num'><b>" + eur(tot) + "</b></td></tr>" +
-        "<tr><td class='hint'>dont TVA 10 % · 20 %</td><td></td><td class='num hint'>" + eur(tva10) + " · " + eur(tva20) + "</td></tr></tfoot></table></div>" +
+        "<tr><td class='hint'>dont TVA 5,5 % · 10 % · 20 %</td><td></td><td class='num hint'>" + eur(tva55) + " · " + eur(tva10) + " · " + eur(tva20) + "</td></tr></tfoot></table></div>" +
         "<div class='field'><label for='barRoom'>Imputer sur le compte d'une chambre</label><select id='barRoom'>" + opts + "</select></div>" +
         "<button type='button' class='btn btn-primary btn-sm' id='barImputer'" + (exTicket.length ? "" : " disabled") + ">🛏️ Imputer sur la chambre</button>" +
         "<div class='field' style='margin-top:12px;'><label for='barMoyen'>Ou encaisser tout de suite (client de passage)</label><select id='barMoyen'><option>Espèces</option><option>Carte bancaire</option></select></div>" +
@@ -8731,13 +8787,14 @@
       exTicket = []; toast(eur(tot) + " ajoutés à la note de la chambre " + r.room + "."); refreshAll(); renderBar(); return;
     }
     if (el.id === "barEncaisser"){
+      if ($("barMoyen").value === "Espèces" && exTicket.reduce(function(s, l){ return s + l.q * exProd(l.c).pu; }, 0) > ESP_MAX + 0.001){ toast(ESP_MSG); return; }
       var moyen = $("barMoyen").value, id = venteEncaisser(exTicket, moyen, edOp());
       if (id){ var v = app.ventes[app.ventes.length - 1]; try { actPush([{a:"🍸 Vente au comptoir " + id + " : " + eur(v.total) + " en " + moyen}]); } catch(x){} toast("Vente " + id + " encaissée : " + eur(v.total) + " en " + moyen + "."); }
       exTicket = []; refreshAll(); renderBar(); return;
     }
     if (el.dataset.barAnnul || el.dataset.dxDel){
       var parts = (el.dataset.barAnnul || el.dataset.dxDel).split("|"), rr = app.reservations.filter(function(x){ return x.id === parts[0]; })[0];
-      if (!rr || (rr.facture && rr.facture.numero)){ toast("Facture déjà émise : la ligne ne peut plus être retirée (il faudrait un avoir)."); return; }
+      if (!rr || (rr.facture && rr.facture.numero)){ toast("Facture déjà émise : la ligne ne peut plus être retirée (établissez d'abord un avoir, onglet Modifier la facture)."); return; }
       var ex = extrasOf(rr).filter(function(x){ return x.id === parts[1]; })[0]; if (!ex) return;
       rr.extras = extrasOf(rr).filter(function(x){ return x.id !== parts[1]; });
       try { actPush([{a:"🍸 Consommation retirée de la chambre " + rr.room + " : " + ex.lib + " × " + ex.qte, id:rr.id}]); } catch(x){}
@@ -10121,8 +10178,8 @@
         else { r.paiements.push({montant:b.due, moyen:"Carte bancaire"}); logCaisse(r, b.due, "Carte bancaire", "encaissement"); }
       }
       postRequis(r).forEach(function(n){ r.postes = r.postes || {}; r.postes[n] = {par:"Traitement automatique", h:"", j:t}; });
-      if (!r.facture) r.facture = {numero:null, date:CONFIG.dateLabels[r.arr]};
-      if (!r.facture.numero && canInvoice(r)){ r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = t; app.nextInvoiceSeq++; }
+      if (!r.facture) r.facture = {numero:null, date:CONFIG.dateLabels[CONFIG.today]};
+      if (!r.facture.numero && canInvoice(r)){ r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = t; r.facture.date = CONFIG.dateLabels[t]; app.nextInvoiceSeq++; }
       if (r.facture.numero){ r.status = "terminee"; r.checkoutJour = t; app.hk[r.room] = false; nd++; }
     });
     app.reservations.forEach(function(r){
@@ -10147,10 +10204,10 @@
       r.paiements.push({montant:b.due, moyen:"Carte bancaire"});
       logCaisse(r, b.due, "Carte bancaire", "encaissement");
     }
-    if (!r.facture){ r.facture = {numero:null, date: CONFIG.dateLabels[r.arr]}; }
+    if (!r.facture){ r.facture = {numero:null, date: CONFIG.dateLabels[CONFIG.today]}; }
     var bAfter = balanceOf(r);
     if (bAfter.due<=0.001 && !r.facture.numero && canInvoice(r)){
-      r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = CONFIG.today;
+      r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = CONFIG.today; r.facture.date = CONFIG.dateLabels[CONFIG.today];
       app.nextInvoiceSeq++;
     }
     if (r.facture && r.facture.numero){ r.status = "terminee"; r.checkoutJour = CONFIG.today; app.hk[r.room] = false; }
@@ -10453,7 +10510,7 @@
       var ancien = $("dv-o-"+o.k) ? $("dv-o-"+o.k).value : o.defaut;
       var ancienP = $("dvp-"+o.k) ? $("dvp-"+o.k).value : "";
       return "<div class='dv-opt'>"+
-        "<div class='dv-opt-h'><strong>"+o.label+"</strong><span class='dv-opt-pu'>"+eur(dvOptPrice(o))+" · TVA "+Math.round(o.tva*100)+" %</span></div>"+
+        "<div class='dv-opt-h'><strong>"+o.label+"</strong><span class='dv-opt-pu'>"+eur(dvOptPrice(o))+" · TVA "+tvaPct(o.tva) + "</span></div>"+
         "<div class='dv-opt-aide'>"+o.aide+"</div>"+
         "<input id='dv-o-"+o.k+"' type='number' min='0' step='1' value='"+ancien+"' aria-label='Quantité "+o.label+"'>"+
         "<label class='dv-opt-aide' style='display:block;margin-top:7px;'>Prix de ce devis (€)"+
@@ -10508,7 +10565,7 @@
   function refreshDvOpt(o){
     var card = $("dv-o-"+o.k); if (!card) return;
     var box = card.closest(".dv-opt"); if (!box) return;
-    box.querySelector(".dv-opt-pu").textContent = eur(dvOptPrice(o))+" · TVA "+Math.round(o.tva*100)+" %";
+    box.querySelector(".dv-opt-pu").textContent = eur(dvOptPrice(o))+" · TVA "+tvaPct(o.tva) + "";
   }
   function dvOptQte(k){ var e = $("dv-o-"+k); return e ? (parseInt(e.value,10)||0) : 0; }
   function dvSetOpt(k,v){ var e = $("dv-o-"+k); if (e) e.value = v; }
@@ -10647,7 +10704,7 @@
             "<div style='margin-top:6px;'><span class='chip "+st.chip+"'>"+st.label+"</span> "+etat+langChip+"</div>"+
           "</div>"+
           "<div class='invoice-meta'>"+etabLogoHtml(56)+"<strong>"+CONFIG.hotel+"</strong><br>"+
-            CONFIG.adresse1+"<br>"+CONFIG.adresse2+"<br>"+CONFIG.tel+"<br>"+CONFIG.email+
+            CONFIG.adresse1+"<br>"+CONFIG.adresse2+"<br>"+CONFIG.tel+"<br>"+CONFIG.email+(CONFIG.siren?"<br>SIREN "+CONFIG.siren:"")+(CONFIG.tvaIntra?"<br>"+L("TVA ","VAT No. ")+CONFIG.tvaIntra:"")+
           "</div>"+
         "</div>"+
 
@@ -11023,12 +11080,13 @@
       }
       else { pdjDays.push(r.pdj ? a+k : 0); parkDays.push(r.park ? 1 : 0); }
     }
-    var heberg = CONFIG.rates[r.cat]*n;
+    /* Le prix de la nuit vendu au client est conservé (tarif du nombre de personnes, contrat, promotion…). */
+    var heberg = Math.round(nightRate(r)*n*100)/100;
     var pdjTotal = CONFIG.petitDej*sumArr(pdjDays);
     var parkTotal = CONFIG.parking*sumArr(parkDays);
     var taxe = CONFIG.taxeSejour*a*n;
     return {n:n, pdjDays:pdjDays, parkDays:parkDays,
-            tarif:{heberg:heberg, pdjTotal:pdjTotal, parkTotal:parkTotal, taxe:taxe, total:heberg+pdjTotal+parkTotal+taxe, n:n}};
+            tarif:{heberg:heberg, pdjTotal:pdjTotal, parkTotal:parkTotal, taxe:taxe, total:Math.round((heberg+pdjTotal+parkTotal+taxe)*100)/100, n:n}};
   }
   function openDatesEdit(){
     var r = currentRes(); if (!r || optLocked(r)) return;
@@ -11145,7 +11203,7 @@
       try { doc.addImage(eL.logo, "PNG", M + 3, 10, lw, lh); hx = M + lw + 12; } catch(e){ hx = M; }
     }
     txt(CONFIG.hotel, hx, 16, 17, {gras:true, col:BLANC});
-    blocs([CONFIG.adresse1, CONFIG.adresse2, CONFIG.tel, CONFIG.email], hx, 23, 9, {col:CLAIR}, 100 - (hx - M));
+    blocs([CONFIG.adresse1, CONFIG.adresse2, [CONFIG.tel, CONFIG.email].filter(Boolean).join(" · "), [CONFIG.siren ? "SIREN "+CONFIG.siren : "", CONFIG.tvaIntra ? L("TVA ","VAT No. ")+CONFIG.tvaIntra : ""].filter(Boolean).join(" · ")], hx, 23, 9, {col:CLAIR}, 100 - (hx - M));
     txt(L("FACTURE PRO FORMA","PRO FORMA INVOICE"), R, 16, 15, {gras:true, col:BLANC, align:"right"});
     txt(d.enregistre ? L("N° ","No. ")+d.numero : L("Projet non enregistré","Draft, not saved"), R, 23, 10, {col:BLANC, align:"right"});
     txt(L("Émise le ","Issued on ")+dvDay(d, CONFIG.dateLabels.indexOf(d.date) >= 0 ? CONFIG.dateLabels.indexOf(d.date) : CONFIG.today), R, 29, 9, {col:CLAIR, align:"right"});
@@ -11191,7 +11249,7 @@
       var b = y + 4.2;
       txt(l.qte, 118, b, 9, {align:"right"});
       txt(dvNumPdf(d, l.pu/(1+l.tva)), 138, b, 9, {align:"right"});
-      txt(Math.round(l.tva*100)+(dvEn(d)?"%":" %"), 152, b, 9, {align:"right"});
+      txt(String(Math.round(l.tva*1000)/10).replace(".", dvEn(d)?".":",")+(dvEn(d)?"%":" %"), 152, b, 9, {align:"right"});
       txt(dvNumPdf(d, l.total/(1+l.tva)), 175, b, 9, {align:"right"});
       txt(dvNumPdf(d, l.total), R-2, b, 9, {align:"right"});
       y += h;
@@ -11203,7 +11261,7 @@
     var tot = [[L("Total brut TTC","Gross total incl. VAT"), dvMoneyPdf(d, d.brut), false]];
     if (d.remise>0) tot.push([L("Remise "+d.remise+" %","Discount "+d.remise+"%"), "- "+dvMoneyPdf(d, d.mRemise), false]);
     tot.push([L("Total TTC après remise","Total incl. VAT after discount"), dvMoneyPdf(d, d.ttc), true]);
-    Object.keys(d.parTva).sort().forEach(function(k){ tot.push([L("dont TVA "+Math.round(k*100)+" %","of which VAT "+Math.round(k*100)+"%"), dvMoneyPdf(d, d.parTva[k]), false]); });
+    Object.keys(d.parTva).sort().forEach(function(k){ tot.push([L("dont TVA " + tvaPct(+k) + "","of which VAT "+Math.round(k*100)+"%"), dvMoneyPdf(d, d.parTva[k]), false]); });
     if (d.taxe>0) tot.push([L("Taxe de séjour ("+(d.pax-(d.mineurs||0))+" adultes × "+d.n+" nuit(s))","City tax ("+(d.pax-(d.mineurs||0))+" adults × "+d.n+" night(s))"), dvMoneyPdf(d, d.taxe), false]);
     var bx = 118;
     tot.forEach(function(r){
@@ -11983,11 +12041,11 @@
     }).join("") : "<span class='cli-tag'>Sans hébergement</span>";
 
     var lignesHtml = t.lines.map(function(l){
-      return "<tr><td>"+l.label+"</td><td class='num'>"+l.qte+"</td><td class='num'>"+eur(l.pu)+"</td><td class='num'>"+Math.round(l.tva*100)+" %</td><td class='num'>"+eur(l.total)+"</td></tr>";
+      return "<tr><td>"+l.label+"</td><td class='num'>"+l.qte+"</td><td class='num'>"+eur(l.pu)+"</td><td class='num'>"+tvaPct(l.tva) + "</td><td class='num'>"+eur(l.total)+"</td></tr>";
     }).join("") || "<tr><td colspan='5'>Aucune prestation chiffrée pour le moment.</td></tr>";
 
     var tvaHtml = Object.keys(t.tvaParTaux).sort().map(function(k){
-      return "<div class='balance-row'><span>dont TVA "+Math.round(k*100)+" %</span><span class='num'>"+eur(t.tvaParTaux[k])+"</span></div>";
+      return "<div class='balance-row'><span>dont TVA " + tvaPct(+k) + "</span><span class='num'>"+eur(t.tvaParTaux[k])+"</span></div>";
     }).join("");
 
     var roomingHtml = "";
@@ -12186,11 +12244,11 @@
   function grpLinesTableHtml(g){
     var t = grpTotals(g);
     return "<div class='tablewrap'><table><thead><tr><th>Prestation</th><th class='num'>Qté</th><th class='num'>P.U.</th><th class='num'>TVA</th><th class='num'>Total TTC</th></tr></thead><tbody>"+
-      t.lines.map(function(l){ return "<tr><td>"+l.label+"</td><td class='num'>"+l.qte+"</td><td class='num'>"+eur(l.pu)+"</td><td class='num'>"+Math.round(l.tva*100)+" %</td><td class='num'>"+eur(l.total)+"</td></tr>"; }).join("")+
+      t.lines.map(function(l){ return "<tr><td>"+l.label+"</td><td class='num'>"+l.qte+"</td><td class='num'>"+eur(l.pu)+"</td><td class='num'>"+tvaPct(l.tva) + "</td><td class='num'>"+eur(l.total)+"</td></tr>"; }).join("")+
       "</tbody><tfoot>"+
       (g.remise?"<tr><td colspan='4'>Remise groupe "+g.remise+" %</td><td class='num'>− "+eur(t.remise)+"</td></tr>":"")+
       "<tr><td colspan='4'>Total HT</td><td class='num'>"+eur(t.ht)+"</td></tr>"+
-      Object.keys(t.tvaParTaux).sort().map(function(k){ return "<tr><td colspan='4'>dont TVA "+Math.round(k*100)+" %</td><td class='num'>"+eur(t.tvaParTaux[k])+"</td></tr>"; }).join("")+
+      Object.keys(t.tvaParTaux).sort().map(function(k){ return "<tr><td colspan='4'>dont TVA " + tvaPct(+k) + "</td><td class='num'>"+eur(t.tvaParTaux[k])+"</td></tr>"; }).join("")+
       "<tr style='font-weight:700;'><td colspan='4'>TOTAL TTC</td><td class='num'>"+eur(t.ttc)+"</td></tr>"+
       "<tr><td colspan='4'>Taxe de séjour ("+grpAdultes(g)+" adulte"+(grpAdultes(g)>1?"s":"")+", hors TVA)</td><td class='num'>"+eur(t.taxe)+"</td></tr>"+
       "</tfoot></table></div>";
@@ -12603,15 +12661,15 @@
      les autres plans en dérivent par un coefficient, comme dans un PMS réel. */
   var RATE_PLANS = [
     {k:"bar",     nom:"Tarif public (BAR)",      coef:1.00, canal:"Direct", commission:0,
-     annulation:"Gratuite jusqu'à 18h la veille", prepaiement:"Aucun, garantie par carte", remarque:"Tarif de référence : c'est lui que l'on saisit dans la grille. Tous les autres plans en découlent."},
+     annulation:"Gratuite jusqu'à la veille de l'arrivée (J-1)", prepaiement:"Aucun, garantie par carte", remarque:"Tarif de référence : c'est lui que l'on saisit dans la grille. Tous les autres plans en découlent."},
     {k:"nonremb", nom:"Non remboursable",        coef:0.90, canal:"Direct", commission:0,
      annulation:"Aucune annulation, aucune modification", prepaiement:"100 % à la réservation", remarque:"10 % de moins que le tarif public, en contrepartie d'un paiement ferme et définitif."},
-    {k:"corpo",   nom:"Corporate négocié",       coef:0.88, canal:"Direct", commission:0,
-     annulation:"Gratuite jusqu'au jour d'arrivée", prepaiement:"Facturation en compte société", remarque:"Réservé aux sociétés sous contrat. Ne jamais l'accorder à un client individuel sans contrat signé."},
+    {k:"corpo",   nom:"Corporate négocié",       coef:0.82, canal:"Direct", commission:0,
+     annulation:"Gratuite jusqu'au jour d'arrivée", prepaiement:"Facturation en compte société", remarque:"Prix fixe du contrat, identique toute l'année : 76 € pour 2 personnes, 61 € pour 1 personne, en chambre standard (Double ou Twin). La suite reste au tarif public. Réservé aux sociétés sous contrat. Ne jamais l'accorder à un client individuel sans contrat signé."},
     {k:"groupe",  nom:"Tarif groupe",            coef:0.82, canal:"Direct", commission:0,
      annulation:"Selon contrat groupe et échéancier", prepaiement:"Acompte de 30 % à la confirmation", remarque:"À partir du seuil groupe défini par l'établissement. Toute remise supplémentaire se valide avec la direction."},
-    {k:"ota",     nom:"Plateforme en ligne (OTA)", coef:1.00, canal:"OTA", commission:0.15,
-     annulation:"Selon les conditions de la plateforme", prepaiement:"Selon la plateforme", remarque:"Parité tarifaire : même prix affiché que le tarif public. L'écart se fait sur la commission, déduite du revenu net de l'hôtel."}
+    {k:"ota",     nom:"Plateforme en ligne (OTA)", coef:1.00, canal:"OTA", commission:0.17,
+     annulation:"Selon les conditions de la plateforme", prepaiement:"Selon la plateforme", remarque:"Parité tarifaire : même prix affiché que le tarif public. L'écart se fait sur la commission, déduite du revenu net de l'hôtel : Booking.com 17 %, Expedia 18 %, Airbnb 15 %. La grille affiche le net Booking.com."}
   ];
   function ratePlan(k){ return RATE_PLANS.filter(function(p){ return p.k===k; })[0] || RATE_PLANS[0]; }
 
@@ -12635,6 +12693,7 @@
   function rateCell(cat, d){ return app.rateGrid[cat] ? app.rateGrid[cat][d] : null; }
   function ratePrice(cat, d, planK){
     var c = rateCell(cat, d); if (!c) return 0;
+    if (planK === "corpo") return cat === "Suite" ? c.prix : CONFIG.corpo[2];   /* contrat : prix fixe, chambre standard */
     return c.prix * ratePlan(planK).coef;
   }
   function rateNet(cat, d, planK){
@@ -12683,7 +12742,7 @@
       info.innerHTML =
         "<div class='rate-plan-grid'>"+
           "<div><span class='l'>Canal</span><span class='v'>"+plan.canal+"</span></div>"+
-          "<div><span class='l'>Coefficient / tarif public</span><span class='v'>"+(plan.coef===1?"parité (×1,00)":"×"+plan.coef.toFixed(2))+"</span></div>"+
+          "<div><span class='l'>Coefficient / tarif public</span><span class='v'>"+(plan.k==="corpo"?"prix fixe : "+CONFIG.corpo[2]+" € pour 2, "+CONFIG.corpo[1]+" € pour 1":plan.coef===1?"parité (×1,00)":"×"+plan.coef.toFixed(2))+"</span></div>"+
           "<div><span class='l'>Commission</span><span class='v'>"+(plan.commission?Math.round(plan.commission*100)+" %":"aucune")+"</span></div>"+
           "<div><span class='l'>Annulation</span><span class='v'>"+plan.annulation+"</span></div>"+
           "<div><span class='l'>Prépaiement</span><span class='v'>"+plan.prepaiement+"</span></div>"+
@@ -12788,20 +12847,19 @@
     var box = $("rateCompare"); if (!box) return;
     // Le comparatif porte sur la première date affichée dans la grille : il suit le calendrier.
     var d = (typeof rtStart === "function") ? rtStart() : CONFIG.today;
+    var otas = CHANNELS.filter(function(c){ return c.t === "OTA"; }), cp = function(c){ return Math.round(c.com * 100) + " %"; };
     var rows = RATE_CATS.map(function(cat){
       var bar = ratePrice(cat, d, "bar");
-      var ota = rateNet(cat, d, "ota");
-      var ecart = bar - ota;
-      return "<tr><td>"+cat+"</td><td class='num'>"+eur(bar)+"</td><td class='num'>"+eur(ratePrice(cat,d,"ota"))+"</td>"+
-             "<td class='num'>"+eur(ota)+"</td><td class='num' style='color:var(--bad); font-weight:600;'>− "+eur(ecart)+"</td></tr>";
+      return "<tr><td>"+cat+"</td><td class='num'>"+eur(bar)+"</td>"+otas.map(function(c){
+        return "<td class='num'>"+eur(bar * (1 - c.com))+"<br><span style='color:var(--bad); font-weight:600;'>− "+eur(bar * c.com)+"</span></td>"; }).join("")+"</tr>";
     }).join("");
     box.innerHTML =
-      "<p class='hint' style='margin:0 0 8px;'>Comparatif pour la nuit du <strong>"+CONFIG.dateLabels[d]+"</strong>.</p>"+
-      "<div class='tablewrap'><table><thead><tr><th>Catégorie</th><th class='num'>Tarif public (direct)</th>"+
-      "<th class='num'>Prix affiché OTA</th><th class='num'>Revenu net OTA</th><th class='num'>Manque à gagner</th></tr></thead>"+
+      "<p class='hint' style='margin:0 0 8px;'>Comparatif pour la nuit du <strong>"+CONFIG.dateLabels[d]+"</strong> : ce qui reste à l'hôtel, puis la commission.</p>"+
+      "<div class='tablewrap'><table><thead><tr><th>Catégorie</th><th class='num'>Vente directe</th>"+
+      otas.map(function(c){ return "<th class='num'>"+c.k+" ("+cp(c)+")</th>"; }).join("")+"</tr></thead>"+
       "<tbody>"+rows+"</tbody></table></div>"+
-      "<p class='hint' style='margin:8px 0 0;'>Le prix affiché est le même sur les deux canaux (parité tarifaire). "+
-      "L'écart vient de la commission de "+Math.round(ratePlan("ota").commission*100)+" % prélevée par la plateforme. "+
+      "<p class='hint' style='margin:8px 0 0;'>Le prix affiché est le même sur tous les canaux (parité tarifaire). "+
+      "L'écart vient de la commission prélevée par la plateforme : "+otas.map(function(c){ return c.k+" "+cp(c); }).join(", ")+". "+
       "C'est le chiffre à avoir en tête quand on encourage un client à réserver en direct la prochaine fois — sans jamais dénigrer la plateforme devant lui.</p>";
   }
 
@@ -13691,7 +13749,7 @@
   function epAccueilHtml(bouton){
     return "<div class='ep-card ep-accueil'>" +
       "<h2>🎓 Bienvenue à votre épreuve de réceptionniste</h2>" +
-      "<p>Vous êtes réceptionniste à au <b>New Hôtel Europa</b> (centre-ville de Clermont-Ferrand, 42 chambres). Aujourd'hui : <b>16 départs, 16 arrivées, 12 clients qui restent</b>. Chaque départ libère une chambre qu'un client arrivant occupera ce soir.</p>" +
+      "<p>Vous êtes réceptionniste au <b>New Hôtel Europa</b> (centre-ville de Clermont-Ferrand, 42 chambres). Aujourd'hui : <b>16 départs, 16 arrivées, 12 clients qui restent</b>. Chaque départ libère une chambre qu'un client arrivant occupera ce soir.</p>" +
       "<h3>Déroulé : 1 h 35, comme la mise en situation professionnelle du titre</h3>" +
       "<ol><li><b>Partie 1 · 1 h 00, seule</b> : traiter les départs et établir le <b>rapport de caisse</b>, établir le <b>rapport de suivi d'activité</b> (indicateurs de la nuit), répondre à une <b>demande de séminaire</b> (devis).</li>" +
       "<li><b>Partie 2 · 35 min, avec le jury</b> : votre formatrice joue les clients. Vous informez et conseillez (en français et en anglais), vous traitez une réservation, vous faites les arrivées et un départ, vous vérifiez la satisfaction, <b>avec le PMS</b>.</li></ol>" +
@@ -13997,7 +14055,7 @@
   function ihAnticipeBlocage(r){
     if (r.dep === CONFIG.today) return "Départ déjà prévu aujourd'hui : utilisez Check-out.";
     if (r.arr >= CONFIG.today) return "Client arrivé aujourd'hui : au moins une nuit est due (pas de départ anticipé possible).";
-    if (r.facture && r.facture.numero) return "Facture définitive déjà émise : un avoir serait nécessaire.";
+    if (r.facture && r.facture.numero) return "Facture définitive déjà émise : établissez d'abord un avoir (dossier, onglet Modifier la facture).";
     return "";
   }
   function openDepartAnticipe(id){
@@ -14382,18 +14440,20 @@
     // Annulation : possible tant que le client n'est pas arrivé (avant check-in), quel que soit le jour.
     $("cancelResBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r || r.status!=="confirmee") return;
-      r.status = "annulee"; refreshAll();
+      r.status = "annulee"; r.annulJour = CONFIG.today; refreshAll();
     });
     // Réactivation : permet de revenir sur une annulation ou un no-show saisi par erreur, à condition que
     // la chambre soit toujours libre sur les dates d'origine (elle a pu être reprise entre-temps).
     $("reinstateResBtn").addEventListener("click", function(){
       var r = currentRes(); if(!r || (r.status!=="annulee" && r.status!=="noshow")) return;
+      if (r.fraisNS && folioFige(r, "1")){ toast("La première nuit est déjà facturée : établissez d'abord un avoir (onglet Modifier la facture)."); return; }
       if (!roomFreeRange(r.room, r.arr, r.dep, r.id)){
         var h = $("d-lifecycleHint");
         h.hidden = false; h.style.color = "var(--bad)";
         h.textContent = "Impossible de réactiver : la chambre "+r.room+" a été reprise par un autre dossier sur ces dates.";
         return;
       }
+      fraisRetirer(r); delete r.annulJour;
       r.status = "confirmee"; refreshAll();
     });
     $("d-encaisserBtn").addEventListener("click", function(){
@@ -14415,6 +14475,7 @@
       }
       if (dcMaitre(r)){ toast("Chambre intégrée : encaissez sur le dossier principal (chambre " + dcMaitre(r).room + ")."); return; }
       if (postRequis(r).length){ toast("Postez d'abord les nuits du séjour (onglet Posting) avant le règlement."); showDTab("posting"); return; }
+      if (moyen === "Espèces" && especesBloque(r, montant)) return;
       var folioSel = ($("d-p-folio") && $("d-p-folio").value) || "1";
       /* séance commune : carte, espèces et ANCV passent par le terminal de la formatrice */
       if (tpeEnLigne() && !estFormatrice() && TPE_MOYENS.indexOf(moyen) >= 0 && montant > 0){
@@ -14440,7 +14501,7 @@
         if (!canInvoice(r)) return;
         r.factFolios = r.factFolios || {};
         var ff = r.factFolios[fSel] || (r.factFolios[fSel] = {numero:null, date:CONFIG.dateLabels[CONFIG.today]});
-        if (fb.due <= 0.001 && !ff.numero){ ff.numero = faNumero(app.nextInvoiceSeq); ff.jour = CONFIG.today; app.nextInvoiceSeq++; toast("Facture " + ff.numero + " émise pour " + folioNom(r, fSel) + "."); }
+        if (fb.due <= 0.001 && !ff.numero){ ff.numero = faNumero(app.nextInvoiceSeq); ff.jour = CONFIG.today; ff.date = CONFIG.dateLabels[CONFIG.today]; app.nextInvoiceSeq++; toast("Facture " + ff.numero + " émise pour " + folioNom(r, fSel) + "."); }
         else if (fb.due > 0.001) toast(folioNom(r, fSel) + " : reste " + eur(fb.due) + " à régler. Facture pro forma enregistrée.");
         refreshAll(); return;
       }
@@ -14449,12 +14510,12 @@
       if (b.due < -0.001) return; // trop-perçu : la génération est bloquée tant qu'il n'est pas régularisé
       if (!canInvoice(r)) return; // avant l'arrivée du client, seul l'encaissement est possible, pas la facture
       if (!r.facture){
-        r.facture = {numero:null, date: CONFIG.dateLabels[r.arr]};
+        r.facture = {numero:null, date: CONFIG.dateLabels[CONFIG.today]};
       }
       // La facture définitive (numérotée) n'est émise que si toutes les conditions sont réunies : solde à 0 €
       // ET client arrivé (jour d'arrivée atteint ou déjà en séjour). Sinon la facture reste en pro forma.
       if (b.due <= 0.001 && !r.facture.numero && canInvoice(r)){
-        r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = CONFIG.today;
+        r.facture.numero = faNumero(app.nextInvoiceSeq); r.facture.jour = CONFIG.today; r.facture.date = CONFIG.dateLabels[CONFIG.today];
         app.nextInvoiceSeq++;
       }
       dcRecopierFacture(r);
@@ -14908,7 +14969,7 @@
     var b = folioBal(r, f);
     if (b.due < -0.001){ toast(folioNom(r, f) + " : trop-perçu de " + eur(-b.due) + ". Déplacez ou remboursez le règlement avant de facturer."); return; }
     var fa;
-    if (f === "1"){ fa = r.facture || (r.facture = {numero:null, date:CONFIG.dateLabels[r.arr]}); }
+    if (f === "1"){ fa = r.facture || (r.facture = {numero:null, date:CONFIG.dateLabels[CONFIG.today]}); }
     else { r.factFolios = r.factFolios || {}; fa = r.factFolios[f] || (r.factFolios[f] = {numero:null, date:CONFIG.dateLabels[CONFIG.today]}); }
     if (b.due <= 0.001 && !fa.numero){ fa.numero = faNumero(app.nextInvoiceSeq); fa.jour = CONFIG.today; fa.date = CONFIG.dateLabels[CONFIG.today]; app.nextInvoiceSeq++; if (f === "1") dcRecopierFacture(r); toast("Facture " + fa.numero + " émise pour " + folioNom(r, f) + "."); }
     else if (b.due > 0.001) toast(folioNom(r, f) + " : reste " + eur(b.due) + " à régler. Facture pro forma enregistrée, sans numéro.");
@@ -15001,6 +15062,28 @@
     });
   }
 
+  /* ================= PLAFOND DES ESPÈCES =================
+     Paiement en espèces à un professionnel : 1 000 € au plus pour un client dont le domicile fiscal est en France,
+     10 000 € pour un particulier dont le domicile fiscal est à l'étranger. Le cumul du dossier est contrôlé. */
+  var ESP_MAX = 1000, ESP_MAX_ETR = 10000;
+  function especesBloque(r, montant){
+    if (!(montant > 0)) return false;
+    var deja = Math.round((r.paiements || []).reduce(function(s, p){ return s + (p.moyen === "Espèces" ? p.montant : 0); }, 0) * 100) / 100, max = r.espEtranger ? ESP_MAX_ETR : ESP_MAX;
+    if (deja + montant <= max + 0.001) return false;
+    var reste = Math.max(0, Math.round((max - deja) * 100) / 100);
+    tpeModal("<h3 id='tpeModalT'>⛔ Plafond des espèces dépassé</h3><p>Vous demandez <b>" + eur(montant) + "</b> en espèces" + (deja > 0 ? ", en plus de " + eur(deja) + " déjà reçus" : "") + ". La loi limite les espèces à <b>" + eur(max) + "</b> " +
+      (r.espEtranger ? "pour un particulier domicilié fiscalement à l'étranger." : "pour un client domicilié fiscalement en France.") + "</p><p>" + (reste > 0 ? "Vous pouvez encaisser au plus <b>" + eur(reste) + "</b> en espèces. " : "") + "Demandez un autre moyen de paiement pour le reste.</p>" +
+      (r.espEtranger ? "" : "<p class='hint'>Exception : un particulier domicilié fiscalement à l'étranger, qui paie une dépense personnelle, peut payer jusqu'à " + eur(ESP_MAX_ETR) + ". Vérifiez un justificatif avant de le déclarer.</p>"),
+      "<button type='button' class='btn btn-primary' id='espOk'>Choisir un autre moyen</button>" + (r.espEtranger ? "" : "<button type='button' class='btn btn-ghost' id='espEtr'>Domicile fiscal à l'étranger, justificatif vérifié</button>"));
+    $("espOk").onclick = tpeFermer;
+    if ($("espEtr")) $("espEtr").onclick = function(){
+      r.espEtranger = true;
+      r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:"Paiement en espèces : domicile fiscal à l'étranger déclaré, justificatif vérifié (plafond " + eur(ESP_MAX_ETR) + ")."}]);
+      tpeFermer(); refreshAll(); $("d-p-montant").value = montant.toFixed(2); $("d-p-moyen").value = "Espèces"; toast("Déclaration notée au dossier. Cliquez de nouveau sur Encaisser.");
+    };
+    return true;
+  }
+  var ESP_MSG = "Plafond des espèces dépassé : " + ESP_MAX.toLocaleString("fr-FR") + " € au plus pour un client domicilié en France. Proposez un autre moyen de paiement.";
   /* ================= TERMINAL DE PAIEMENT SIMULÉ =================
      En séance commune, quand une réceptionniste encaisse par carte bancaire, en espèces ou en chèques-vacances ANCV,
      le PMS envoie une demande à la formatrice. Carte : la formatrice accepte, refuse ou signale une carte muette ;
@@ -15060,7 +15143,7 @@
       return "<div class='tpe-att'>⏳ Demande de <b>" + eur(d.montant) + "</b> en " + tpeMoyenLib(d.moyen) + " envoyée à " + new Date(d.t).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"}) +
       " : en attente de la formatrice. <button type='button' class='btn btn-ghost btn-sm' data-tpeannul='" + d.id + "'>Annuler la demande</button></div>"; }).join("");
     Array.prototype.forEach.call(host.querySelectorAll("[data-tpeannul]"), function(b){ b.onclick = function(){ tpePost("annuler", {id:b.getAttribute("data-tpeannul")}).catch(function(e){ toast(e.message); }); }; });
-    if ($("d-encaisserBtn")) $("d-encaisserBtn").disabled = L.length > 0 || r.status === "annulee" || r.status === "noshow" || postRequis(r).length > 0;
+    if ($("d-encaisserBtn")) $("d-encaisserBtn").disabled = L.length > 0 || ((r.status === "annulee" || r.status === "noshow") && !r.fraisNS) || postRequis(r).length > 0;
   }
   function tpeEnregistrer(r, d, montant, moyen, extra){
     if (!r || (r.paiements || []).some(function(p){ return p.tpe === d.id + (extra && extra.rendu ? "r" : ""); })) return false;
@@ -15359,12 +15442,62 @@
       toast("Facture envoyée à " + to + " (simulation).");
     };
   }
+  /* ----- AVOIR (facture d'avoir) : annule une facture émise, avec son propre numéro ----- */
+  function avoirNumero(){
+    var pre = "AV-" + hotelISO().slice(0, 4) + "-", n = 0;
+    app.reservations.forEach(function(x){ (x.avoirs || []).forEach(function(a){ if (String(a.numero).indexOf(pre) === 0) n = Math.max(n, parseInt(a.numero.slice(pre.length), 10) || 0); }); });
+    return pre + String(n + 1).padStart(4, "0");
+  }
+  function avoirEmettre(r, f, motif){
+    var fa = folioFacture(r, f); if (!fa || !fa.numero) return null;
+    var multi = folioIds(r).length > 1, d = factDest(r);
+    var L = lignesFolio(r).filter(function(l){ return !multi || l.folio === f; }).map(function(l){ return {label:l.label, detail:l.detail || "", qty:l.qty, pu:l.pu, total:l.total, tva:l.tva}; });
+    var a = {numero:avoirNumero(), jour:CONFIG.today, h:new Date().toTimeString().slice(0, 5), par:postQui(), motif:motif, facture:fa.numero, factJour:fa.jour != null ? fa.jour : null, factDate:fa.date || "", folio:f,
+      billee:factBilleeHtml(r), adresse:d.adresse, ville:d.ville, room:r.room, sejour:CONFIG.dateLabels[r.arr] + " → " + CONFIG.dateLabels[r.dep], lignes:L, total:Math.round(L.reduce(function(s, l){ return s + l.total; }, 0) * 100) / 100};
+    a.mode = (r.paiements || []).map(function(p){ return p.moyen; }).filter(function(v, i, t){ return t.indexOf(v) === i; }).join(", ");
+    r.avoirs = (r.avoirs || []).concat([a]);
+    if (f === "1"){ dcMembres(r).forEach(function(m){ if (m.facture && m.facture.dossier === r.id) m.facture = null; }); r.facture = null; }
+    else delete r.factFolios[f];
+    r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + a.h, user:edOp(), txt:"Avoir " + a.numero + " de " + eur(a.total) + " : annule la facture " + a.facture + ". Motif : " + motif + ". Une nouvelle facture est à établir."}]);
+    return a;
+  }
+  /* sens = -1 : l'avoir (montants négatifs) ; sens = 1 : copie de la facture annulée */
+  function buildAvoirHtml(r, a, sens){
+    var g = {}, av = sens < 0, dFac = a.factJour != null ? frOf(dayISO(a.factJour)) : clEsc(a.factDate);
+    a.lignes.forEach(function(l){ var k = l.tva === null ? "none" : String(l.tva); g[k] = (g[k] || 0) + l.total; });
+    var th = 0, tt = 0, tv = Object.keys(g).sort().map(function(k){ var ttc = g[k] * sens, ht = k === "none" ? ttc : ttc / (1 + parseFloat(k)); th += ht; tt += ttc - ht;
+      return "<tr><td>" + (k === "none" ? "Non soumise (taxe de séjour)" : pct(parseFloat(k))) + "</td><td class='num'>" + eur(ht) + "</td><td class='num'>" + eur(ttc - ht) + "</td><td class='num'>" + eur(ttc) + "</td></tr>"; }).join("");
+    return "<div class='invoice'><div class='invoice-head'><div><h3>" + (av ? "Avoir" : "Facture annulée") + "</h3><div class='invoice-num'>" + clEsc(av ? a.numero : a.facture) + "</div></div>" +
+      "<div class='invoice-meta'>" + etabLogoHtml(48) + etabMentionsHtml() + "<br>" + (av ? "Émis le " + frOf(dayISO(a.jour)) : "Émise le " + dFac) + "<br>Dossier n° " + r.id + "</div></div>" +
+      "<p class='hint' style='color:var(--accent);margin:0 0 12px;'>" + (av ? "Cet avoir annule la facture n° " + clEsc(a.facture) + " du " + dFac + ". Motif : " + clEsc(a.motif) + "." : "Facture annulée par l'avoir n° " + clEsc(a.numero) + " du " + frOf(dayISO(a.jour)) + ".") + "</p>" +
+      "<div class='invoice-parties'><div><div class='lbl'>" + (av ? "Avoir établi au nom de" : "Facturé à") + "</div>" + a.billee + (a.adresse ? "<br>" + clEsc(a.adresse) : "") + (a.ville ? "<br>" + clEsc(a.ville) : "") + "</div><div><div class='lbl'>Séjour</div>Chambre " + clEsc(a.room) + "<br>" + clEsc(a.sejour) + "</div></div>" +
+      "<div class='twrap'><table><thead><tr><th>Prestation</th><th class='num'>Qté</th><th class='num'>Prix unitaire TTC</th><th class='num'>Montant TTC</th><th class='num'>TVA</th></tr></thead><tbody>" +
+        a.lignes.map(function(l){ return "<tr><td>" + tarifLabelHtml(l) + "</td><td class='num'>" + l.qty + "</td><td class='num'>" + eur(l.pu) + "</td><td class='num'>" + eur(l.total * sens) + "</td><td class='num'>" + (l.tva === null ? "Non soumise" : pct(l.tva)) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      "<div class='lbl' style='margin-top:14px;'>Détail de la TVA</div><div class='twrap'><table><thead><tr><th>Taux</th><th class='num'>Montant HT</th><th class='num'>Montant TVA</th><th class='num'>Montant TTC</th></tr></thead><tbody>" + tv +
+        "<tr style='font-weight:700;'><td>TOTAL</td><td class='num'>" + eur(th) + "</td><td class='num'>" + eur(tt) + "</td><td class='num'>" + eur(a.total * sens) + "</td></tr></tbody></table></div></div>";
+  }
+  function openAvoirModal(r, a, sens){
+    var box = $("invoiceModalBox"); sens = sens || -1;
+    box.innerHTML = buildAvoirHtml(r, a, sens) + "<div class='modal-actions'><button type='button' class='btn btn-ghost btn-sm' id='avAutre'>" + (sens < 0 ? "Voir la facture annulée" : "Voir l'avoir") + "</button>" +
+      "<button type='button' class='btn btn-ghost btn-sm' id='avPrint'>🖨️ Imprimer</button><button type='button' class='btn btn-primary btn-sm' id='avClose'>Fermer</button></div>";
+    $("avAutre").onclick = function(){ openAvoirModal(r, a, -sens); };
+    $("avPrint").onclick = function(){ window.print(); };
+    $("avClose").onclick = closeInvoiceModal;
+    $("invoiceModalOverlay").hidden = false;
+  }
   /* ----- onglet « Modifier la facture » ----- */
   function renderFactEdit(r){
     var host = $("d-factEdit"); if (!host) return;
     var d = factDest(r), c = r.client || {}, f = r.factInfo || {};
-    var num = r.facture && r.facture.numero;
-    host.innerHTML = (num ? "<p class='post-alerte' style='display:block;'>La facture n° " + clEsc(num) + " est déjà émise. Une modification du nom de facturation est notée dans le dossier (en vrai, on émet un avoir puis une nouvelle facture).</p>" : "") +
+    var mt = dcMaitre(r);
+    if (mt){ host.innerHTML = "<p class='hint'>Chambre intégrée : la facture se modifie sur le dossier principal (chambre " + clEsc(mt.room) + ").</p>"; return; }
+    /* Une facture émise ne se modifie plus : on l'annule par un avoir, puis on émet une nouvelle facture. */
+    var emises = folioIds(r).filter(function(x){ return folioFige(r, x); }), num = emises.length > 0;
+    host.innerHTML = (num ? "<div class='post-alerte' style='display:block;'><p style='margin:0 0 8px;'>🔒 " + (emises.length > 1 ? "Des factures sont déjà émises" : "La facture n° " + clEsc(folioFacture(r, emises[0]).numero) + " est déjà émise") +
+        " : une facture émise ne se modifie pas. Établissez un <b>avoir</b> qui l'annule, corrigez les informations, puis générez la nouvelle facture (onglet Règlement).</p>" +
+        "<div class='actions' style='align-items:flex-end;'><div class='field' style='min-width:200px;'><label for='av-folio'>Facture à annuler</label><select id='av-folio'>" + emises.map(function(x){ return "<option value='" + x + "'>" + clEsc(folioFacture(r, x).numero) + "</option>"; }).join("") + "</select></div>" +
+        "<div class='field' style='min-width:240px;'><label for='av-motif'>Motif de l'avoir</label><select id='av-motif'><option value=''>— choisir —</option><option>Erreur de nom ou d'adresse de facturation</option><option>Facture à établir au nom de la société</option><option>Erreur sur une prestation ou un prix</option><option>Autre motif (à préciser dans les commentaires)</option></select></div>" +
+        "<button type='button' class='btn btn-primary' id='av-go'>Établir l'avoir</button></div></div>" : "") +
       "<fieldset class='fe-choix'><legend>Facturer au nom de</legend>" +
         "<label><input type='radio' name='fe-mode' value='client'" + (d.mode !== "societe" ? " checked" : "") + "> du client (personne)</label>" +
         "<label><input type='radio' name='fe-mode' value='societe'" + (d.mode === "societe" ? " checked" : "") + "> de la société</label></fieldset>" +
@@ -15381,17 +15514,23 @@
         "<button type='button' class='btn btn-ghost' id='fe-reset'>Revenir à la fiche client</button>" +
         "<button type='button' class='btn btn-ghost' id='fe-voir'>Visualiser la facture</button></div>" +
       "<div class='fe-apercu'><div class='lbl'>Aperçu « Facturé à »</div><div id='fe-billee'>" + factBilleeHtml(r) + "</div></div>";
+    if (num){
+      Array.prototype.forEach.call(host.querySelectorAll(".fe-choix input, .grid input, .grid select, #fe-save, #fe-reset"), function(x){ x.disabled = true; });
+      $("av-go").onclick = function(){
+        var motif = $("av-motif").value; if (!motif){ toast("Choisissez le motif de l'avoir."); $("av-motif").focus(); return; }
+        var a = avoirEmettre(r, $("av-folio").value, motif); if (!a) return;
+        refreshAll(); renderFactEdit(r); openAvoirModal(r, a);
+        toast("Avoir " + a.numero + " émis : la facture " + a.facture + " est annulée. Corrigez, puis générez la nouvelle facture.");
+      };
+    }
     var get = function(){ var m = host.querySelector("input[name='fe-mode']:checked"); return {mode:m ? m.value : "client", civ:$("fe-civ").value, prenom:$("fe-prenom").value.trim(), nom:$("fe-nom").value.trim(),
       societe:$("fe-soc").value.trim(), adresse:$("fe-adr").value.trim(), ville:$("fe-ville").value.trim(), email:$("fe-mail").value.trim()}; };
     $("fe-save").onclick = function(){
       var v = get(), err = $("fe-err");
       if (v.mode === "societe" && !v.societe){ err.hidden = false; err.textContent = "Indiquez le nom de la société, ou choisissez « du client »."; $("fe-soc").focus(); return; }
       if (v.mode === "client" && !v.nom){ err.hidden = false; err.textContent = "Indiquez le nom du client."; $("fe-nom").focus(); return; }
-      var avant = factDest(r);
       r.factInfo = v;
       var apres = factDest(r);
-      if (num){ r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(),
-        txt:"Facture " + num + " : nom de facturation modifié (« " + (avant.mode === "societe" ? avant.societe : avant.personne) + " » → « " + (apres.mode === "societe" ? apres.societe : apres.personne) + " »)."}]); }
       refreshAll(); renderFactEdit(r); toast("Facture enregistrée au nom de " + (apres.mode === "societe" ? apres.societe : apres.personne) + ".");
     };
     $("fe-reset").onclick = function(){ delete r.factInfo; refreshAll(); renderFactEdit(r); toast("La facture reprend les informations de la fiche client."); };
@@ -15517,6 +15656,48 @@
     var tot = Math.round((r.tarif.total + extrasTotal(r) + trfNet(r)) * 100) / 100;
     return {total:tot, paid:paid, due: tot - paid};
   }
+  /* ================= NO-SHOW ET ANNULATION TARDIVE : ce qui reste dû =================
+     Offre flexible : annulation gratuite jusqu'à J-1 ; le jour même ou en non-présentation, la première nuit est due,
+     sans les extras ni la taxe de séjour (personne n'a dormi). Offre non remboursable : l'hébergement reste dû en entier.
+     Des arrhes supérieures à la première nuit restent acquises à l'hôtel. TVA de l'hébergement : la somme rémunère une
+     chambre tenue à disposition (Conseil d'État, 9 octobre 2024, n° 472257 et n° 489947). */
+  function fraisCalc(r){
+    if (!(r.status === "annulee" || r.status === "noshow") || (r.dossierType && r.dossierType !== "reservation")) return null;
+    var nonremb = r.plan === "nonremb" || /non remboursable/i.test(r.garantie || "");
+    var tard = r.status === "noshow" || (r.annulJour != null ? r.annulJour : CONFIG.today) >= r.arr;
+    var paye = Math.round((r.paiements || []).reduce(function(s, p){ return s + p.montant; }, 0) * 100) / 100;
+    var base = nonremb ? r.tarif.heberg : (tard ? nightRate(r) : 0);
+    return {nonremb:nonremb, tard:tard, paye:paye, montant:base ? Math.round(Math.max(base, paye) * 100) / 100 : 0};
+  }
+  function fraisAjouter(r){
+    var c = fraisCalc(r); if (!c || !c.montant || r.fraisNS) return;
+    var motif = r.status === "noshow" ? "non-présentation" : "annulation" + (c.tard ? " tardive" : "");
+    r.avantFrais = {tarif:r.tarif, pdjDays:r.pdjDays, parkDays:r.parkDays, pdj:r.pdj, park:r.park, extras:r.extras};
+    r.fraisNS = {montant:c.montant, jour:CONFIG.today, nonremb:c.nonremb, lib:(c.nonremb ? "Séjour non remboursable" : "Première nuit due") + " (" + motif + ")", par:postQui()};
+    r.tarif = {heberg:c.montant, pdjTotal:0, parkTotal:0, taxe:0, total:c.montant, n:1}; r.pdjDays = []; r.parkDays = []; r.pdj = false; r.park = false; r.extras = [];
+    r.commentaires = (r.commentaires || []).concat([{ts:hotelISO() + " " + new Date().toTimeString().slice(0, 5), user:edOp(), txt:r.fraisNS.lib + " : " + eur(c.montant) + " à facturer selon les conditions de vente."}]);
+  }
+  function fraisRetirer(r){
+    if (!r.fraisNS) return;
+    var v = r.avantFrais || {}; ["tarif", "pdjDays", "parkDays", "pdj", "park", "extras"].forEach(function(k){ if (v[k] !== undefined) r[k] = v[k]; else if (k === "extras") delete r.extras; });
+    delete r.fraisNS; delete r.avantFrais; if (r.facture && !r.facture.numero) r.facture = null;
+  }
+  function renderFrais(r){
+    var h = $("d-fraisBox"); if (!h) return;
+    var c = fraisCalc(r); h.hidden = !c; h.innerHTML = ""; if (!c) return;
+    if (r.fraisNS){
+      var fige = folioFige(r, "1");
+      h.innerHTML = "<p class='hint' style='margin:0 0 6px;'><b>" + clEsc(r.fraisNS.lib) + " : " + eur(r.fraisNS.montant) + "</b>. " + (fige ? "Facture émise." : "Encaissez à distance avec la carte de garantie (« Carte manuelle »), puis générez la facture.") + "</p><div class='actions'><button type='button' class='btn btn-primary btn-sm' id='d-fraisRegl'>Aller au règlement</button>" +
+        (fige ? "" : "<button type='button' class='btn btn-ghost btn-sm' id='d-fraisNon'>Ne pas facturer</button>") + "</div>";
+      $("d-fraisRegl").onclick = function(){ showDTab("reglement"); $("d-p-moyen").value = "Carte manuelle"; };
+      if ($("d-fraisNon")) $("d-fraisNon").onclick = function(){ fraisRetirer(r); refreshAll(); toast("Frais retirés du dossier."); };
+      return;
+    }
+    if (!c.montant){ h.innerHTML = "<p class='hint' style='margin:0;'>Annulation avant le jour d'arrivée, offre flexible : elle est gratuite, rien à facturer." + (c.paye > 0 ? " Arrhes versées : " + eur(c.paye) + ", à traiter selon les conditions acceptées à la réservation." : "") + "</p>"; return; }
+    h.innerHTML = "<p class='hint' style='margin:0 0 6px;'>" + (c.nonremb ? "Offre non remboursable : l'hébergement reste dû." : "Offre flexible, " + (r.status === "noshow" ? "client non présenté" : "annulation le jour de l'arrivée") + " : la première nuit est due, sans les extras.") + (c.paye > 0 ? " Déjà versé : " + eur(c.paye) + "." : "") +
+      "</p><button type='button' class='btn btn-primary btn-sm' id='d-fraisGo'>" + (c.nonremb ? "Facturer le séjour non remboursable" : "Facturer la première nuit") + " (" + eur(c.montant) + ")</button>";
+    $("d-fraisGo").onclick = function(){ fraisAjouter(r); refreshAll(); showDTab("reglement"); $("d-p-moyen").value = "Carte manuelle"; };
+  }
   function openDetail(id){
     if (app.activeResId !== id){ optEdit = null; $("d-optPanel").hidden = true; $("d-occPanel").hidden = true; $("d-datesPanel").hidden = true; }
     app.activeResId = id;
@@ -15559,6 +15740,11 @@
     $("d-mailBtn").textContent = lastMail ? "✉️ Renvoyer le mail de confirmation" : "✉️ Envoyer le mail de confirmation";
     if (lastMail){ mailSt.className = "chip chip-good"; mailSt.textContent = "Envoyé le "+lastMail.date+" à "+lastMail.heure+" à "+lastMail.to+(mails.length>1?" ("+mails.length+" envois)":""); }
     else { mailSt.className = "chip chip-warn"; mailSt.textContent = "Mail de confirmation non envoyé"; }
+    var polEtr = !!(r.client.indic && r.client.indic !== "+33"), polSt = $("d-policeStatus");
+    $("d-policeRow").hidden = (r.status==="annulee" || r.status==="noshow");
+    polSt.className = "chip " + (r.fichePolice ? "chip-good" : (polEtr ? "chip-warn" : "chip-muted"));
+    polSt.textContent = r.fichePolice ? "Fiche imprimée le " + CONFIG.dateLabels[r.fichePolice.j] + " à " + r.fichePolice.h : (polEtr ? "Client probablement étranger : à faire remplir et signer" : "Obligatoire si le client est de nationalité étrangère");
+    $("d-policeBtn").onclick = function(){ policeOuvrir(r); };
     var optLock = optLocked(r);
     $("d-optEditBtn").disabled = !!optLock;
     $("d-occEditBtn").disabled = !!optLock;
@@ -15590,13 +15776,15 @@
     lifecycleHint.style.color = "";
     if (r.status==="noshow"){
       lifecycleHint.hidden = false;
-      lifecycleHint.textContent = "Client non présenté le jour d'arrivée ("+CONFIG.dateLabels[r.arr]+") : la chambre a été libérée pour la vente. Des frais d'annulation peuvent s'appliquer selon la politique tarifaire du dossier.";
+      lifecycleHint.textContent = "Client non présenté le jour d'arrivée ("+CONFIG.dateLabels[r.arr]+") : la chambre a été libérée pour la vente. Les conditions du tarif disent ce qui reste dû.";
     } else if (r.status==="annulee"){
       lifecycleHint.hidden = false;
-      lifecycleHint.textContent = "Réservation annulée : la chambre a été libérée pour la vente. Aucune action de règlement ou de facturation n'est possible depuis ce dossier.";
+      lifecycleHint.textContent = "Réservation annulée : la chambre a été libérée pour la vente.";
     } else {
       lifecycleHint.hidden = true; lifecycleHint.textContent = "";
     }
+
+    renderFrais(r);
 
     var checkinHint = $("d-checkinHint");
     if (r.status==="confirmee" && !arrivesToday){
@@ -15695,17 +15883,17 @@
 
     var canInv = canInvoice(r);
     var factHint = $("d-factureHint");
-    if (r.status==="annulee" || r.status==="noshow"){
+    if ((r.status==="annulee" || r.status==="noshow") && !r.fraisNS){
       factHint.hidden = true; factHint.textContent = "";
     } else if (b.due < -0.001){
       factHint.hidden = false; factHint.textContent = "Trop-perçu de "+eur(-b.due)+" : remboursez ou régularisez l'encaissement avant de pouvoir générer la facture.";
     } else if (!canInv){
       factHint.hidden = false; factHint.textContent = "La facture ne peut être générée qu'à partir du jour d'arrivée du client ("+CONFIG.dateLabels[r.arr]+"). En attendant, seul l'encaissement d'un acompte est possible ci-dessus.";
     } else if (b.due <= 0.001 && !(r.facture && r.facture.numero)){
-      factHint.hidden = false; factHint.textContent = "Toutes les conditions sont réunies (solde à 0 € et client arrivé) : la facture générée portera un numéro définitif.";
+      factHint.hidden = false; factHint.textContent = (r.fraisNS ? "La somme due est réglée" : "Toutes les conditions sont réunies (solde à 0 € et client arrivé)")+" : la facture générée portera un numéro définitif.";
     } else { factHint.hidden = true; factHint.textContent = ""; }
     $("d-factureBtn").disabled = (b.due < -0.001) || !canInv;
-    $("d-encaisserBtn").disabled = (r.status==="annulee" || r.status==="noshow") || postRequis(r).length > 0;
+    $("d-encaisserBtn").disabled = ((r.status==="annulee" || r.status==="noshow") && !r.fraisNS) || postRequis(r).length > 0;
     tpeRenderDossier(r);
     if (dcMaitre(r)){ $("d-encaisserBtn").disabled = true; $("d-factureBtn").disabled = true; }
 
@@ -15748,7 +15936,8 @@
     var numLabel = isProforma ? S("PROFORMA — sans numéro","proformaNo") : fac.numero;
     var billee = factBilleeHtml(r), dest = factDest(r);
     if (LG) billee = billee.replace("À l'attention de", tr(LG, "attn"));
-    var dFac = LG ? dateL(fac.jour != null ? fac.jour : CONFIG.today, LG) : fac.date;
+    /* date d'émission : le jour où le numéro est attribué ; une pro forma porte la date du jour */
+    var dFac = LG ? dateL(fac.numero && fac.jour != null ? fac.jour : CONFIG.today, LG) : (fac.numero ? (fac.jour != null ? frOf(dayISO(fac.jour)) : fac.date) : frOf(hotelISO()));
 
     // Ventilation légale de la TVA par taux (obligatoire sur une facture française dès lors que plusieurs
     // taux s'appliquent) : on regroupe les lignes par taux, chacune étant exprimée en TTC, pour en déduire
@@ -15776,9 +15965,9 @@
     return "<div class='invoice'>"+
       "<div class='invoice-head'>"+
         "<div><h3>"+(isProforma?S("Facture proforma","proforma"):S("Facture","invoice"))+"</h3><div class='invoice-num'>"+numLabel+"</div>"+(multi?"<div class='hint'>"+clEsc(folioNom(r, folio))+"</div>":"")+"</div>"+
-        "<div class='invoice-meta'>"+etabLogoHtml(48)+CONFIG.hotel+"<br>"+S("Émise le","issued")+" "+dFac+"<br>"+S("Dossier n°","file")+" "+r.id+"</div>"+
+        "<div class='invoice-meta'>"+etabLogoHtml(48)+etabMentionsHtml(S("TVA","vat"))+"<br>"+S("Émise le","issued")+" "+dFac+"<br>"+S("Dossier n°","file")+" "+r.id+"</div>"+
       "</div>"+
-      (isProforma ? "<p class='hint' style='color:var(--accent); margin:0 0 12px;'>"+(LG ? tr(LG, "proformaNote") : "Document provisoire, sans valeur comptable définitive : le numéro de facture n'est attribué que si toutes les conditions sont réunies — solde à 0 € et client arrivé (jour d'arrivée atteint ou séjour en cours).")+"</p>" : "")+
+      (isProforma ? "<p class='hint' style='color:var(--accent); margin:0 0 12px;'>"+(LG ? tr(LG, "proformaNote") : r.fraisNS ? "Document provisoire, sans valeur comptable définitive : le numéro de facture est attribué une fois la somme due réglée." : "Document provisoire, sans valeur comptable définitive : le numéro de facture n'est attribué que si toutes les conditions sont réunies — solde à 0 € et client arrivé (jour d'arrivée atteint ou séjour en cours).")+"</p>" : "")+
       "<div class='invoice-parties'>"+
         "<div><div class='lbl'>"+S("Facturé à","billedTo")+"</div>"+billee+"<br>"+(dest.adresse?clEsc(dest.adresse)+"<br>":"")+clEsc(dest.ville||"")+"<br>"+clEsc(dest.email||"")+"</div>"+
         "<div><div class='lbl'>"+S("Séjour","stay")+"</div>"+S("Chambre","room")+" "+r.room+" · "+r.cat+dcMembres(r).map(function(m){ return " + "+m.room+" · "+m.cat; }).join("")+"<br>"+(LG ? dateL(r.arr, LG)+" → "+dateL(r.dep, LG) : CONFIG.dateLabels[r.arr]+" → "+CONFIG.dateLabels[r.dep])+"<br>"+
@@ -15804,7 +15993,7 @@
      attribue un numéro définitif une fois toutes les conditions réunies. */
   function renderInvoice(r, b){
     var box = $("invoiceBox");
-    if (r.status==="annulee" || r.status==="noshow"){ box.hidden = true; box.innerHTML=""; return; }
+    if ((r.status==="annulee" || r.status==="noshow") && !r.fraisNS && !(r.avoirs || []).length){ box.hidden = true; box.innerHTML=""; return; }
     box.hidden = false;
     var statusLine;
     if (r.facture && r.facture.numero){ statusLine = "Facture définitive n° "+r.facture.numero+" disponible."; }
@@ -15817,11 +16006,35 @@
         "<button type='button' class='btn btn-ghost btn-sm' id='mailInvBtn'>✉️ Envoyer par e-mail</button>"+
         "<button type='button' class='btn btn-ghost btn-sm' id='editInvBtn'>✏️ Modifier la facture</button></div>"+
       ((r.envoisFacture || []).length ? "<p class='hint' style='margin:8px 0 0;'>Envois : " + r.envoisFacture.slice(-4).map(function(e){ return (e.mode === "mail" ? "e-mail à " + clEsc(e.email) : "impression") + " le " + clEsc(CONFIG.dateLabels[e.j] || "") + " à " + e.h + " (" + clEsc(e.par || "") + ")"; }).join(" · ") + "</p>" : "");
+    (r.avoirs || []).forEach(function(a){
+      var p = document.createElement("p"); p.className = "hint"; p.style.margin = "8px 0 0";
+      p.innerHTML = "Avoir <b>" + clEsc(a.numero) + "</b> du " + frOf(dayISO(a.jour)) + " : " + eur(-a.total) + ", annule la facture " + clEsc(a.facture) + ". ";
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn btn-ghost btn-sm"; bt.textContent = "Voir l'avoir"; bt.onclick = function(){ openAvoirModal(r, a); };
+      p.appendChild(bt); box.appendChild(p);
+    });
     var fo = function(){ return $("d-fFolio") ? $("d-fFolio").value || "1" : "1"; };
     $("viewInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); });
     $("printInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); factImprimer(r, fo()); });
     $("mailInvBtn").addEventListener("click", function(){ openInvoiceModal(r, b, fo()); factMailForm(r, fo()); });
     $("editInvBtn").addEventListener("click", function(){ showDTab("factedit"); });
+  }
+
+  /* Fiche individuelle de police : une par adulte de nationalité étrangère (citoyens de l'Union européenne compris),
+     remplie et signée à l'arrivée ; les moins de 15 ans figurent sur la fiche d'un adulte. Conservée 6 mois. */
+  function policeFicheHtml(x, i, titre, connu){
+    var c = connu ? x.client : {}, v = function(t, pts){ return t ? "<b>" + clEsc(t) + "</b>" : (pts || "………………………"); };
+    return "<div class='regform'><div class='regform-h'><b>" + clEsc(CONFIG.hotel) + "</b><span>" + titre + "Chambre " + clEsc(x.room || "—") + " · adulte " + (i + 1) + " / " + Math.max(1, x.adults) + "</span></div>" +
+      "<div class='regform-g'><span>Nom : " + v(c.nom) + "</span><span>Prénoms : " + v(c.prenom) + "</span><span>Date de naissance : ………………</span><span>Lieu de naissance : ………………</span><span>Nationalité : ………………</span>" +
+      "<span>Domicile habituel : " + v([c.adresse, c.ville].filter(Boolean).join(", "), "……………………………………") + "</span><span>Téléphone mobile : " + v(c.mobile ? ((c.indic || "") + " " + c.mobile).trim() : "") + "</span><span>E-mail : " + v(c.email) + "</span>" +
+      "<span>Date d'arrivée : <b>" + frOf(dayISO(x.arr)) + "</b></span><span>Date de départ prévue : <b>" + frOf(dayISO(x.dep)) + "</b></span><span>Enfants de moins de 15 ans : " + (i === 0 && x.kids ? "à inscrire ici (" + x.kids + " enfant" + (x.kids > 1 ? "s" : "") + " au dossier) ………………" : "………………") + "</span><span>Signature : ………………………</span></div></div>";
+  }
+  function policeOuvrir(r){
+    var h = ""; for (var i = 0; i < Math.max(1, r.adults); i++) h += policeFicheHtml(r, i, "", i === 0 && !r.unnamed);
+    $("invoiceModalBox").innerHTML = "<div class='invoice'><h3 style='margin:0 0 6px;'>Fiche individuelle de police</h3><p class='hint'>À faire remplir et signer à l'arrivée par chaque client de nationalité étrangère, y compris de l'Union européenne. Vérifiez l'identité, conservez la fiche 6 mois, puis détruisez-la. Elle est remise à la police ou à la gendarmerie sur demande.</p>" + h + "</div>" +
+      "<div class='modal-actions'><button type='button' class='btn btn-ghost btn-sm' id='polPrint'>🖨️ Imprimer</button><button type='button' class='btn btn-primary btn-sm' id='polClose'>Fermer</button></div>";
+    $("invoiceModalOverlay").hidden = false;
+    $("polClose").onclick = closeInvoiceModal;
+    $("polPrint").onclick = function(){ r.fichePolice = {j:CONFIG.today, h:new Date().toTimeString().slice(0, 5), par:postQui()}; refreshAll(); window.print(); };
   }
 
   function openInvoiceModal(r, b, folio){
